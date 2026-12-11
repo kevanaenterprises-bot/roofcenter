@@ -463,15 +463,12 @@ function openDoor(d) {
     <div id="d-fu" class="hidden"><div class="cv-row"><label>Come back on<input type="date" id="d-fdate" value="${esc(d.follow_up_date || '')}"></label><label>Time<input type="time" id="d-ftime" value="${esc(d.follow_up_time || '')}"></label></div></div>
     <div id="d-ho" class="${d.homeowner_name || d.homeowner_phone ? '' : 'hidden'}"><div class="cv-row"><label>Homeowner<input id="d-hname" value="${esc(d.homeowner_name || '')}" autocomplete="off"></label><label>Phone<input id="d-hphone" type="tel" value="${esc(d.homeowner_phone || '')}"></label></div></div>
     <div id="d-hnotes" style="margin:4px 0 12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fffdf3"></div>
-    <label>Note for this knock<textarea id="d-note" placeholder="e.g. Hail on hood and roof, 2 cars, home after 5"></textarea></label>
-    <div style="font-weight:700;font-size:14px;color:var(--muted)">Vehicle VIN</div>
-    <div class="vin-field" style="margin:6px 0 4px"><input id="d-vin" value="${esc(d.vin || '')}" placeholder="Scan or type the 17-character VIN" autocapitalize="characters" autocomplete="off" maxlength="17"><button type="button" class="vin-scan-btn" id="d-scanvin">📷 Scan VIN</button></div>
-    <div class="muted" id="d-car" style="font-size:13.5px;margin-bottom:12px">${esc(d.vehicle || '')}</div>
+    <label>Note for this knock<textarea id="d-note" placeholder="e.g. Hail hits on the back slope, gutters dented, home after 5"></textarea></label>
     <div style="font-weight:700;font-size:14px;color:var(--muted)">Damage photos</div>
     <div class="cv-photos" id="d-photos">${(d.photos || []).map(p => `<a href="${p.url}" target="_blank"><img src="${p.url}" alt=""></a>`).join('')}<button type="button" class="add" id="d-addph">📷</button></div>
     ${signed ? '' : '<button class="primary big" id="d-save" style="margin-bottom:8px">Save</button>'}
     ${signed ? '' : '<button class="big" id="d-sign" style="margin-bottom:8px;border-color:#1f7a3f;color:#1f7a3f">📝 Sign them up</button>'}
-    ${signed || d.status === 'do_not_knock' ? '' : '<button class="big" id="d-letter" style="margin-bottom:8px;border-color:#4d60a5;color:#4d60a5">✉️ Send a letter (car with hail out front)</button>'}
+    ${signed || d.status === 'do_not_knock' ? '' : '<button class="big" id="d-letter" style="margin-bottom:8px;border-color:#4d60a5;color:#4d60a5">✉️ Send a letter (nobody home)</button>'}
     <div id="d-letters"></div>
     ${d.homeowner_phone || !d.isNew ? `<div class="btn-row" style="margin-bottom:8px">${d.homeowner_phone ? `<a class="btn" href="${tel(d.homeowner_phone)}">📞 Call</a>` : ''}<a class="btn" href="${directions(d)}" target="_blank">🧭 Directions</a></div>` : ''}
     ${(d.visits || []).length ? `<div style="font-weight:700;font-size:14px;color:var(--muted);margin-top:8px">History</div>${d.visits.map(v => `<div class="cv-hist">${CVMap.badge(v.status)} <b>${esc(v.rep_name || '')}</b> <span class="muted">${esc(fmtStamp(v.created_at))}</span>${v.note ? `<div>${esc(v.note)}</div>` : ''}</div>`).join('')}` : ''}
@@ -531,22 +528,6 @@ function openDoor(d) {
   }).catch(() => {});
   $('d-street').oninput = () => { $('d-addr').textContent = $('d-street').value || 'New door'; };
 
-  // VIN: scan the barcode in the driver door jamb or windshield, look up the car, and keep it with the door
-  let vehicle = d.vehicle || '';
-  const setVin = async v => {
-    v = String(v || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-    $('d-vin').value = v;
-    if (v.length !== 17) { $('d-car').textContent = v ? 'A VIN has 17 characters' : ''; return; }
-    $('d-car').textContent = 'Looking up the VIN…';
-    const r = await DCVin.lookup(v);
-    vehicle = r.ok ? DCVin.carText(r) : '';
-    $('d-car').textContent = r.ok ? '✓ ' + vehicle : (r.error || 'VIN not found');
-    if (d.id) { // already-saved door: keep it right away (signed-up doors also pass it to the job)
-      try { await api('PUT', '/api/canvass/doors/' + d.id, { vin: v, vehicle }); d.vin = v; d.vehicle = vehicle; toast(signed ? 'VIN saved to the job' : 'VIN saved'); } catch (e) { fail(e); }
-    }
-  };
-  $('d-scanvin').onclick = async () => { const v = await DCVin.scan({ title: 'Scan the VIN (driver door jamb or windshield)' }); if (v) setVin(v); };
-  $('d-vin').onchange = () => setVin($('d-vin').value);
   $('d-addph').onclick = async () => {
     const blob = await pickPhoto(); if (!blob) return;
     const url = URL.createObjectURL(blob);
@@ -562,7 +543,7 @@ function openDoor(d) {
     homeowner_name: $('d-hname').value, homeowner_phone: $('d-hphone').value,
     follow_up_date: S[status]?.followup ? $('d-fdate').value : d.follow_up_date || '',
     follow_up_time: S[status]?.followup ? $('d-ftime').value : d.follow_up_time || '',
-    note: $('d-note').value, vin: $('d-vin').value, vehicle,
+    note: $('d-note').value,
   });
   const save = async (st) => {
     const body = { ...payload(), status: st };
@@ -616,10 +597,10 @@ function openDoor(d) {
       <div class="muted" style="font-size:12.5px;margin:-6px 0 8px">${owner ? `Owner of record: ${esc(owner.owner)}. Fix the name if it reads wrong.` : 'No owner of record found here.'} Leave blank to send to "Current Resident".</div>
       <label>Street address<input id="l-addr" value="${esc($('d-street').value)}"></label>
       <div class="cv-row"><label>City<input id="l-city" value="${esc($('d-city').value)}"></label><label style="max-width:70px">ST<input id="l-st" maxlength="2" value="${esc($('d-st').value)}"></label><label style="max-width:100px">Zip<input id="l-zip" inputmode="numeric" value="${esc($('d-zip').value)}"></label></div>
-      <label>The car (color, make, model)<input id="l-car" value="${esc(vehicle || '')}" placeholder="e.g. White Honda Accord" autocapitalize="words"></label>
-      <div style="font-weight:700;font-size:14px;color:var(--muted);margin-top:2px">Hail damage</div>
+      <label>What you saw (optional)<input id="l-car" placeholder="e.g. missing shingles on the front slope" autocapitalize="sentences"></label>
+      <div style="font-weight:700;font-size:14px;color:var(--muted);margin-top:2px">Storm damage</div>
       <div class="cv-status" id="l-dmg" style="grid-template-columns:repeat(3,1fr)">${Object.entries(DMG).map(([k, [l, c]]) => `<button type="button" data-dmg="${k}" style="--c:${c}">${CVMap.dot(k + '_damage', 22)}<span>${l}</span></button>`).join('')}</div>
-      <label>Note to the office (not printed)<textarea id="l-note" rows="2" placeholder="e.g. 2 cars in the driveway, truck is worse"></textarea></label>
+      <label>Note to the office (not printed)<textarea id="l-note" rows="2" placeholder="e.g. neighbors on both sides had roofs done"></textarea></label>
       <div class="muted" id="l-sighint" style="font-size:13px;margin-bottom:8px"></div>
       <button class="primary big" id="l-send" style="margin-bottom:8px">Send to the office</button><button class="linkbtn" data-x>Cancel</button></div>`;
     document.body.appendChild(g);
@@ -629,7 +610,6 @@ function openDoor(d) {
     g.querySelectorAll('[data-dmg]').forEach(b => b.onclick = () => { damage = b.dataset.dmg; paint(); }); paint();
     g.addEventListener('click', e => { if (e.target === g || e.target.dataset.x !== undefined) g.remove(); });
     q('l-send').onclick = async e => {
-      if (!q('l-car').value.trim()) return toast('Describe the car first', true);
       e.target.disabled = true;
       try {
         // the house gets a pin too: the damage level seen from the street (or keep what's already there)
@@ -695,6 +675,9 @@ async function renderSignup(id) {
   const f = (n, l, attrs = '', v = '') => `<label>${l}<input name="${n}" value="${esc(v)}" ${attrs}></label>`;
   const yn = (n, l) => `<label>${l}<div class="seg2" style="margin:6px 0 0" data-yn="${n}"><button type="button" data-v="Yes">Yes</button><button type="button" data-v="No">No</button></div><input type="hidden" name="${n}"></label>`;
   const sec = t => `<div class="cv-sec">${t}</div>`;
+  const RL = F.roofLists || {};
+  const dl = (n, l, opts = []) => `<label>${l}<input name="${n}" list="dl-${n}" autocomplete="off"><datalist id="dl-${n}">${opts.map(o => `<option value="${esc(o)}">`).join('')}</datalist></label>`;
+  const pick = (n, l, opts = []) => `<label>${l}<select name="${n}"><option value=""></option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select></label>`;
   $app.innerHTML = `
   <form id="sf" autocomplete="off">
     <div class="card" style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><div><span class="muted">Representative</span><br><b>${esc(ME.name)}</b></div><div style="text-align:right"><span class="muted">Estimate date</span><br><b>${esc(new Date(CFG.today + 'T12:00:00').toLocaleDateString('en-US'))}</b></div></div>
@@ -705,14 +688,14 @@ async function renderSignup(id) {
       ${f('customer_email', 'Email address', 'type="email" autocapitalize="none"', d.homeowner_email || '')}
       ${f('cell_phone', 'Cell phone *', 'type="tel"', pre.phone || d.homeowner_phone || '')}
       <div class="cv-row">${f('home_phone', 'Home phone', 'type="tel"')}${f('work_phone', 'Work phone', 'type="tel"')}</div>
-      ${yn('rental_needed', 'Rental car needed?')}${yn('rental_coverage', 'Rental car coverage on insurance policy?')}
     </div>
-    ${sec('Vehicle information')}<div class="card">
-      <label>VIN<div class="vin-field"><input name="cust_vin" value="${esc(d.vin || '')}" autocapitalize="characters" maxlength="17"><button type="button" class="vin-scan-btn" id="scan">📷 Scan</button></div></label>
-      <div class="muted" id="vinout" style="font-size:13.5px;margin:-6px 0 10px"></div>
-      <div class="cv-row">${f('cust_year', 'Year', 'inputmode="numeric" maxlength="4"')}${f('cust_color', 'Color')}</div>
-      <div class="cv-row">${f('cust_make', 'Make')}${f('cust_model', 'Model')}</div>
-      ${f('cust_plate', 'License plate #', 'autocapitalize="characters"')}
+    ${sec('Property & roof')}<div class="card">
+      <label>Job type<select name="job_type">${(RL.job_type || ['INSURANCE', 'RETAIL', 'REPAIR']).map(v => `<option>${esc(v)}</option>`).join('')}</select></label>
+      <div class="cv-row">${dl('roof_type', 'Roof type', RL.roof_type)}${pick('roof_layers', 'Layers', RL.roof_layers)}</div>
+      <div class="cv-row">${dl('roof_pitch', 'Pitch', RL.roof_pitch)}${pick('stories', 'Stories', RL.stories)}</div>
+      <div class="cv-row">${f('roof_squares', 'Squares', 'inputmode="decimal" placeholder="if you know it"')}${dl('gutters', 'Gutters', RL.gutters)}</div>
+      ${f('roof_extras', 'Extras', 'placeholder="Skylights, solar, chimney, satellite dish…"')}
+      <div class="cv-row">${f('mortgage_company', 'Mortgage company')}${f('loan_no', 'Loan #')}</div>
     </div>
     ${sec('Insurance information')}<div class="card">
       <label>Insurance company<input name="insurance" list="ins-list"></label><datalist id="ins-list">${CFG.insurers.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
@@ -724,14 +707,14 @@ async function renderSignup(id) {
     </div>
     ${sec('Estimate')}<div class="card">
       <label>Estimated total ($)<input name="estimate_total" inputmode="decimal" placeholder="e.g. 4,850"></label>
-      <div class="muted" style="font-size:13.5px;margin-top:-6px">Take photos of the hail damage and any prior damage — they're saved to the job.</div>
+      <div class="muted" style="font-size:13.5px;margin-top:-6px">Take photos of the damage — roof, gutters, vents, siding, windows. They're saved to the job.</div>
     </div>
     ${sec('Authorization')}<div class="card">
       <p style="margin:0 0 8px;font-weight:800">Hand the phone to the customer to read and sign</p>
-      <div class="statement" style="font-size:13.5px;max-height:260px;overflow:auto"><b>Repair authorization.</b> ${esc(F.authText)}</div>
+      <div class="statement" style="font-size:13.5px;max-height:260px;overflow:auto"><b>Authorization.</b> ${esc(F.authText)}</div>
       <div class="statement" style="font-size:13.5px;margin-top:8px"><b>Direction to pay.</b> ${esc(F.dtp.text)} ${esc(F.dtp.payable)}<br><b>${F.dtp.mailTo.map(esc).join('<br>')}</b>
-        <div class="muted" style="font-size:12.5px;margin-top:6px">Repair facility: ${F.dtp.facility.map(esc).join(', ')} · Tax ID #${esc(F.dtp.taxId)}</div></div>
-      <div class="muted" style="font-size:13px;margin-top:8px">One signature covers both the repair authorization and the direction to pay.</div>
+        <div class="muted" style="font-size:12.5px;margin-top:6px">Contractor: ${F.dtp.facility.map(esc).join(', ')}${F.dtp.taxId ? ' · Tax ID #' + esc(F.dtp.taxId) : ''}</div></div>
+      <div class="muted" style="font-size:13px;margin-top:8px">One signature covers both the authorization and the direction to pay.</div>
       <div style="font-weight:700;margin:12px 0 6px">Customer signature</div>
       <div class="sig-wrap" id="sig"><canvas></canvas><div class="line"></div><div class="x">✕</div><button class="clear" type="button">Clear</button></div>
       <label style="margin-top:10px">Printed name *<input name="signer_name" required></label>
@@ -750,21 +733,6 @@ async function renderSignup(id) {
   // GPS at signing, for the signing record on the PDF
   let gps = null;
   navigator.geolocation?.getCurrentPosition(p => { gps = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }; }, () => {}, { enableHighAccuracy: true, timeout: 15000 });
-  // VIN
-  const decode = async vin => {
-    const out = document.getElementById('vinout');
-    out.textContent = 'Looking up the VIN…';
-    const r = await DCVin.lookup(vin);
-    if (!r.ok) { out.textContent = r.error || 'VIN not found — type the car in below.'; return; }
-    out.textContent = '✓ ' + DCVin.carText(r);
-    if (r.year && !form.cust_year.value) form.cust_year.value = r.year;
-    if (r.make && !form.cust_make.value) form.cust_make.value = r.make;
-    if (r.model && !form.cust_model.value) form.cust_model.value = r.model;
-  };
-  document.getElementById('scan').onclick = async () => { const v = await DCVin.scan({ title: 'Scan the VIN (driver door jamb or windshield)' }); if (v) { form.cust_vin.value = v; decode(v); } };
-  if (d.vin && d.vin.length === 17) decode(d.vin);
-  form.cust_vin.onchange = () => { const v = form.cust_vin.value.replace(/\s/g, '').toUpperCase(); form.cust_vin.value = v; if (v.length === 17) decode(v); };
-
   form.onsubmit = async e => {
     e.preventDefault();
     if (!form.cell_phone.value && !form.home_phone.value && !form.work_phone.value) { form.cell_phone.focus(); return toast('Enter at least one phone number', true); }

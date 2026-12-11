@@ -702,57 +702,54 @@ async function renderJobs() {
 }
 
 async function renderJobForm(id) {
-  const [j, vehicles, users, openJobs] = await Promise.all([
-    id ? api('GET', '/api/jobs/' + id) : Promise.resolve({ scheduled_date: META.today, status: 'scheduled' }),
-    api('GET', '/api/vehicles'), api('GET', '/api/users'), api('GET', '/api/jobs?status=open'),
+  const [j, users] = await Promise.all([
+    id ? api('GET', '/api/jobs/' + id) : Promise.resolve({ status: 'scheduled', job_type: 'INSURANCE' }),
+    api('GET', '/api/users'),
   ]);
-  const busy = {}; openJobs.forEach(o => { if (o.rental_vehicle_id && o.id !== id) busy[o.rental_vehicle_id] = o.number; });
+  const L = META.lists || {};
   const f = (name, label, attrs = '') => `<div><label>${label}<input name="${name}" value="${esc(j[name] ?? '')}" ${attrs}></label></div>`;
-  const isValet = u => u.role === 'valet' || u.also_valet;
-  const valets = users.filter(u => u.active).sort((a, b) => (isValet(a) ? 0 : 1) - (isValet(b) ? 0 : 1));
+  // a dropdown of the company's list (Settings → Lists), keeping a value that's no longer on it
+  const sel = (name, label, opts = []) => `<div><label>${label}<select name="${name}"><option value=""></option>${[...new Set([...(j[name] ? [j[name]] : []), ...opts])]
+    .map(o => `<option ${o === j[name] ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label></div>`;
+  // free typing with suggestions from the list
+  const dl = (name, label, opts = []) => `<div><label>${label}<input name="${name}" value="${esc(j[name] ?? '')}" list="dl-${name}" autocomplete="off"></label><datalist id="dl-${name}">${opts.map(o => `<option value="${esc(o)}">`).join('')}</datalist></div>`;
+  const valets = users.filter(u => u.active && ['rep', 'admin', 'office', 'valet'].includes(u.role)).sort((a, b) => (a.role === 'rep' ? 0 : 1) - (b.role === 'rep' ? 0 : 1));
   $app.innerHTML = `
   <div class="page-head"><div><div class="muted"><a href="${id ? '#/jobs/' + id : '#/jobs'}">← Back</a></div><h1>${id ? 'Edit job ' + esc(j.number) : 'New job'}</h1></div></div>
   <form id="jf" class="card">
     <fieldset><legend>Customer</legend>
-      <div class="row">${f('first_name', 'First name *', 'required')}${f('last_name', 'Last name')}${f('job_no', 'Job number', `placeholder="${id ? '' : 'Next number automatically'}"`)}</div>
-      <div class="row">${f('customer_phone', 'Phone', 'type="tel"')}${f('customer_email', 'Email', 'type="email" placeholder="Signed reports are emailed here"')}${f('claim_number', 'Insurance claim #')}</div>
-      <div class="row">${f('address', 'Address (where the valet goes)')}${f('city', 'City')}<div style="max-width:80px">${f('st', 'ST', 'maxlength="2"')}</div><div style="max-width:110px">${f('zip', 'Zip')}</div></div>
+      <div class="row">${f('first_name', 'First name *', 'required')}${f('last_name', 'Last name')}${f('job_no', 'Job number', `placeholder="${id ? '' : 'Next number automatically'}"`)}${sel('job_type', 'Job type', L.job_type)}</div>
+      <div class="row">${f('customer_phone', 'Phone', 'type="tel"')}${f('customer_email', 'Email', 'type="email" placeholder="Signed forms are emailed here"')}${dl('salesperson', 'Sales rep', L.salesperson)}</div>
+      <div class="row">${f('address', 'Property address')}${f('city', 'City')}<div style="max-width:80px">${f('st', 'ST', 'maxlength="2"')}</div><div style="max-width:110px">${f('zip', 'Zip')}</div></div>
     </fieldset>
-    <fieldset><legend>Customer's car (hail damage)</legend>
-      <div class="row">${f('cust_year', 'Year', 'type="number"')}${f('cust_make', 'Make')}${f('cust_model', 'Model')}${f('cust_color', 'Color')}</div>
-      <div class="row">${f('vehicle', 'Vehicle (as shown on the Customers sheet)', 'placeholder="2021 Silver Honda Accord"')}</div>
-      <div class="row">${f('cust_plate', 'Plate')}${f('cust_vin', 'VIN', 'maxlength="17" style="text-transform:uppercase"')}</div>
+    <fieldset><legend>The roof</legend>
+      <div class="row">${dl('roof_type', 'Roof type', L.roof_type)}${sel('roof_layers', 'Layers', L.roof_layers)}${dl('roof_pitch', 'Pitch', L.roof_pitch)}${f('roof_squares', 'Squares', 'inputmode="decimal" placeholder="e.g. 32.5"')}</div>
+      <div class="row">${sel('stories', 'Stories', L.stories)}${dl('gutters', 'Gutters', L.gutters)}${f('roof_extras', 'Extras', 'placeholder="Skylights, solar, chimney, satellite dish…"')}</div>
     </fieldset>
-    <fieldset><legend>Assignment</legend>
+    <fieldset><legend>Insurance claim</legend>
+      <div class="row">${dl('insurance', 'Insurance company', META.insurers)}${f('claim_number', 'Claim #')}${f('policy_no', 'Policy #')}${f('dol', 'Date of loss', 'type="date"')}</div>
+      <div class="row">${dl('deductible', 'Deductible', L.deductible)}${f('mortgage_company', 'Mortgage company')}${f('loan_no', 'Loan #')}</div>
+      <div class="help">Leave this blank for retail (cash) and repair jobs.</div>
+    </fieldset>
+    <fieldset><legend>Appointment</legend>
       <div class="row">
-        <div><label>Rental car<select name="rental_vehicle_id"><option value="">— Not assigned yet —</option>
-          ${vehicles.filter(x => x.vehicle.status !== 'retired' || x.vehicle.id === j.rental_vehicle_id)
-            .sort((a, b) => STAGE_ORDER.indexOf(a.vehicle.stage) - STAGE_ORDER.indexOf(b.vehicle.stage))
-            .map(x => `<option value="${x.vehicle.id}" ${x.vehicle.id === j.rental_vehicle_id ? 'selected' : ''}>${x.vehicle.stage === 'detailed' ? '✓ ' : ''}${esc(x.vehicle.unit)} · ${esc(vname(x.vehicle))} — ${esc(stageLabel(x.vehicle.stage))}${busy[x.vehicle.id] ? ` (on ${busy[x.vehicle.id]})` : ''}</option>`).join('')}</select></label>
-          <div class="help">✓ = Detailed and ready. Assigning a Detailed car marks it Reserved.</div></div>
-        <div><label>Valet<select name="valet_id"><option value="">— Not assigned yet —</option>
-          ${valets.map(u => `<option value="${u.id}" ${u.id === j.valet_id ? 'selected' : ''}>${esc(u.name)}${u.role !== 'valet' ? ` (${u.role}${u.also_valet ? ' + valet' : ''})` : ''}</option>`).join('')}</select></label></div>
-        ${f('scheduled_date', 'Pickup date', 'type="date"')}
-        <div><label>Pickup window<select name="pickup_window"><option value="">— None / exact time —</option>
+        <div><label>Inspector / rep going out<select name="valet_id"><option value="">— Not assigned yet —</option>
+          ${valets.map(u => `<option value="${u.id}" ${u.id === j.valet_id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label></div>
+        ${f('scheduled_date', 'Date', 'type="date"')}
+        <div><label>Time window<select name="pickup_window"><option value="">— None / exact time —</option>
           ${[...new Set([...(j.pickup_window ? [j.pickup_window] : []), ...META.pickupWindows])].map(w => `<option ${w === j.pickup_window ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label></div>
         <div style="max-width:140px">${f('scheduled_time', 'Exact time', 'type="time"')}<div class="help">Only if no window</div></div>
       </div>
-      ${id ? `<div class="row"><div><label>Status<select name="status">${Object.entries(META.jobStatuses).map(([k, l]) => `<option value="${k}" ${j.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <div class="help">Status moves forward on its own as reports are signed.</div></div></div>` : ''}
+      ${id ? `<div class="row"><div><label>Status<select name="status">${Object.entries(META.jobStatuses).map(([k, l]) => `<option value="${k}" ${j.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div></div>` : ''}
     </fieldset>
-    <fieldset><legend>Notes for the valet</legend><textarea name="notes" placeholder="Gate code, best time to call, etc.">${esc(j.notes ?? '')}</textarea></fieldset>
+    <fieldset><legend>Notes</legend><textarea name="notes" placeholder="Gate code, dogs, best time to call, what the homeowner told you…">${esc(j.notes ?? '')}</textarea></fieldset>
     <div class="actions"><button class="primary">${id ? 'Save changes' : 'Create job'}</button>
       ${id && ME.role === 'admin' ? '<button type="button" id="delj" class="danger" style="margin-left:auto">Delete job</button>' : ''}</div>
   </form>`;
   const jf = document.getElementById('jf');
-  DCVin.attach(jf.cust_vin, { fields: { year: 'cust_year', make: 'cust_make', model: 'cust_model', vehicle: 'vehicle' } });
   jf.onsubmit = async e => {
     e.preventDefault();
     const data = formData(jf);
-    if (data.rental_vehicle_id && busy[data.rental_vehicle_id] && !confirm(`That rental car is already on job ${busy[data.rental_vehicle_id]}. Assign it anyway?`)) return;
-    const pick = vehicles.find(x => String(x.vehicle.id) === String(data.rental_vehicle_id));
-    if (pick && Number(data.rental_vehicle_id) !== j.rental_vehicle_id && ['oos', 'dirty', 'shop_use'].includes(pick.vehicle.stage)
-      && !confirm(`${pick.vehicle.unit} is marked ${stageLabel(pick.vehicle.stage)}${pick.vehicle.stage_note ? ' (' + pick.vehicle.stage_note + ')' : ''}. Assign it anyway?`)) return;
     try {
       if (id) { await api('PUT', '/api/jobs/' + id, data); toast('Saved'); location.hash = '#/jobs/' + id; }
       else { const r = await api('POST', '/api/jobs', data); toast('Job created'); location.hash = '#/jobs/' + r.id; }
@@ -781,7 +778,7 @@ async function renderJob(id) {
   $app.innerHTML = `
   <div class="page-head">
     <div><div class="muted"><a href="#/jobs">← Customers</a></div><h1>${esc(j.number)} · ${esc(j.customer_name)} ${jobStatusBadge(j.status)}</h1>
-      <div class="sub">${j.scheduled_date ? 'Pickup ' + fmtDate(j.scheduled_date) + ' · ' + esc(j.pickup_window || fmtTime(j.scheduled_time)) + ` <a href="#/calendar" onclick="CAL.anchor='${j.scheduled_date}'">(calendar)</a>` : 'Not scheduled'}${j.valet_name ? ' · Valet: ' + esc(j.valet_name) : ' · No valet assigned'}</div></div>
+      <div class="sub">${j.scheduled_date ? 'Appointment ' + fmtDate(j.scheduled_date) + ' · ' + esc(j.pickup_window || fmtTime(j.scheduled_time)) + ` <a href="#/calendar" onclick="CAL.anchor='${j.scheduled_date}'">(calendar)</a>` : 'Not scheduled'}${j.valet_name ? ' · Inspector: ' + esc(j.valet_name) : ' · No one assigned'}</div></div>
     <div class="actions"><a class="btn" href="#/jobs/${j.id}/edit">Edit job</a></div>
   </div>
   <div class="grid three" style="margin-bottom:18px">
@@ -791,17 +788,23 @@ async function renderJob(id) {
       <dt>Email</dt><dd>${esc(j.customer_email || '—')}</dd>
       <dt>Address</dt><dd>${mapUrl ? `<a href="${mapUrl}" target="_blank">${esc(j.address)}</a>` : '—'}</dd>
       <dt>Claim #</dt><dd>${esc(j.claim_number || '—')}</dd></dl></div>
-    <div class="card" style="margin:0"><h2>Customer's car</h2><dl class="facts">
-      <dt>Vehicle</dt><dd>${esc(custCar(j))}</dd><dt>Plate</dt><dd>${esc(j.cust_plate || '—')}</dd><dt>VIN</dt><dd>${esc(j.cust_vin || '—')}</dd></dl></div>
-    <div class="card" style="margin:0"><h2>Rental car</h2><dl class="facts">
-      <dt>Vehicle</dt><dd>${j.rental_vehicle_id ? `<a href="#/v/${j.rental_vehicle_id}">${esc(rentalCar(j))}</a>` : badge('soon', 'Not assigned')}</dd>
-      ${j.rental_vehicle_id ? `<dt>Stage</dt><dd>${stageBadge(j.rental_stage)}</dd>` : ''}
-      <dt>Plate</dt><dd>${esc(j.rental_plate || '—')}</dd><dt>Odometer</dt><dd>${miles(j.rental_mileage)}</dd></dl></div>
+    <div class="card" style="margin:0"><h2>The roof</h2><dl class="facts">
+      <dt>Job type</dt><dd>${esc(j.job_type || '—')}</dd>
+      <dt>Roof</dt><dd>${esc([j.roof_type, j.roof_layers && j.roof_layers + ' layer' + (j.roof_layers === '1' ? '' : 's'), j.roof_pitch].filter(Boolean).join(' · ') || '—')}</dd>
+      <dt>Size</dt><dd>${esc([j.roof_squares && j.roof_squares + ' squares', j.stories && j.stories + ' story'].filter(Boolean).join(' · ') || '—')}</dd>
+      <dt>Gutters</dt><dd>${esc(j.gutters || '—')}</dd>
+      ${j.roof_extras ? `<dt>Extras</dt><dd>${esc(j.roof_extras)}</dd>` : ''}</dl></div>
+    <div class="card" style="margin:0"><h2>Insurance claim</h2><dl class="facts">
+      <dt>Insurance</dt><dd>${esc(j.insurance || '—')}${j.dol ? ` <span class="muted">· loss ${fmtDate(j.dol)}</span>` : ''}</dd>
+      <dt>Adjuster</dt><dd>${esc(j.adj_name || '—')}${j.adj_phone ? ` · <a href="tel:${esc(j.adj_phone)}">${esc(j.adj_phone)}</a>` : ''}</dd>
+      <dt>RCV / ACV</dt><dd>${j.rcv || j.acv ? `${money(j.rcv)} / ${money(j.acv)}` : '—'}</dd>
+      <dt>Depreciation</dt><dd>${j.depreciation ? money(j.depreciation) + (j.coc_sent ? ` <span class="muted">· COC sent ${fmtDate(j.coc_sent)}</span>` : '') : '—'}</dd>
+      <dt>Deductible</dt><dd>${esc(j.deductible || '—')}</dd>
+      ${j.mortgage_company ? `<dt>Mortgage</dt><dd>${esc(j.mortgage_company)}${j.loan_no ? ' · #' + esc(j.loan_no) : ''}</dd>` : ''}</dl></div>
   </div>
   ${j.vin_warning ? `<div class="alert red"><b>⚠ VIN doesn't match the CCC estimate.</b> This job has <b>${esc(j.vin_warning.job)}</b>, but the estimate imported ${j.vin_warning.at ? fmtStamp(j.vin_warning.at) : ''} has <b>${esc(j.vin_warning.estimate)}</b>. Check the VIN on the car: if the job's is wrong, fix it on the Customers sheet; if the estimate belongs to another car, it was imported into the wrong job. This goes away once they match.</div>` : ''}
   ${j.notes ? `<div class="alert amber"><b>Notes:</b> <span style="white-space:pre-wrap">${esc(j.notes)}</span></div>` : ''}
   ${await customerFileCard(j.id)}
-  ${rentalCard(j)}
   ${ME && ['admin', 'office'].includes(ME.role) ? await DocsCheck.card(j) : ''}
   ${await documentsCard(j)}
   ${await DCMail.jobCard(j)}
@@ -812,11 +815,8 @@ async function renderJob(id) {
   ${await jobCostsCard(j)}
   ${await jobReturnsCard(j)}
   ${await quickbooksCard(j)}
-  <h2>Condition reports</h2>
-  <div class="grid two" style="margin-bottom:18px">${cards}</div>
-  <p class="muted" style="font-size:13px">Valets take the photos and collect signatures in the valet app at <b>${esc(location.origin)}/driver</b> on their phones.</p>
   <div class="card"><h2 style="margin-bottom:4px">Job conversation</h2>
-    <p class="muted" style="margin:0 0 12px;font-size:13.5px">Saved with job ${esc(j.number)}. Seen by office staff${j.valet_name ? ' and ' + esc(j.valet_name) + ' (valet)' : ''}${j.valet_name ? ', who gets it instantly in the valet app' : ''}.</p>
+    <p class="muted" style="margin:0 0 12px;font-size:13.5px">Saved with job ${esc(j.number)}. Seen by office staff${j.valet_name ? ' and ' + esc(j.valet_name) : ''}${j.valet_name ? ', who gets it instantly in the app' : ''}.</p>
     <div class="job-chat" id="job-chat"></div></div>`;
   bindRentalCard(j);
   bindCustomerFile(j.id);
@@ -837,13 +837,13 @@ async function finishPhotosCard(j) {
   if (!f || (!f.total && !f.photos.length)) return '';
   const gps = p => p.lat != null ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}" target="_blank" onclick="event.stopPropagation()">📍 map</a>` : '';
   const qcOpen = qc && qc.items.filter(i => !i.state);
-  return `<div class="card" id="fin-card"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0;flex:1">Tech finish photos &amp; QC</h2><a class="btn small primary" href="#/jobs/${j.id}/inspection">Open inspection sheet</a>
+  return `<div class="card" id="fin-card"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0;flex:1">Crew finish photos &amp; QC</h2><a class="btn small primary" href="#/jobs/${j.id}/inspection">Open inspection sheet</a>
       ${f.waived ? badge('retired', 'Photos waived') : badge(f.complete ? 'ok' : f.done ? 'soon' : 'missing', `${f.done} of ${f.total} photos`)}
       ${qc && qc.total ? badge(qc.complete ? 'ok' : qc.done ? 'soon' : 'missing', `QC ${qc.done} of ${qc.total}`) : ''}</div>
-    <p class="help" style="margin-top:0">Taken by the tech with the phone app's live camera when the repair is done — they can't be picked from the phone's gallery. Each is stamped with the job, the part, the time and the tech.
-      ${f.complete || f.waived ? '' : f.required === false ? `<b>The finish-photo rule is switched off in Settings, so this car can be marked done or delivered without them.</b>` : `<b>Until they're all in, this car can't be set to READY TO DELIVER / DELIVERED, have its COMPLETED, RTD or GONE date filled in, or start the customer car return.</b>`}</p>
+    <p class="help" style="margin-top:0">Taken by the crew lead with the phone app's live camera when the job is done — they can't be picked from the phone's gallery. Each is stamped with the job, the part, the time and the tech.
+      ${f.complete || f.waived ? '' : f.required === false ? `<b>The finish-photo rule is switched off in Settings, so this job can be marked complete without them.</b>` : `<b>Until they're all in, this job can't be set to COMPLETE or have its FINAL INSPECTION, COMPLETED or JOB CLOSED date filled in.</b>`}</p>
     ${f.waived ? `<p style="margin:0 0 10px">Waived by <b>${esc(f.waived.by)}</b> ${fmtStamp(f.waived.at)} — ${esc(f.waived.reason)}${f.can_waive ? ' <button class="link small" id="fin-unwaive">Require again</button>' : ''}</p>` : ''}
-    ${f.missing.length && !f.waived ? `<p style="margin:0 0 10px"><b>Still needed:</b> ${f.missing.map(esc).join(', ')}${f.can_waive ? ' <button class="link small" id="fin-waive">Waive for this car…</button>' : ''}</p>` : ''}
+    ${f.missing.length && !f.waived ? `<p style="margin:0 0 10px"><b>Still needed:</b> ${f.missing.map(esc).join(', ')}${f.can_waive ? ' <button class="link small" id="fin-waive">Waive for this job…</button>' : ''}</p>` : ''}
     ${f.photos.length ? `<div class="photo-grid">${f.photos.map(p => `<a href="${p.url}" target="_blank" class="photo"><img src="${p.url}" loading="lazy"><div><b>${esc(p.shot)}</b>${p.extra ? ' <span class="help">(no longer on the list)</span>' : ''}<br><span class="help">${fmtStamp(p.taken_at)} · ${esc(p.user_name || '')}${p.retakes ? ` · retaken ${p.retakes}×` : ''}</span>${gps(p)}</div></a>`).join('')}</div>`
       : '<p class="muted" style="margin:0">No photos taken yet.</p>'}
     ${qc && qc.total ? `<details style="margin-top:12px"><summary><b>QC checklist</b> — ${qc.done} of ${qc.total} checked${qcOpen.length ? `, ${qcOpen.length} open` : ' ✓'}</summary>

@@ -126,7 +126,7 @@
       const g = await r.json();
       // same rules as the Customers sheet's Active / Not started / In progress tabs (public/grid.js)
       const n = show => g.rows.filter(r => showMatch(r, show)).length;
-      const ready = g.rows.filter(r => showMatch(r, 'active') && splitStatuses(r.task_status).includes('READY TO DELIVER')).length;
+      const ready = g.rows.filter(r => showMatch(r, 'active') && splitStatuses(r.task_status).includes('FINAL INSPECTION')).length;
       const box = app.querySelector('[data-stats="jobs"]');
       // Accounting tile: what's open under PAPERWORK STATUS (once the statuses are split)
       const acct = app.querySelector('[data-stats="accounting"]');
@@ -136,13 +136,13 @@
         const live = g.rows.filter(r => r.status !== 'canceled');
         const money = live.filter(r => paper(r).some(v => grpOf(v) === 'accounting')).length;
         const collect = live.filter(r => paper(r).includes('NEED TO COLLECT FROM CUSTOMER')).length;
-        const rental = live.filter(r => paper(r).includes('NEEDS RENTAL BILL SENT')).length;
+        const rental = live.filter(r => paper(r).includes('WAITING ON DEPRECIATION CHECK')).length;
         const open = live.filter(r => isDelivered(r) && paper(r).some(v => v !== 'PAPERWORK COMPLETE')).length;
-        acct.innerHTML = `<a href="#/jobs" data-show="money"><b>${money}</b> money to collect</a><a href="#/jobs" data-show="money"><b>${collect}</b> collect from customer</a><a href="#/jobs" data-show="money"><b>${rental}</b> rental bill</a><a href="#/jobs" data-show="paperwork"><b>${open}</b> paperwork open</a>`;
+        acct.innerHTML = `<a href="#/jobs" data-show="money"><b>${money}</b> money to collect</a><a href="#/jobs" data-show="money"><b>${collect}</b> collect from customer</a><a href="#/jobs" data-show="money"><b>${rental}</b> depreciation due</a><a href="#/jobs" data-show="paperwork"><b>${open}</b> paperwork open</a>`;
         acct.querySelectorAll('[data-show]').forEach(a => a.addEventListener('click', () => { remember('accounting'); openShow(a.dataset.show); }));
       }
       if (!box) return;
-      box.innerHTML = `<a href="#/jobs" data-show="active"><b>${n('active')}</b> active</a><a href="#/jobs" data-show="notstarted"><b>${n('notstarted')}</b> not started</a><a href="#/jobs" data-show="progress"><b>${n('progress')}</b> in progress</a><span><b>${ready}</b> ready to deliver</span>`;
+      box.innerHTML = `<a href="#/jobs" data-show="active"><b>${n('active')}</b> active</a><a href="#/jobs" data-show="notstarted"><b>${n('notstarted')}</b> not started</a><a href="#/jobs" data-show="progress"><b>${n('progress')}</b> in progress</a><span><b>${ready}</b> at final inspection</span>`;
       box.querySelectorAll('[data-show]').forEach(a => a.addEventListener('click', () => { GV.show = a.dataset.show; remember('jobs'); }));
     } catch {}
   }

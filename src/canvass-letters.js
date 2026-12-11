@@ -114,7 +114,6 @@ function register(deps, { isStaff, STAFF, CANVASS, STATUSES }) {
     };
     if (!L.address) throw new HttpError(400, 'Enter the street address');
     if (!L.city || !L.st || !L.zip) throw new HttpError(400, 'Enter the city, state and zip so the letter can be mailed');
-    if (!L.car) throw new HttpError(400, 'Describe the car (color, make, model)');
     // one letter per house every 60 days
     const recent = db.prepare(`SELECT id, address, created_at, rep_name, status FROM canvass_letters WHERE status != 'canceled' AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-60 days') AND zip IS ?`).all(L.zip)
       .find(x => norm(x.address) === norm(L.address));

@@ -11,17 +11,17 @@ async function renderQcSheet(jobId) {
     let g = groups.find(x => x.sec === sec); if (!g) groups.push(g = { sec, items: [] });
     g.items.push(it);
   }
-  const car = [j.cust_year, j.cust_make, j.cust_model].filter(Boolean).join(' ') || j.vehicle || '';
+  const car = [j.address, j.city].filter(Boolean).join(', ');
   const draw = () => {
     const qd = qc.items.filter(i => i.state).length;
     $app.innerHTML = `
       <div class="toolbar"><div style="flex:1"><a href="#/jobs/${j.id}" class="muted">← ${esc(j.job_no || j.number || '')} ${esc(j.customer_name || '')}</a>
-        <h1 style="margin:4px 0 0">Inspection sheet</h1><div class="muted">${esc(car)}${j.tech ? ` · Tech: ${esc(j.tech)}` : ''}</div></div>
+        <h1 style="margin:4px 0 0">Inspection sheet</h1><div class="muted">${esc(car)}${j.tech ? ` · Crew: ${esc(j.tech)}` : ''}</div></div>
         <a class="btn" href="#/jobs">Back to Customers</a></div>
       <div class="card"><div class="toolbar" style="margin-bottom:8px"><h2 style="margin:0;flex:1">📸 Finish photos</h2>
           ${fin.waived ? badge('retired', 'Waived') : badge(fin.complete ? 'ok' : fin.done ? 'soon' : 'missing', `${fin.done} of ${fin.total}`)}
           ${!fin.complete && !fin.waived ? `<button class="primary" id="in-go">📷 Take the ${fin.done ? 'rest' : 'photos'} (${fin.total - fin.done})</button>` : ''}</div>
-        <p class="help" style="margin-top:0">Opens this device's camera — use a phone or tablet at the car. Photos can't be picked from files; each is stamped with the job, part, time and your name. Required before the car can be set to READY TO DELIVER.</p>
+        <p class="help" style="margin-top:0">Opens this device's camera — use a phone or tablet on site. Photos can't be picked from files; each is stamped with the job, part, time and your name. Required before the car can be set to READY TO DELIVER.</p>
         <div class="insp-shots">${fin.shots.map(s => { const p = byShot[s]; return `<button class="insp-shot ${p ? 'has' : ''}" data-shot="${esc(s)}">
           ${p ? `<img src="${p.url}" loading="lazy" alt="">` : '<span class="cam">📷</span>'}
           <span class="lbl">${esc(s)}${p ? `<small>${fmtStamp(p.taken_at)} · ${esc(p.user_name || '')} — tap to retake</small>` : '<small>Not taken</small>'}</span></button>`; }).join('')}</div></div>

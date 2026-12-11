@@ -17,7 +17,7 @@ const paperOpen = r => splitStatuses(r.paperwork_status).some(v => v !== PAPERWO
 const moneyOpen = r => splitStatuses(r.paperwork_status).some(v => paperGroup(v) === 'accounting');
 // CURRENT TASK STATUS can hold several statuses ("A; B")
 const splitStatuses = v => [...new Set(String(v || '').split(/\s*;\s*/).map(x => x.trim()).filter(Boolean))];
-const DELIVERED_STATUSES = ['DELIVERED', 'INVOICE NEEDED / DELIVERED'];
+const DELIVERED_STATUSES = ['COMPLETE', 'DELIVERED', 'INVOICE NEEDED / DELIVERED'];
 const isDelivered = r => !!r.gone || ['completed', 'canceled'].includes(r.status) || splitStatuses(r.task_status).some(s => DELIVERED_STATUSES.includes(s));
 // Car's been delivered (status / COMPLETED date) but nobody has filled in GONE yet — offer the one-click "Mark gone"
 const readyForGone = r => !r.gone && r.status !== 'canceled' && (!!r.completed || r.status === 'completed' || splitStatuses(r.task_status).some(s => DELIVERED_STATUSES.includes(s)));
@@ -71,7 +71,7 @@ function visibleCols() {
 }
 // The views across the top: Active, Not started, In progress (started, until delivered), Gone, All
 // Paperwork open: the car's delivered but its paperwork isn't complete. Money: anything under Accounting on PAPERWORK STATUS.
-const SHOWS = [['active', 'Active'], ['notstarted', 'Not started'], ['progress', '🔧 In progress'], ['paperwork', '📄 Paperwork open'], ['money', '💵 Money to collect'], ['gone', 'Gone'], ['all', 'All']];
+const SHOWS = [['active', 'Active'], ['notstarted', 'Not started'], ['progress', '🔧 In progress'], ['paperwork', '📄 Paperwork open'], ['money', '💵 Money to collect'], ['gone', 'Closed'], ['all', 'All']];
 const showsHere = () => SHOWS.filter(([k]) => G.statusSplit || (k !== 'paperwork' && k !== 'money'));
 function showMatch(r, show) {
   const active = !r.gone && r.status !== 'canceled';
@@ -113,7 +113,7 @@ async function renderGrid() {
     <div class="actions"><button id="gccc">🧾 Import CCC estimate</button><a class="btn" href="#/lists">Edit dropdown lists</a><a class="btn" href="#/vendors">Vendors</a><a class="btn primary" href="#/jobs/new">+ New customer</a></div></div>
   ${!G.statusSplit && typeof ME !== 'undefined' && ME?.role === 'admin' ? `<div class="alert" style="margin:0 0 10px;background:#eef4ff;border:1px solid #b9cdf5;padding:8px 12px;border-radius:8px">New: CURRENT TASK STATUS can be split into <b>CAR STATUS</b> and <b>PAPERWORK STATUS</b>. <a href="#/status-split">See what each job becomes →</a></div>` : ''}
   <div class="grid-toolbar">
-    <input id="gsearch" type="search" placeholder="Search name, job #, plate, claim, phone…" value="${esc(GV.search)}">
+    <input id="gsearch" type="search" placeholder="Search name, job #, address, claim, phone…" value="${esc(GV.search)}">
     <div class="seg" id="gshow">${showsHere().map(([k, l]) => `<button data-s="${k}" class="${GV.show === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div style="position:relative"><button id="gstatus" class="gfilter" style="max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></button><div id="gstatuspanel" class="colpanel hidden" style="left:0;right:auto;width:380px"></div></div>
     <span class="muted" id="gcount" style="font-size:13px"></span>
@@ -164,16 +164,16 @@ function listRowHtml(r) {
   const cls = ['jrow', r.dnp === 'Yes' ? 'dnp' : '', r.gone ? 'gone' : '', r.status === 'canceled' ? 'canceled' : '', inProgress(r) ? 'inprog' : ''].join(' ');
   const note = (k, label) => r[k] ? `<div class="jl-note" data-l="${label}">${esc(r[k])}</div>` : `<div class="jl-note jl-blank" data-l="${label}"></div>`;
   return `<a class="${cls}" data-id="${r.id}" href="#/jobs/${r.id}">
-    <div class="jl-job">${esc(r.number)}${r.dnp === 'Yes' ? ' <span class="jl-dnp">DNP</span>' : ''}</div>
+    <div class="jl-job">${esc(r.number)}${r.dnp === 'Yes' ? ' <span class="jl-dnp">DNB</span>' : ''}</div>
     <div class="jl-owner">${esc(ownerOf(r)) || '<span class="muted">—</span>'}</div>
-    <div class="jl-veh">${esc(r.vehicle || '') || '<span class="muted">—</span>'}</div>
+    <div class="jl-veh">${esc([r.address, r.city].filter(Boolean).join(', ')) || '<span class="muted">—</span>'}${r.job_type ? `<div class="muted" style="font-size:12px">${esc(r.job_type)}${r.roof_squares ? ' · ' + esc(r.roof_squares) + ' sq' : ''}</div>` : ''}</div>
     <div class="jl-status">${statusChips(r.task_status) || '<span class="muted">No status</span>'}${r.paperwork_status ? `<div class="jl-paper">${statusChips(r.paperwork_status, 'paperwork_status')}</div>` : ''}</div>
     ${note('notes', 'Notes')}${note('insurance_notes', 'Insurance notes')}</a>`;
 }
 function drawListBody() {
   const box = document.getElementById('jlist'); if (!box) return;
   const rows = filteredRows();
-  const head = [['job_no', 'Job #'], ['first_name', 'Owner'], ['vehicle', 'Vehicle'], ['task_status', G.statusSplit ? 'Car / paperwork status' : 'Current task status'], ['notes', 'Notes'], ['insurance_notes', 'Insurance notes']];
+  const head = [['job_no', 'Job #'], ['first_name', 'Homeowner'], ['address', 'Property'], ['task_status', G.statusSplit ? 'Job / paperwork status' : 'Job status'], ['notes', 'Notes'], ['insurance_notes', 'Insurance notes']];
   box.innerHTML = `<div class="jl-head">${head.map(([k, l]) => `<button type="button" data-k="${k}">${l}${GV.sort.key === k ? (GV.sort.dir > 0 ? ' ▲' : ' ▼') : ''}</button>`).join('')}</div>
     ${rows.length ? rows.map(listRowHtml).join('') : '<div class="empty">No customers match.</div>'}`;
   box.querySelectorAll('.jl-head [data-k]').forEach(b => b.onclick = () => {
@@ -256,7 +256,7 @@ async function startJob(id) {
   try {
     const updated = await api('PATCH', `/api/jobs/${id}/cell`, { key: 'started', value: META.today });
     const i = G.rows.findIndex(r => r.id === id); if (i >= 0) G.rows[i] = updated;
-    toast(`Job ${updated.number} started — task status set to REPAIR STARTED; it's under 🔧 In progress until it's delivered`);
+    toast(`Job ${updated.number} started — job status set to BUILD STARTED; it's under 🔧 In progress until it's complete`);
     drawBody();
   } catch (err) { fail(err); }
 }
@@ -414,16 +414,17 @@ async function customerFileCard(jobId) {
   const row = G.rows.find(r => r.id === jobId) || (await api('GET', '/api/grid')).rows.find(r => r.id === jobId);
   if (!row) return '';
   const groups = [
-    ['Customer', ['first_name', 'last_name', 'customer_phone', 'customer_email', 'address', 'city', 'st', 'zip', 'notes']],
-    ['Vehicle & claim', ['vehicle', 'cust_plate', 'cust_vin', 'insurance', 'policy_no', 'claim_number', 'deductible', 'dol', 'adjuster_visit', 'adj_name', 'adj_phone', 'adj_email', 'ro_number', 'estimate_total', 'insurance_notes']],
-    ['Shop', ['task_status', 'started', 'salesperson', 'sheet_no', 'scoped_by', 'estimate_by', 'tech', 'assistant', 'date_in', 'completed', 'dnp', 'trim_out', 'bs', 'wash_inspect', 'rtd']],
-    ['Delivery & rental', ['scheduled_date', 'pickup_window', 'rental_vehicle_id', 'rental_coverage', 'rental_days', 'return_date', 'gone', 'come_back', 'delivery_notes']],
-    ['Paperwork & payment', ['paperwork_status', 'payment_status', 'checks_received', 'checks_total', 'rental_payment', 'rental_days_billed', 'rental_rate', 'rental_billed', 'rental_paid']],
+    ['Customer', ['first_name', 'last_name', 'job_type', 'customer_phone', 'customer_email', 'address', 'city', 'st', 'zip', 'salesperson', 'sheet_no', 'scheduled_date', 'notes']],
+    ['The roof', ['roof_type', 'roof_layers', 'roof_pitch', 'roof_squares', 'stories', 'gutters', 'roof_extras']],
+    ['Insurance claim', ['insurance', 'policy_no', 'claim_number', 'dol', 'deductible', 'adjuster_visit', 'adj_name', 'adj_phone', 'adj_email', 'mortgage_company', 'loan_no', 'insurance_notes']],
+    ['Numbers', ['rcv', 'acv', 'depreciation', 'op_amount', 'estimate_total', 'amount_approved', 'supp1', 'supp2', 'supp3']],
+    ['Build', ['task_status', 'contract_signed', 'scoped_by', 'estimate_by', 'permit_no', 'build_date', 'tech', 'assistant', 'started', 'rtd', 'completed', 'dnp', 'come_back', 'delivery_notes']],
+    ['Paperwork & payment', ['paperwork_status', 'coc_sent', 'payment_status', 'checks_received', 'checks_total', 'gone']],
   ];
   return `<div class="card" id="cfile"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0;flex:1">Customer file · Job ${esc(row.number)}</h2>
     <span class="help">Click any value to change it — same as the Customers grid.</span>
-    ${row.gone ? `<span class="gone-chip" title="This job is off the Active list. To undo, click the GONE date below and clear it.">✓ Gone ${esc(shortDate(row.gone))}</span>`
-      : row.status === 'canceled' ? '' : `<button type="button" class="gonebtn big" data-gone="${row.id}" title="Fill in today's date as GONE — the job moves off Active and into the Gone tab">✓ Delivered — mark Gone</button>`}
+    ${row.gone ? `<span class="gone-chip" title="This job is off the Active list. To undo, click the JOB CLOSED date below and clear it.">✓ Closed ${esc(shortDate(row.gone))}</span>`
+      : row.status === 'canceled' ? '' : `<button type="button" class="gonebtn big" data-gone="${row.id}" title="Fill in today's date as JOB CLOSED — the job moves off Active and into the Closed tab">✓ Paid — close the job</button>`}
     ${row.status !== 'canceled' && isDelivered(row) ? `<button type="button" class="small" data-finalauth title="Stamp the AMOUNT APPROVED on the signed repair authorization as the final amount, save it to Documents (and the DIRECTION TO PAY folder) and email it to the customer. Happens on its own when the car is delivered; use this to send it again.">📧 Send final authorization</button>` : ''}</div>
     <div class="grid two">${groups.map(([title, keys]) => `<div><div class="cf-title">${title}</div><dl class="facts cf">${keys.filter(k => colByKey(k)).map(k => { const c = colByKey(k);
       return `<dt>${esc(c.label)}${c.auto ? ' ⚡' : ''}</dt><dd data-k="${k}" class="${c.type === 'computed' ? '' : 'cf-edit'}">${c.type === 'multi' && row[k] ? statusChips(row[k], listKeyOf(c)) : k === 'started' && !row[k] && !isDelivered(row) ? `<button type="button" class="startbtn" data-start="${row.id}">▶ Start job</button>` : esc(displayValue(row, c)) || '<span class="muted">—</span>'}</dd>`; }).join('')}</dl></div>`).join('')}</div></div>`;

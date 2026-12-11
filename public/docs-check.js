@@ -41,7 +41,7 @@ const DocsCheck = (() => {
     let d; try { d = await api('GET', `/api/jobs/${job.id}/paperwork`); } catch { return ''; }
     const missing = d.missing.length, problems = d.reads.filter(r => r.problems.length).length;
     return `<div class="card"><h2>📋 Paperwork ${missing ? badge('overdue', `${missing} missing`) : badge('ok', 'All here')}${problems ? ' ' + badge('soon', `${problems} read problem${problems === 1 ? '' : 's'}`) : ''}</h2>
-      <div class="help" style="margin-bottom:8px">${d.stage === 'close' ? 'The car has gone back — everything needed to close the job is checked.' : 'Checked against what a job needs to start. Items needed to close show in gray until the car goes back.'} <a href="#/paperwork">Set what a job needs</a></div>
+      <div class="help" style="margin-bottom:8px">${d.stage === 'close' ? 'The job is done — everything needed to close it is checked.' : 'Checked against what a job needs to start. Items needed to close show in gray until the job is done.'} <a href="#/paperwork">Set what a job needs</a></div>
       <div>${d.items.map(chip).join('')}</div>
       ${d.items.filter(i => i.needed && !i.have && i.warn).map(i => `<div class="alert amber" style="margin:6px 0 0">${esc(i.label)}: ${esc(i.warn)}</div>`).join('')}
       <details style="margin-top:10px" ${problems ? 'open' : ''}><summary><b>What the app read</b> <span class="muted">(${visible(d.reads, false).length})</span></summary>

@@ -118,6 +118,25 @@ function migrate(cdb, { fresh = false } = {}) {
   cdb.exec('PRAGMA foreign_keys = ON');
 }
 
+// ---------- one-time upgrade steps, per company ----------
+// For a change to a company's data that a new table or column can't carry (swapping a starting list, filling a new
+// column from an old one): upgrade('name', () => { …uses db… }). Each step runs once in every company database — the
+// ones there now and every one added later — inside that company, and is recorded in its own upgrades table.
+// Steps must be safe to run on a brand-new company too.
+const upgrades = [];
+const upgrade = (name, fn) => { upgrades.push({ name, fn }); };
+function runUpgrades(id, cdb) {
+  cdb.exec("CREATE TABLE IF NOT EXISTS upgrades (name TEXT PRIMARY KEY, at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))");
+  for (const u of upgrades) {
+    if (cdb.prepare('SELECT 1 FROM upgrades WHERE name = ?').get(u.name)) continue;
+    try {
+      runAs(id, () => u.fn());
+      cdb.prepare('INSERT INTO upgrades (name) VALUES (?)').run(u.name);
+      console.log(`[company ${id}] upgrade ${u.name} done`);
+    } catch (e) { console.error(`[company ${id}] upgrade ${u.name} failed: ${e.message}`); }
+  }
+}
+
 function companyDb(id) {
   id = Number(id);
   if (open.has(id)) return open.get(id);
@@ -126,8 +145,8 @@ function companyDb(id) {
   const fresh = !fs.existsSync(companyDbPath(id));
   const cdb = new DatabaseSync(companyDbPath(id));
   cdb.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-  if (templateReady) migrate(cdb, { fresh }); // before that, prepareCompanies() migrates everything
   open.set(id, cdb);
+  if (templateReady) { migrate(cdb, { fresh }); runUpgrades(id, cdb); } // before that, prepareCompanies() does it
   return cdb;
 }
 
@@ -321,7 +340,7 @@ const ownerCompanyId = () => Number(process.env.PLATFORM_COMPANY_ID) || 1;
 const isOwnerCompany = () => companyId() === ownerCompanyId();
 
 module.exports = {
-  CompanyMap, CompanySet, ownerCompanyId, isOwnerCompany, setAgentKey, companyForAgentKey,
+  upgrade, CompanyMap, CompanySet, ownerCompanyId, isOwnerCompany, setAgentKey, companyForAgentKey,
   db, platform, template, DATA_DIR, als, companyId, runAs, forEachCompany, companies, companyRow, companyDb, companyDir, companyDbPath,
   createCompany, prepareCompanies, endBoot, indexLogin, unindexLogin, loginCompany, usernameTaken, isBooting: () => booting, migrate,
 };

@@ -91,8 +91,8 @@ async function partsCard(j) {
   const [rows, f] = await Promise.all([api('GET', `/api/jobs/${j.id}/part-requests`), partsForm()]);
   PR_CARD_ROWS = rows.map(r => ({ ...r, job_no: j.job_no || j.number }));
   return `<div class="card" id="parts-card">
-    <div class="toolbar" style="margin-bottom:8px"><h2 style="margin:0;flex:1">Parts &amp; body shop</h2>
-      <button class="small primary" id="pr-parts">＋ Parts order</button><button class="small" id="pr-body">＋ Body shop request</button></div>
+    <div class="toolbar" style="margin-bottom:8px"><h2 style="margin:0;flex:1">Materials &amp; subcontractors</h2>
+      <button class="small primary" id="pr-parts">＋ Material order</button><button class="small" id="pr-body">＋ Subcontractor request</button></div>
     ${rows.length ? `<div class="table-wrap"><table><tr><th>Sent</th><th>Form</th><th>Tech</th><th>What</th><th>Status</th></tr>
       ${rows.map(r => `<tr${prRowStyle(r)}><td class="muted" style="white-space:nowrap">${fmtStamp(r.created_at)}<div class="help">${esc(r.created_by_name || '')}</div></td>
         <td>${esc(r.kind_label)}${r.emailed_to ? `<div class="help">✉ ${esc(r.emailed_to)}</div>` : ''}</td><td>${esc(r.tech || '')}</td>
@@ -145,7 +145,7 @@ async function partsRequestForm(j, kind, rerender) {
       <label class="chk">Other <input name="ccc_other" style="width:220px;margin:0 0 0 6px"></label>
     </fieldset>`;
   const pf = kind === 'parts' ? DCPartPhotos.field() : null;
-  const m = modal(`<h2>${kind === 'parts' ? '📦 Parts order' : '🛠 Body shop request'} · Job ${esc(j.number || j.job_no || '')}</h2>
+  const m = modal(`<h2>${kind === 'parts' ? '📦 Material order' : '🛠 Subcontractor request'} · Job ${esc(j.number || j.job_no || '')}</h2>
     <form id="prf" autocomplete="off">${head}${body}${pf ? pf.html : ''}
       <label>Notes<textarea name="notes" rows="2"></textarea></label>
       <div class="actions"><button class="primary">Send</button><button type="button" id="prx">Cancel</button>
@@ -191,12 +191,12 @@ async function renderPartsPage() {
   // parts suppliers and body shops (the same list as Jobs → Vendors), with their contact, phone and email
   if (PRF.tab === 'vendors') {
     await renderVendors({ only: ['parts', 'body_shop'], after: bindTabs,
-      head: `<div class="page-head"><div><h1>Parts &amp; body shop</h1><div class="sub">Parts suppliers and body shops — the same list as <a href="#/vendors">Jobs → Vendors</a>. A parts supplier with its makes and an email gets the techs' parts orders for those makes by email.</div></div></div>${tabs}` });
+      head: `<div class="page-head"><div><h1>Materials</h1><div class="sub">Parts suppliers and body shops — the same list as <a href="#/vendors">Jobs → Vendors</a>. A parts supplier with its makes and an email gets the techs' parts orders for those makes by email.</div></div></div>${tabs}` });
     return;
   }
   const [rows, f] = await Promise.all([api('GET', `/api/part-requests?${new URLSearchParams({ status: PRF.status, kind: PRF.kind })}`), partsForm()]);
   $app.innerHTML = `
-  <div class="page-head"><div><h1>Parts &amp; body shop</h1><div class="sub">Every parts order and body shop request sent from a job. Send new ones from the job's page. Colors match the Google Sheet: <span style="background:#fff6bf;padding:0 4px">ordered</span> <span style="background:#d9f7d9;padding:0 4px">here</span> <span style="background:#d6f6f6;padding:0 4px">glass</span>.</div></div></div>
+  <div class="page-head"><div><h1>Materials</h1><div class="sub">Every parts order and body shop request sent from a job. Send new ones from the job's page. Colors match the Google Sheet: <span style="background:#fff6bf;padding:0 4px">ordered</span> <span style="background:#d9f7d9;padding:0 4px">here</span> <span style="background:#d6f6f6;padding:0 4px">glass</span>.</div></div></div>
   ${tabs}
   <div class="card">
     <div class="toolbar">
@@ -231,7 +231,7 @@ async function renderPartsCatalog(tabs) {
   const total = rows.reduce((t, r) => t + (r.total || 0), 0);
   const readBtn = d.ai ? `<button class="primary" id="pc-read" ${d.unread ? '' : 'disabled'}>🧾 Read parts receipts${d.unread ? ` (${d.unread} new)` : ' — all read'}</button>` : '';
   $app.innerHTML = `
-  <div class="page-head"><div><h1>Parts &amp; body shop</h1><div class="sub">The parts catalog is built from the receipts on each job: add a receipt under <b>Job costs &amp; receipts</b> with type <b>Parts</b> and its parts show up here with the job #, the car and the price.</div></div>
+  <div class="page-head"><div><h1>Materials</h1><div class="sub">The parts catalog is built from the receipts on each job: add a receipt under <b>Job costs &amp; receipts</b> with type <b>Parts</b> and its parts show up here with the job #, the car and the price.</div></div>
     <div class="actions">${readBtn}<button id="pc-add">＋ Add a part by hand</button></div></div>
   ${tabs}
   ${!d.ai ? `<div class="alert amber">Reading receipts needs the AI service that Ask Penny uses — an admin adds <b>OMNI_API_KEY</b> (OmniRoute) in Railway. Parts can still be added by hand.</div>` : ''}

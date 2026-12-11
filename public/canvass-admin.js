@@ -594,7 +594,7 @@ const titleCase = s => s.toLowerCase().replace(/(^|[\s&/-])([a-z])/g, (m, a, c) 
 function letterFields(r, T) {
   const raw = String(r.owner_name || '').trim(), name = raw ? (raw === raw.toUpperCase() ? titleCase(raw) : raw) : '';
   const words = name.split(' '), first = name ? (words.length > 1 ? words.slice(0, -1).join(' ') : name) : 'Neighbor'; // "John & Mary Smith" → "John & Mary"
-  return { name: name || 'Neighbor', first, car: r.car || 'car', address: r.address || '', rep: r.rep_name || '', rep_title: r.rep_title || '', rep_phone: r.rep_phone || '',
+  return { name: name || 'Neighbor', first, car: r.car || '', address: r.address || '', rep: r.rep_name || '', rep_title: r.rep_title || '', rep_phone: r.rep_phone || '',
     rep_email: r.rep_email || '', phone: T.phone || '', web: T.web || '', date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) };
 }
 // **bold** *italic* ***both*** __bold italic underline__ ==highlight== · "# Heading" bullet heading · "- item" bullet

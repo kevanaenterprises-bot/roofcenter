@@ -39,7 +39,7 @@ async function paymentsCard(j) {
       ${r.payments.map(x => `<tr${x.kind === 'other' ? ' class="muted"' : ''}><td>${fmtDate(x.date)}</td><td>${esc(r.kinds[x.kind] || x.kind)}</td><td>${esc(x.payer || '')}</td><td>${esc(x.ref || '')}</td><td>${esc(x.note || '')}</td>
         <td class="r num">${money(x.amount, true)}</td><td class="muted">${esc(x.created_by_name || '')}</td><td class="r"><button class="link danger small" data-delpay="${x.id}">Delete</button></td></tr>`).join('')}</table></div>`
       : '<p class="muted" style="margin:0">No checks entered yet.</p>'}
-    <p class="help" style="margin-bottom:0">The initial estimate payment plus every supplement payment is the <b>job total</b>: techs on a job split plan get their % of it minus the job costs below, and the sales person gets their % of it.</p>
+    <p class="help" style="margin-bottom:0">The ACV payment plus every supplement and depreciation payment is the <b>job total</b>: crews on a job split plan get their % of it minus the job costs below, and the sales rep gets their % of it.</p>
   </div>`;
 }
 function bindPayments(j, rerender) {
@@ -84,7 +84,7 @@ async function jobCostsCard(j) {
       ${costs.map(c => `<tr><td>${fmtDate(c.date)}</td><td>${esc(c.type_label)}</td><td>${esc(c.vendor || '')}</td><td>${esc(c.note || '')}</td><td class="r num">${money(c.amount, true)}</td>
         <td>${receiptLinks(c.receipts) || `<label class="link small" style="cursor:pointer">＋ attach<input type="file" hidden accept="image/*,application/pdf" multiple data-attach="${c.id}"></label>`}</td>
         <td class="muted">${esc(c.created_by_name || '')}</td><td class="r"><button class="link danger small" data-delcost="${c.id}">Delete</button></td></tr>`).join('')}
-      </table></div>` : '<p class="muted" style="margin:0">No costs yet. Add parts, sublet, glass, tow or other receipts for this job — valets can add them from their phones too.</p>'}
+      </table></div>` : '<p class="muted" style="margin:0">No costs yet. Add material, labor, dumpster, permit or other receipts for this job — your people can add them from their phones too.</p>'}
   </div>`;
 }
 function bindJobCosts(j, rerender) {

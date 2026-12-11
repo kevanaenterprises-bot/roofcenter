@@ -11,12 +11,10 @@ const CAR = require('./car-diagram');
 const brand = require('./brand');
 const company = () => { const b = brand.profile(); return { name: b.name, tagline: b.tagline, phone: b.phone, web: b.website, license: b.license }; };
 
-// Damage type rows, in the paper form's order
+// Damage areas a door estimate can be broken into
 const DAMAGE_ROWS = [
-  ['hood', 'Hood'], ['front_cowl', 'Front Cowl Panel'], ['roof', 'Roof'], ['rear_cowl', 'Rear Cowl Panel'], ['deck_lid', 'Deck Lid / Tail Gate'],
-  ['left_fender', 'Left Fender'], ['left_front_door', 'Left Front Door'], ['left_rear_door', 'Left Rear Door'], ['left_roof_rail', 'Left Roof Rail / Sail Panel'],
-  ['left_quarter', 'Left Quarter Panel'], ['right_fender', 'Right Fender'], ['right_front_door', 'Right Front Door'], ['right_rear_door', 'Right Rear Door'],
-  ['right_roof_rail', 'Right Roof Rail / Sail Panel'], ['right_quarter', 'Right Quarter Panel'], ['ri_headliner', 'Remove / Install Headliner'], ['ri_sunroof', 'Remove / Install Sunroof'],
+  ['roof', 'Roof'], ['gutters', 'Gutters & downspouts'], ['vents', 'Vents & flashing'], ['siding', 'Siding'], ['windows', 'Windows & screens'],
+  ['fence', 'Fence'], ['other', 'Other exterior'],
 ];
 
 const authText = () => brand.profile().authText;
@@ -31,7 +29,7 @@ const facilities = () => { const b = brand.profile(); return { main: { label: b.
 // Direction to pay: wording, tax ID and where the check goes, from the company's profile
 const dtp = () => { const b = brand.profile(); return { facility: facilities().main.lines, taxId: b.taxId, text: b.dtpText, payable: b.payable, mailTo: b.mailTo }; };
 
-// One page: customer / vehicle / insurance info, estimated total, repair authorization and direction to pay, one signature
+// One page: customer / property & roof / insurance info, estimated total, authorization and direction to pay, one signature
 async function buildSignupPdf(f) {
   const COMPANY = company(), DTP = dtp(), AUTH_TEXT = authText();
   const doc = await PDFDocument.create();
@@ -89,13 +87,12 @@ async function buildSignupPdf(f) {
   ly = line('Email Address:', f.email, M, ly, COL);
   ly = line('Cell Phone:', f.cellPhone, M, ly, COL);
   { const half = COL / 2; const y2 = line('Home:', f.homePhone, M, ly, half - 6); line('Work:', f.workPhone, M + half, ly, half); ly = y2; }
-  ly = line('Rental Car needed?', yn(f.rentalNeeded), M, ly, COL);
-  ly = line('Rental Car coverage on insurance policy?', yn(f.rentalCoverage), M, ly, COL);
-  ly -= 4; ly = bar('VEHICLE INFORMATION', M, ly, COL);
-  { const half = COL * 0.58; const y2 = line('Color:', f.color, M, ly, half - 6); line('Year:', f.year, M + half, ly, COL - half); ly = y2; }
-  { const half = COL / 2; const y2 = line('Make:', f.make, M, ly, half - 6); line('Model:', f.model, M + half, ly, half); ly = y2; }
-  ly = line('License Plate #:', f.plate, M, ly, COL);
-  ly = line('VIN:', f.vin, M, ly, COL);
+  ly -= 4; ly = bar('PROPERTY & ROOF', M, ly, COL);
+  { const half = COL * 0.58; const y2 = line('Roof type:', f.roofType, M, ly, half - 6); line('Layers:', f.layers, M + half, ly, COL - half); ly = y2; }
+  { const half = COL / 3; const y2 = line('Pitch:', f.pitch, M, ly, half - 6); line('Squares:', f.squares, M + half, ly, half - 6); line('Stories:', f.stories, M + 2 * half, ly, half); ly = y2; }
+  { const half = COL * 0.42; const y2 = line('Gutters:', f.gutters, M, ly, half - 6); line('Job type:', f.jobType, M + half, ly, COL - half); ly = y2; }
+  ly = line('Extras:', f.extras, M, ly, COL);
+  ly = line('Mortgage co. / loan #:', f.mortgage, M, ly, COL);
 
   // ---- right: insurance + estimate ----
   let ry = top - 76;
@@ -113,7 +110,7 @@ async function buildSignupPdf(f) {
   text(f.estimateTotal ? money(f.estimateTotal) : '$', rx + 60, ry - 16, 12, bold);
   page.drawLine({ start: { x: rx + 56, y: ry - 19 }, end: { x: rx + COL, y: ry - 19 }, thickness: 0.8, color: INK });
   ry -= 26;
-  ry = para('Prior damage and hail damage are documented with photos saved to this job.', rx, ry, COL, 7.4, font) - 2;
+  ry = para('Storm damage is documented with photos saved to this job.', rx, ry, COL, 7.4, font) - 2;
 
   // ---- repair authorization (full width) ----
   let y = Math.min(ly, ry) - 10;
@@ -121,7 +118,7 @@ async function buildSignupPdf(f) {
   const authLines = wrap(AUTH_TEXT, font, asize, aw - 12);
   const aH = authLines.length * (asize + 1.5) + 22;
   page.drawRectangle({ x: M, y: y - aH, width: aw, height: aH, borderColor: INK, borderWidth: 1 });
-  text('REPAIR AUTHORIZATION', M + 6, y - 11, 8.5, bold);
+  text('AUTHORIZATION', M + 6, y - 11, 8.5, bold);
   let ty = y - 16;
   for (const l of authLines) { text(l, M + 6, ty - asize, asize); ty -= asize + 1.5; }
   y -= aH + 8;
@@ -133,7 +130,7 @@ async function buildSignupPdf(f) {
   text(dTitle, M + (aw - bold.widthOfTextAtSize(dTitle, 10)) / 2, y - 13, 10, bold);
   const c1x = M + 8, c1w = aw * 0.34, c2x = M + 8 + c1w + 12, c2w = aw - c1w - 28;
   let dy = y - 26;
-  text('REPAIR FACILITY:', c1x, dy - 8, 7.4, bold, GRAY); dy -= 11;
+  text('CONTRACTOR:', c1x, dy - 8, 7.4, bold, GRAY); dy -= 11;
   for (const l of f.facility || DTP.facility) { text(l, c1x, dy - 8.4, 8.4, bold); dy -= 10.4; }
   if (DTP.taxId) { text(`TAX ID #${DTP.taxId}`, c1x, dy - 8, 7.6, font); dy -= 13; } else dy -= 4;
   text('MAIL CHECK TO:', c1x, dy - 8, 7.4, bold, GRAY); dy -= 11;
@@ -152,7 +149,7 @@ async function buildSignupPdf(f) {
   text('X', sx, y - 30, 13, bold);
   page.drawLine({ start: { x: sx + 12, y: y - 32 }, end: { x: sx + sw, y: y - 32 }, thickness: 0.8, color: INK });
   if (f.signature) { try { const img = await doc.embedPng(f.signature); const sh = 30, sw2 = Math.min(sw - 24, img.width * sh / img.height); page.drawImage(img, { x: sx + 18, y: y - 31, width: sw2, height: sh }); } catch {} }
-  text(fit(`Insured's / Customer's signature - authorizes the repair and the direction to pay above - ${f.signerName || ''}`, font, 7.4, sw), sx + 12, y - 42, 7.4, font, GRAY);
+  text(fit(`Homeowner's signature - authorizes the work and the direction to pay above - ${f.signerName || ''}`, font, 7.4, sw), sx + 12, y - 42, 7.4, font, GRAY);
   const dx = sx + sw + 20;
   text('Date Signed:', dx, y - 28, 8.4, font, GRAY);
   text(fit(f.signedDate || f.signedAtText || '', bold, 9.2, W - M - dx - 56), dx + 54, y - 28, 9.2, bold);

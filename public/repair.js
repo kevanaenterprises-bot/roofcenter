@@ -13,11 +13,11 @@ async function repairOrderCard(j) {
   const ro = await api('GET', `/api/jobs/${j.id}/ro`);
   const t = ro.totals, latest = ro.estimates[ro.estimates.length - 1];
   if (!ro.opened) {
-    return `<div class="card" id="ro-card"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0;flex:1">Repair order</h2></div>
+    return `<div class="card" id="ro-card"><div class="toolbar" style="margin-bottom:6px"><h2 style="margin:0;flex:1">Work order</h2></div>
       ${latest ? `<p style="margin-top:0">The CCC ${esc(latest.label.toLowerCase())} has <b>${latest.line_count} lines</b>. Create the repair order to give each line to a tech and track it through to done. Supplements imported later are merged in automatically.</p>
         <div class="actions"><button class="primary" id="ro-open">Create repair order from ${esc(latest.label)}</button><button id="ro-blank" data-blank="1">Start a blank one instead</button></div>`
-      : `<p class="muted" style="margin-top:0">No estimate lines yet. Import the CCC estimate (🧾 <b>Import CCC estimate</b> on the Documents card) and its lines fill this in, or start a blank repair order and add the work by hand.</p>
-        <div class="actions"><button id="ro-blank" data-blank="1">Start a blank repair order</button></div>`}
+      : `<p class="muted" style="margin-top:0">No work lines yet. Start a blank work order and add the work by hand.</p>
+        <div class="actions"><button id="ro-blank" data-blank="1">Start a blank work order</button></div>`}
       ${ro.sessions.length ? `<p class="help" style="margin-bottom:0">${ro.sessions.length} labor entr${ro.sessions.length === 1 ? 'y' : 'ies'} · ${hrsFmt(t.actual_hours)} h clocked on this job.</p>` : ''}</div>`;
   }
   const lineRow = l => l.kind === 'section' ? (l.removed ? '' : `<tr class="ro-sect"><td></td><td colspan="9">${esc(l.description)}</td></tr>`)
@@ -40,7 +40,7 @@ async function repairOrderCard(j) {
   const running = ro.sessions.filter(s => s.running);
   const lc = ro.labor_cost;
   return `<div class="card" id="ro-card">
-    <div class="toolbar" style="margin-bottom:8px"><h2 style="margin:0;flex:1">Repair order${ro.job.ro_number ? ` <span class="muted" style="font-weight:400">· CCC RO ${esc(ro.job.ro_number)}</span>` : ''}</h2>
+    <div class="toolbar" style="margin-bottom:8px"><h2 style="margin:0;flex:1">Work order${ro.job.ro_number ? ` <span class="muted" style="font-weight:400">· CCC RO ${esc(ro.job.ro_number)}</span>` : ''}</h2>
       <button class="small" id="ro-print">🖨 Work order</button><button class="small primary" id="ro-add">＋ Add line</button></div>
     <div class="ro-chips">
       <span><b>${t.done}</b> of ${t.lines} lines done</span>

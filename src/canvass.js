@@ -33,7 +33,7 @@ const STATUSES = {
   do_not_knock:   { label: 'Do not knock',             abbr: 'DNK',  icon: '⛔', color: '#222222', dead: true, group: 'dead', desc: 'No soliciting, or they asked us not to come back. Nobody knocks here.' },
 };
 const STATUS_GROUPS = { talk: 'Talked to them', knock: 'Nobody answered', scout: 'From the street (not knocked)', dead: 'Not a sale' };
-const DELIVERED = ['DELIVERED', 'INVOICE NEEDED / DELIVERED'];
+const DELIVERED = ['COMPLETE', 'DELIVERED', 'INVOICE NEEDED / DELIVERED'];
 const { splitStatuses } = require('./grid');
 const isDelivered = j => [...splitStatuses(j.task_status), ...splitStatuses(j.task_status_2)].some(s => DELIVERED.includes(s)) || !!j.gone;
 
@@ -314,7 +314,9 @@ function register(deps) {
     insurers: db.prepare("SELECT name FROM vendors WHERE active = 1 AND type = 'insurance' ORDER BY name COLLATE NOCASE").all().map(r => r.name),
     deductibles: db.prepare("SELECT value FROM lists WHERE list_key = 'deductible' ORDER BY sort, id").all().map(r => r.value),
     reps: db.prepare("SELECT id, name, role FROM users WHERE active = 1 AND role IN ('rep','admin','office') ORDER BY role = 'rep' DESC, name COLLATE NOCASE").all(),
-    form: { damageRows: FORM.DAMAGE_ROWS, authText: FORM.authText(), dtp: FORM.dtp(), company: FORM.company(), carDiagram: require('./car-diagram') },
+    form: { damageRows: FORM.DAMAGE_ROWS, authText: FORM.authText(), dtp: FORM.dtp(), company: FORM.company(),
+      // the company's roofing lists (Settings → Lists) for the sign-up form
+      roofLists: Object.fromEntries(['job_type', 'roof_type', 'roof_layers', 'roof_pitch', 'stories', 'gutters'].map(k => [k, db.prepare('SELECT value FROM lists WHERE list_key = ? ORDER BY sort, id').all(k).map(r => r.value)])) },
   }));
 
   // ---- territories ----
@@ -536,10 +538,11 @@ function register(deps) {
     const phone = digits(b.customer_phone);
     if (phone.length === 10 && !b.force) {
       const dup = db.prepare('SELECT id, job_no, customer_name, customer_phone, vehicle FROM jobs').all().find(j => digits(j.customer_phone) === phone);
-      if (dup) return send(res, 409, { error: `Job ${dup.job_no || jobNumber(dup.id)} already has this phone number (${dup.customer_name}${dup.vehicle ? ', ' + dup.vehicle : ''}). Save anyway to add another car.`, duplicate: dup });
+      if (dup) return send(res, 409, { error: `Job ${dup.job_no || jobNumber(dup.id)} already has this phone number (${dup.customer_name}). Save anyway to make a second job for them (another property).`, duplicate: dup });
     }
-    const fields = ['first_name', 'last_name', 'customer_phone', 'customer_email', 'address', 'city', 'st', 'zip', 'cust_year', 'cust_make', 'cust_model', 'cust_color', 'cust_plate', 'cust_vin',
-      'insurance', 'policy_no', 'claim_number', 'dol', 'deductible', 'rental_coverage', 'notes'];
+    const fields = ['first_name', 'last_name', 'customer_phone', 'customer_email', 'address', 'city', 'st', 'zip', 'job_type',
+      'roof_type', 'roof_layers', 'roof_pitch', 'roof_squares', 'stories', 'gutters', 'roof_extras', 'mortgage_company', 'loan_no',
+      'insurance', 'policy_no', 'claim_number', 'dol', 'deductible', 'notes'];
     const body = Object.fromEntries(fields.filter(k => b[k] !== undefined && b[k] !== '').map(k => [k, b[k]]));
     if (str(b.adj_name, 120)) body.adj_name = str(b.adj_name, 120);
     // Estimated total from the door (the CCC estimate import replaces it later)
@@ -558,7 +561,7 @@ function register(deps) {
     const money = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const formNotes = [
       str(b.work_phone, 30) && `Work phone: ${str(b.work_phone, 30)}`, str(b.home_phone, 30) && `Home phone: ${str(b.home_phone, 30)}`,
-      str(b.cell_phone, 30) && `Cell phone: ${str(b.cell_phone, 30)}`, b.rental_needed === 'Yes' || b.rental_needed === 'No' ? `Rental car needed: ${b.rental_needed}` : null,
+      str(b.cell_phone, 30) && `Cell phone: ${str(b.cell_phone, 30)}`,
       str(b.adj_fax, 30) && `Adjuster fax: ${str(b.adj_fax, 30)}`,
       totDC || totO ? `Door estimate: ${require('./brand').profile().name} ${money(totDC)}${totO ? ', Other ' + money(totO) : ''}` : null,
       ...FORM.DAMAGE_ROWS.filter(([k]) => damage[k]).map(([k, l]) => `  ${l}: ${damage[k].dc ? money(damage[k].dc) : ''}${damage[k].other ? ' (other ' + money(damage[k].other) + ')' : ''}`),
@@ -566,7 +569,6 @@ function register(deps) {
       prior.length ? 'Prior damage: ' + prior.map((m, k) => `${k + 1}. ${m.note || 'marked on diagram'}`).join('; ') : null,
     ].filter(Boolean).join('\n');
     body.notes = [formNotes, body.notes].filter(Boolean).join('\n') || undefined;
-    body.cust_vin ??= door.vin || undefined;
     body.address ??= door.address; body.city ??= door.city; body.st ??= door.st; body.zip ??= door.zip;
     body.salesperson = me.name;
     const knockNotes = db.prepare('SELECT rep_name, note, day FROM canvass_visits WHERE door_id = ? AND note IS NOT NULL ORDER BY id').all(id).map(v => `${v.day} ${v.rep_name}: ${v.note}`);
@@ -576,7 +578,6 @@ function register(deps) {
     const j = cleanJob(body);
     j.job_no = nextJobNo();
     j.task_status = db.prepare("SELECT value FROM lists WHERE list_key = 'task_status' ORDER BY sort LIMIT 1").get()?.value || null;
-    j.vehicle = [j.cust_year, j.cust_color, j.cust_make, j.cust_model].filter(Boolean).join(' ').toUpperCase() || null;
     const cols = Object.keys(j);
     db.exec('BEGIN');
     let jobId;
@@ -603,8 +604,8 @@ function register(deps) {
       jobNo: j.job_no, rep: me.name, estimateDate: new Date(today() + 'T12:00:00').toLocaleDateString('en-US'),
       name: j.customer_name, address: j.address, city: j.city, st: j.st, zip: j.zip, email: j.customer_email,
       workPhone: str(b.work_phone, 30), homePhone: str(b.home_phone, 30), cellPhone: str(b.cell_phone, 30),
-      rentalNeeded: b.rental_needed, rentalCoverage: j.rental_coverage,
-      color: j.cust_color, year: j.cust_year, make: j.cust_make, model: j.cust_model, plate: j.cust_plate, vin: j.cust_vin,
+      jobType: j.job_type, roofType: j.roof_type, layers: j.roof_layers, pitch: j.roof_pitch, squares: j.roof_squares, stories: j.stories,
+      gutters: j.gutters, extras: j.roof_extras, mortgage: [j.mortgage_company, j.loan_no && '#' + j.loan_no].filter(Boolean).join(' '),
       insurance: j.insurance, deductible: j.deductible, claim: j.claim_number, policy: j.policy_no,
       adjName: str(b.adj_name, 120), adjPhone: str(b.adj_phone, 30), adjExt: str(b.adj_ext, 10), adjFax: str(b.adj_fax, 30),
       dol: j.dol ? new Date(j.dol + 'T12:00:00').toLocaleDateString('en-US') : '', estimateTotal: estTotal || null,
@@ -618,8 +619,8 @@ function register(deps) {
       db.prepare('UPDATE canvass_doors SET signup_form = ?, signup_doc_id = ? WHERE id = ?').run(JSON.stringify({ ...f, signed_at: signedAt.toISOString(), user_agent: String(req.headers['user-agent'] || '').slice(0, 300) }), docId, id);
       if (j.customer_email) {
         const r = await deps.sendEmail({ to: j.customer_email, subject: `Your ${require('./brand').profile().name} authorization — job ${j.job_no}`,
-          text: `Hi ${j.customer_name},\n\nThank you for choosing ${require('./brand').profile().name}. Attached is a copy of the repair authorization you signed with ${me.name} today. Please keep it for your records.\n\nQuestions? Call us at ${FORM.COMPANY.phone}.\n\n${require('./brand').profile().name}`,
-          html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${String(j.customer_name).replace(/</g, '&lt;')},</p><p>Thank you for choosing ${require('./brand').profile().name}. Attached is a copy of the repair authorization you signed with ${String(me.name).replace(/</g, '&lt;')} today. Please keep it for your records.</p><p>Questions? Call us at ${FORM.COMPANY.phone}.</p><p>${require('./brand').profile().name}</p></div>`,
+          text: `Hi ${j.customer_name},\n\nThank you for choosing ${require('./brand').profile().name}. Attached is a copy of the authorization you signed with ${me.name} today. Please keep it for your records.\n\n${require('./brand').profile().phone ? 'Questions? Call us at ' + require('./brand').profile().phone + '.' : ''}\n\n${require('./brand').profile().name}`,
+          html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${String(j.customer_name).replace(/</g, '&lt;')},</p><p>Thank you for choosing ${require('./brand').profile().name}. Attached is a copy of the authorization you signed with ${String(me.name).replace(/</g, '&lt;')} today. Please keep it for your records.</p><p>${require('./brand').profile().phone ? 'Questions? Call us at ' + require('./brand').profile().phone + '.' : ''}</p><p>${require('./brand').profile().name}</p></div>`,
           attachments: [{ filename: `DentCenter-authorization-${j.job_no}.pdf`, content: pdf, type: 'application/pdf' }] });
         formMsg = r?.simulated ? "Email isn't set up yet, so the customer copy was not emailed." : `A copy was emailed to ${j.customer_email}.`;
       } else formMsg = 'No email on file, so the customer copy was not emailed.';

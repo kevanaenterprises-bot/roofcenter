@@ -7,17 +7,17 @@
 let RTW_VIEW = 'all', RTW_OFF = null;
 const rtwMoney = x => (x === null || x === undefined ? '' : money(x, true));
 
-// The sheet's RTW tab, column for column (A … AH; its blank columns left out).
+// Ready to build: approved jobs waiting on the owner's OK, then scheduled.
 // edit: how the cell is edited — text | note (long text) | money | date | rc (Y/N/?) | null (worked out, read-only)
 const RTW_COLS = [
   { key: 'rtw_customer', label: 'CUSTOMER NAME', edit: 'text', w: 130 },
-  { key: 'rtw_car', label: 'CAR', edit: 'text', w: 190 },
+  { key: 'rtw_car', label: 'PROPERTY', edit: 'text', w: 190 },
   { key: 'rtw_insurance', label: 'INSURANCE', edit: 'text', w: 130 },
   { key: 'est_received', label: 'DATE/TIME EST RECEIVED', edit: 'text', w: 120 },
   { key: 'rtw_on', label: 'DATE/TIME PUT ON THIS LIST', edit: 'text', w: 130, show: r => rtwWhen(r.rtw_on) },
   { key: 'dispatched', label: 'TIME DISPATCHED', edit: 'text', w: 110 },
-  { key: 'rtw_tech', label: 'TECH', edit: 'text', w: 90 },
-  { key: 'rtw_sales', label: 'SALESMAN', edit: 'text', w: 90 },
+  { key: 'rtw_tech', label: 'CREW', edit: 'text', w: 90 },
+  { key: 'rtw_sales', label: 'SALES REP', edit: 'text', w: 90 },
   { key: 'rtw_notes', label: 'NOTES', edit: 'note', w: 200 },
   { key: 'adjuster_notes', label: 'ADJUSTER NOTES', edit: 'note', w: 220 },
   { key: 'amount_approved', label: 'AMOUNT APPROVED', edit: 'money', w: 110 },
@@ -28,18 +28,11 @@ const RTW_COLS = [
   { key: 'supp3', label: 'SUPP3', edit: 'money', w: 100 },
   { key: 'our_amount', label: 'OUR AMOUNT', edit: 'text', w: 110 },
   { key: 'ins_paid_pct', label: '% INS COMPANY PAID', edit: 'text', w: 80 },
-  { key: 'threshold_pct', label: '%THRESHOLD ON DC AMOUNT IN CCC', edit: 'text', w: 100 },
   { key: 'rtw_approved_at', label: 'Approval date', edit: 'text', w: 100, show: r => rtwDay(r.rtw_approved_at), tip: 'Filled in when the yellow is taken off (cleared to start)' },
-  { key: 'parts_count', label: 'NUMBER OF PARTS ORDERED', edit: 'text', w: 80 },
-  { key: 'panels_painted', label: 'NUMBER OF PANELS PAINTED', edit: 'text', w: 80 },
-  { key: 'rc', label: 'R/C Y/N/?', edit: 'rc', w: 60 },
-  { key: 'tech_notes', label: 'TECH NOTES', edit: 'note', w: 200 },
-  { key: 'rtw_completed', label: 'DATE REPAIRS COMPLETED', edit: 'text', w: 120 },
-  { key: 'rtw_days', label: 'DAYS IN REPAIR', edit: 'text', w: 70, ph: r => r.calc_days == null ? '' : String(r.calc_days), tip: 'Blank = worked out from STARTED (or DATE IN) to done or today (shown in grey)' },
+  { key: 'tech_notes', label: 'CREW NOTES', edit: 'note', w: 200 },
+  { key: 'rtw_completed', label: 'DATE BUILD COMPLETED', edit: 'text', w: 120 },
+  { key: 'rtw_days', label: 'DAYS TO BUILD', edit: 'text', w: 70, ph: r => r.calc_days == null ? '' : String(r.calc_days), tip: 'Blank = worked out from STARTED (or DATE IN) to done or today (shown in grey)' },
   { key: 'rtw_estimate', label: 'OUR ESTIMATE $', edit: 'text', w: 110 },
-  { key: 'threshold', label: 'THRESHOLD', edit: 'text', w: 100 },
-  { key: 'avc', label: 'AVC', edit: 'text', w: 100 },
-  { key: 'carfax', label: 'CARFAX', edit: 'text', w: 100 },
 ];
 // "2026-12-03" → 12/3/2026 (typed values are shown as typed)
 const rtwDay = v => { const m = String(v || '').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${Number(m[2])}/${Number(m[3])}/${m[1]}` : (v || ''); };
@@ -73,8 +66,8 @@ async function renderRtwPage() {
   const ai = RTW_COLS.findIndex(c => c.key === 'amount_approved');
 
   $app.innerHTML = `
-  <div class="page-head"><div><h1>RTW <span class="sub" style="font-weight:400">· ready to work</span></h1>
-    <div class="sub">Jobs with an <b>AMOUNT APPROVED</b>. <span class="rtw-chip">Yellow</span> = waiting on the owner — don't start. Switch the yellow <b>off</b> and the techs can start the job. Same list as the <b>RTW</b> tab on the Google Sheet. Click any cell to change it.</div></div></div>
+  <div class="page-head"><div><h1>Ready to build</h1>
+    <div class="sub">Jobs with an <b>AMOUNT APPROVED</b>. <span class="rtw-chip">Yellow</span> = waiting on the owner — don't start. Switch the yellow <b>off</b> and the crew can be scheduled. Click any cell to change it.</div></div></div>
   <div class="card">
     <div class="rtw-tools">
       <div class="rtw-tabs">${Object.entries(views).map(([k, [l, r]]) => `<button class="small ${k === RTW_VIEW ? 'primary' : ''}" data-view="${k}">${l} <b>${r.length}</b></button>`).join('')}</div>

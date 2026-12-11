@@ -261,6 +261,9 @@ route('GET', '/api/meta', WITH_TECH, (req, res) => send(res, 200, {
   authForm: { authText: SIGNUP_FORM.authText(), dtp: SIGNUP_FORM.dtp(), facilities: SIGNUP_FORM.facilities() }, company: BRAND.profile(),
   insurers: db.prepare("SELECT name FROM vendors WHERE type = 'insurance' AND active = 1 ORDER BY name COLLATE NOCASE").all().map(v => v.name),
   pickupWindows: db.prepare("SELECT value FROM lists WHERE list_key = 'pickup_window' ORDER BY sort, id").all().map(r => r.value),
+  // choices for the job form (the company's own lists, Settings → Lists)
+  lists: Object.fromEntries(['job_type', 'roof_type', 'roof_layers', 'roof_pitch', 'stories', 'gutters', 'deductible', 'salesperson']
+    .map(k => [k, db.prepare('SELECT value FROM lists WHERE list_key = ? ORDER BY sort, id').all(k).map(r => r.value)])),
   jobCostTypes: JOB_COST_TYPES, docKinds: GRID.DOC_KINDS, vehicleDocKinds: GRID.VEHICLE_DOC_KINDS,
 }));
 route('GET', '/api/vehicles', STAFF, (req, res) => {
@@ -1196,6 +1199,8 @@ GRID_FIELDS.rental_paid = moneyNum('Rental $ received');
 GRID_FIELDS.amount_approved = moneyNum('Amount approved');
 GRID_FIELDS.rc = x => { const v = str(x, 5); if (v && !['Y', 'N', '?'].includes(v.toUpperCase())) throw new HttpError(400, 'R/C is Y, N or ?'); return v ? v.toUpperCase() : v; };
 for (const k of ['supp1', 'supp2', 'supp3']) GRID_FIELDS[k] = moneyNum(k.toUpperCase());
+for (const [k, l] of [['rcv', 'RCV'], ['acv', 'ACV'], ['depreciation', 'Depreciation'], ['op_amount', 'O&P']]) GRID_FIELDS[k] = moneyNum(l);
+GRID_FIELDS.roof_squares = x => { if (x === null || x === undefined || String(x).trim() === '') return null; const n = Number(String(x).replace(/[,\s]/g, '')); if (!(n > 0 && n < 10000)) throw new HttpError(400, 'Squares must be a number, like 32.5'); return String(Math.round(n * 100) / 100); };
 GRID_FIELDS.rental_days_billed = x => { if (x === null || x === undefined || String(x).trim() === '') return null; const n = parseInt(x, 10); if (!(n >= 0 && n < 1000)) throw new HttpError(400, 'Days billed must be a whole number'); return n; };
 
 const JOB_FIELDS = {
@@ -1638,8 +1643,8 @@ function finishGate(job, next) {
   if (!gatedStatus.length && !gatedDate.length && !next.returning) return;
   const f = finishOut(job.id);
   if (!f.total || f.complete) return;
-  const what = next.returning ? 'The car can\'t go back to the customer' : `Can't set ${[...gatedStatus, ...gatedDate.map(k => GRID.COLUMNS.find(c => c.key === k)?.label || k)].join(', ')}`;
-  throw new HttpError(409, `${what} yet — the tech's finish photos aren't all in (${f.done} of ${f.total}). Still needed: ${f.missing.join(', ')}.`);
+  const what = next.returning ? 'The job can\'t be closed' : `Can't set ${[...gatedStatus, ...gatedDate.map(k => GRID.COLUMNS.find(c => c.key === k)?.label || k)].join(', ')}`;
+  throw new HttpError(409, `${what} yet — the crew's finish photos aren't all in (${f.done} of ${f.total}). Still needed: ${f.missing.join(', ')}.`);
 }
 function qcOut(jobId) {
   const items = db.prepare("SELECT value FROM lists WHERE list_key = 'qc_check' ORDER BY sort, id").all().map(r => r.value);
@@ -1838,8 +1843,8 @@ function autoDate(jobId, field, why) {
 }
 
 // When work on a car starts (▶ Start on the Customers list, the tech app, or a tech's first labor timer),
-// the CURRENT TASK STATUS becomes "REPAIR STARTED" (added to the status list if it isn't there yet)
-const TECH_WORKING = 'REPAIR STARTED';
+// the JOB STATUS becomes "BUILD STARTED" (added to the status list if it isn't there yet)
+const TECH_WORKING = 'BUILD STARTED';
 function markTechWorking(jobId, who) {
   if (!db.prepare("SELECT 1 FROM lists WHERE list_key = 'task_status' AND value = ?").get(TECH_WORKING)) {
     const sort = (db.prepare("SELECT MAX(sort) AS s FROM lists WHERE list_key = 'task_status'").get().s ?? -1) + 1;
@@ -2060,9 +2065,9 @@ async function sendFinalAuthorization(jobId, { by = 'Automatic', force = false }
     if (job.customer_email) {
       const updatedNote = last ? ' This replaces the copy we sent earlier — the approved amount changed.' : '';
       const subject = `Your ${BRAND.profile().name} repair authorization — final amount — job ${no}`;
-      const text = `Hi ${job.customer_name},\n\nThank you for choosing ${BRAND.profile().name}. Attached is the final copy of the repair authorization & direction to pay you signed, showing the final amount of ${amountText} approved for the repair of your ${job.vehicle || 'vehicle'}.${updatedNote} Please keep it for your records.\n\nQuestions? Call us at ${SIGNUP_FORM.COMPANY.phone}.\n\n${BRAND.profile().name}`;
+      const text = `Hi ${job.customer_name},\n\nThank you for choosing ${BRAND.profile().name}. Attached is the final copy of the authorization & direction to pay you signed, showing the final amount of ${amountText} approved for the work on your property${job.address ? ' at ' + job.address : ''}.${updatedNote} Please keep it for your records.\n\n${BRAND.profile().phone ? 'Questions? Call us at ' + BRAND.profile().phone + '.\n\n' : ''}${BRAND.profile().name}`;
       const h = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${h(job.customer_name)},</p><p>Thank you for choosing ${BRAND.profile().name}. Attached is the final copy of the repair authorization &amp; direction to pay you signed, showing the <b>final amount of ${amountText}</b> approved for the repair of your ${h(job.vehicle || 'vehicle')}.${updatedNote} Please keep it for your records.</p><p>Questions? Call us at ${SIGNUP_FORM.COMPANY.phone}.</p><p>${BRAND.profile().name}</p></div>`;
+      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${h(job.customer_name)},</p><p>Thank you for choosing ${BRAND.profile().name}. Attached is the final copy of the authorization &amp; direction to pay you signed, showing the <b>final amount of ${amountText}</b> approved for the work on your property${job.address ? ' at ' + h(job.address) : ''}.${updatedNote} Please keep it for your records.</p>${BRAND.profile().phone ? '<p>Questions? Call us at ' + h(BRAND.profile().phone) + '.</p>' : ''}<p>${BRAND.profile().name}</p></div>`;
       const filename = `DentCenter-final-authorization-${no}.pdf`;
       let status = 'sent', error = null;
       try { const r = await sendEmail({ to: job.customer_email, subject, text, html, attachments: [{ filename, content: pdf, type: 'application/pdf' }] }); if (r.simulated) status = 'simulated'; }
@@ -3142,6 +3147,23 @@ BRAND.register({ route, send, readRaw, HttpError, ADMIN, EVERYONE });
 
 // ---------- Companies page for the platform owner (src/platform.js, public/companies.js) ----------
 require('./src/platform')({ route, send, readBody, HttpError, auth });
+
+// ---------- One-time upgrades for each company (src/tenancy.js upgrade) ----------
+// Roofing lists: add any starting list a company doesn't have yet, and swap the car-shop starting lists (job status,
+// paperwork status, finish photos, QC checklist) for the roofing ones — only where they're still the car defaults.
+TENANCY.upgrade('roofing-lists-1', () => {
+  const CAR_MARKERS = { task_status: 'VEHICLE NOT AT SHOP', paperwork_status: 'NEEDS RENTAL BILL SENT', finish_photo: 'Hood bolt — left', qc_check: 'Drill holes plugged — Doors' };
+  const ins = db.prepare('INSERT INTO lists (list_key, value, color, sort, grp) VALUES (?, ?, ?, ?, ?)');
+  for (const [key, items] of Object.entries(GRID.DEFAULT_LISTS)) {
+    const has = db.prepare('SELECT COUNT(*) AS n FROM lists WHERE list_key = ?').get(key).n;
+    const car = CAR_MARKERS[key] && db.prepare('SELECT 1 FROM lists WHERE list_key = ? AND value = ?').get(key, CAR_MARKERS[key]);
+    if (has && !car) continue;
+    if (car) db.prepare('DELETE FROM lists WHERE list_key = ?').run(key);
+    items.forEach(([v, c, g], k) => ins.run(key, v, c || null, k, g || null));
+  }
+  // Car-shop job types that no longer fit: give existing jobs a job type of INSURANCE when they have a claim
+  db.prepare("UPDATE jobs SET job_type = 'INSURANCE' WHERE job_type IS NULL AND claim_number IS NOT NULL AND claim_number != ''").run();
+});
 
 TENANCY.prepareCompanies(); // every company database brought up to the tables created above
 auth.bootstrapAdmin();
