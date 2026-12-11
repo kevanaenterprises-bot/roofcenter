@@ -121,6 +121,7 @@ async function route() {
     if (h === '/accounting' || h.startsWith('/accounting/')) return await renderAccounting(h);
     if ((m = h.match(/^\/sales\/(\d+)$/))) return await renderSaleCar(Number(m[1]));
     if (h === '/commissions') return await Roofing.commissionsPage($app);
+    if (h === '/materials-setup') return await Roofing.setupPage($app);
     if ((m = h.match(/^\/r\/([a-z_]+)$/))) return await Roofing.page($app, m[1]);
     if (h === '/lists') return await renderLists();
     if (h === '/vendors') return await renderVendors();

@@ -3230,6 +3230,8 @@ require('./src/platform')({ route, send, readBody, HttpError, auth });
 // ---------- Roofing records: supplements, mortgage checks, measurements, proposals, permits, dumpsters, lien waivers,
 // commissions, warranties, service tickets, sub insurance, insurance estimate history (src/roofing.js, public/roofing.js) ----------
 const ROOFING = require('./src/roofing')({ db, route, send, readBody, readRaw, HttpError, STAFF, ADMIN, loadJob, pushGrid, jobNumber, saveDocument, storage, BRAND, getSettings });
+// Hover: send a phone scan from a job; the measurements come back to the job on their own (src/hover.js)
+const HOVER = require('./src/hover')({ db, route, send, readBody, readRaw, HttpError, STAFF, ADMIN, loadJob, pushGrid, jobNumber, saveDocument, ROOFING, redirect });
 
 // ---------- One-time upgrades for each company (src/tenancy.js upgrade) ----------
 // Roofing lists: add any starting list a company doesn't have yet, and swap the car-shop starting lists (job status,
@@ -3255,6 +3257,6 @@ server.listen(PORT, () => {
   console.log(`Roof Center running on http://localhost:${PORT}  (valet app: /driver, canvassing app: /canvass)`);
   console.log(`Email provider: ${provider()}${provider() === 'console' ? ' (emails are printed here, not sent — set RESEND_API_KEY or SENDGRID_API_KEY)' : ''}`);
   console.log(`File storage: ${storage.mode()}${storage.mode() === 'local' ? ' (set SUPABASE_URL and SUPABASE_SERVICE_KEY to store photos in Supabase)' : ` (bucket "${storage.BUCKET}")`}`);
-  if (process.env.DISABLE_SCHEDULER !== '1') { STORMS.start({ push, sendEmail }); startScheduler(); DEALER?.start(); MAIL.start(); setInterval(() => { try { pickupReminders(); } catch (e) { console.error('[reminders]', e.message); } }, 5 * 60 * 1000); }
+  if (process.env.DISABLE_SCHEDULER !== '1') { STORMS.start({ push, sendEmail }); startScheduler(); HOVER.start(); DEALER?.start(); MAIL.start(); setInterval(() => { try { pickupReminders(); } catch (e) { console.error('[reminders]', e.message); } }, 5 * 60 * 1000); }
   TENANCY.endBoot(); // background jobs above run once per company; from here on every database call has a company
 });

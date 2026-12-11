@@ -75,12 +75,15 @@ const KINDS = {
       { key: 'stories', label: 'Stories', type: 'number', list: false },
       { key: 'facets', label: 'Facets', type: 'number', list: false },
       { key: 'ridges_hips', label: 'Ridges/hips (ft)', type: 'number' },
+      { key: 'ridges', label: 'Ridges only (ft)', type: 'number', list: false, hint: 'Leave blank if the report only gives ridges + hips together' },
+      { key: 'hips', label: 'Hips only (ft)', type: 'number', list: false },
       { key: 'valleys', label: 'Valleys (ft)', type: 'number' },
       { key: 'rakes', label: 'Rakes (ft)', type: 'number' },
       { key: 'eaves', label: 'Eaves (ft)', type: 'number' },
       { key: 'step_flashing', label: 'Step flashing (ft)', type: 'number', list: false },
       { key: 'flashing', label: 'Flashing (ft)', type: 'number', list: false },
-      { key: 'penetrations', label: 'Penetrations', type: 'number', list: false },
+      { key: 'penetrations', label: 'Penetrations', type: 'number', list: false, hint: 'Pipes and vents coming through the roof' },
+      { key: 'hover_url', label: 'Hover 3D model', type: 'text', list: false },
       { key: 'notes', label: 'Notes', type: 'longtext', list: false },
     ],
     order: 'id',
@@ -604,6 +607,53 @@ module.exports = function roofing({ db, route, send, readBody, readRaw, HttpErro
     const byRep = {};
     for (const r of out) { const b = byRep[r.rep] ||= { rep: r.rep, jobs: 0, earned: 0, recorded: 0, paid: 0, left: 0 }; b.jobs++; b.earned = r2(b.earned + (r.earned || 0)); b.recorded = r2(b.recorded + r.recorded); b.paid = r2(b.paid + r.paid); b.left = r2(b.left + Math.max(0, r.left || 0)); }
     send(res, 200, { jobs: out, reps: Object.values(byRep).sort((a, b) => b.left - a.left), plans: Object.values(plans) });
+  });
+
+  // ---- material calculator (src/materials.js): measurements → order list and good / better / best prices
+  const MAT = require('./materials');
+  const savedCalc = () => { try { return JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'material_calc'").get()?.value || 'null'); } catch { return null; } };
+  route('GET', '/api/materials/settings', STAFF, (req, res) => send(res, 200, { settings: MAT.withDefaults(savedCalc()), defaults: MAT.DEFAULTS, customized: !!savedCalc() }));
+  route('PUT', '/api/materials/settings', ADMIN, async (req, res) => {
+    const b = await readBody(req);
+    if (b.reset) { db.prepare("DELETE FROM settings WHERE key = 'material_calc'").run(); return send(res, 200, { settings: MAT.withDefaults(null), customized: false }); }
+    const num = (v, what, { min = 0, max = 1e6 } = {}) => { const x = Number(String(v ?? '').replace(/[$,%\s]/g, '')); if (!Number.isFinite(x) || x < min || x > max) throw new HttpError(400, `${what}: "${v}" has to be a number${max < 1e6 ? ` from ${min} to ${max}` : ''}`); return x; };
+    const cur = MAT.withDefaults(savedCalc()), D = MAT.DEFAULTS, out = { waste: {}, rules: {}, prices: {}, labor: {} };
+    for (const grp of ['rules', 'prices', 'labor']) for (const k of Object.keys(D[grp])) {
+      const v = b[grp]?.[k] ?? cur[grp][k];
+      out[grp][k] = typeof D[grp][k] === 'boolean' ? !!v : num(v, k.replace(/_/g, ' '), k === 'iw_eave_courses' ? { max: 3 } : {});
+    }
+    out.waste = { use_report: !!(b.waste?.use_report ?? cur.waste.use_report), gable_pct: num(b.waste?.gable_pct ?? cur.waste.gable_pct, 'Gable waste %', { max: 50 }), hip_pct: num(b.waste?.hip_pct ?? cur.waste.hip_pct, 'Hip waste %', { max: 50 }) };
+    const tiers = Array.isArray(b.tiers) ? b.tiers : cur.tiers;
+    out.tiers = tiers.slice(0, 4).map(t => ({ name: String(t.name || '').slice(0, 40) || 'Option', product: String(t.product || '').slice(0, 200), warranty: String(t.warranty || '').slice(0, 300),
+      bundle_price: num(t.bundle_price, `${t.name} bundle price`), bundles_per_sq: num(t.bundles_per_sq ?? 3, `${t.name} bundles per square`, { min: 1, max: 6 }) }));
+    if (!out.tiers.length) throw new HttpError(400, 'Keep at least one shingle option');
+    out.margin_pct = num(b.margin_pct ?? cur.margin_pct, 'Margin', { max: 80 });
+    out.material_tax_pct = num(b.material_tax_pct ?? cur.material_tax_pct, 'Sales tax', { max: 20 });
+    out.round_to = num(b.round_to ?? cur.round_to, 'Round to', { min: 1, max: 1000 });
+    db.prepare("INSERT INTO settings (key, value) VALUES ('material_calc', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(out));
+    send(res, 200, { settings: MAT.withDefaults(out), customized: true });
+  });
+  const measureFor = (id, me) => {
+    const m = db.prepare('SELECT * FROM rf_measurements WHERE id = ?').get(Number(id));
+    if (!m) throw new HttpError(404, 'Measurement not found');
+    return { m, job: loadJob(m.job_id, me) };
+  };
+  route('GET', '/api/roofing/measurements/:id/materials', STAFF, (req, res, p, me) => {
+    const { m, job } = measureFor(p.id, me);
+    const r = MAT.calc(m, job, savedCalc());
+    if (r.error) throw new HttpError(400, r.error);
+    send(res, 200, { ...r, measurement: { id: m.id, source: m.source }, job: { id: job.id, number: job.job_no || jobNumber(job.id), customer: job.customer_name }, customized: !!savedCalc(),
+      tiers: r.tiers.map(t => ({ ...t, scope: MAT.scopeText(t, r) })) });
+  });
+  route('POST', '/api/roofing/measurements/:id/proposal', STAFF, async (req, res, p, me) => {
+    const { m, job } = measureFor(p.id, me);
+    const r = MAT.calc(m, job, savedCalc());
+    if (r.error) throw new HttpError(400, r.error);
+    const terms = KINDS.proposals.fields.find(f => f.key === 'terms').def;
+    const id = insert('proposals', job.id, { title: 'Roof replacement proposal', status: 'Draft', terms,
+      options: r.tiers.map(t => ({ name: t.name, price: t.price, scope: MAT.scopeText(t, r) })),
+      notes: `Priced from the ${m.source || ''} measurement: ${r.inputs.squares} squares, ${r.inputs.waste_pct}% waste, ${r.inputs.pitch || 'no pitch'}, ${r.inputs.layers} layer(s).` }, `${me.name} (material calculator)`);
+    send(res, 201, { id });
   });
 
   return { KINDS, recordEstimate, add: insert };

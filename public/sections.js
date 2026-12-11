@@ -33,6 +33,7 @@
     subins:      { href: '#/r/sub_insurance', label: 'Sub insurance', hint: "Subcontractors' insurance certificates and when they run out" },
     warranties:  { href: '#/r/warranties',  label: 'Warranties',      hint: 'Manufacturer and workmanship warranties' },
     service:     { href: '#/r/service_tickets', label: 'Service tickets', hint: 'Leak calls, warranty work and repairs' },
+    calcsetup:   { href: '#/materials-setup', label: 'Material prices', hint: 'Your supplier prices, labor rates and margin for the material calculator', admin: true },
     commissions: { href: '#/commissions',   label: 'Commissions',     hint: 'What each rep has earned and is owed', admin: true },
     users:       { href: '#/users',       label: 'Users',             hint: 'Logins and roles', admin: true },
     settings:    { href: '#/settings',    label: 'Settings',          hint: 'Emails, switches and connections', admin: true },
@@ -45,13 +46,13 @@
     { key: 'jobs',       icon: '🏠', label: 'Jobs',       blurb: 'Customers, inspections and paperwork',
       pages: ['jobs', 'rtw', 'calendar', 'supplements', 'measurements', 'permits', 'warranties', 'subins', 'parts', 'returns', 'vendors', 'paperwork', 'upload', 'paperopen'] },
     { key: 'sales',      icon: '📣', label: 'Sales',      blurb: 'Canvassing, storms and sign-ups',
-      pages: ['canvass', 'storms', 'salesstats', 'proposals', 'commissions', 'jobs', 'calendar'] },
+      pages: ['canvass', 'storms', 'salesstats', 'proposals', 'calcsetup', 'commissions', 'jobs', 'calendar'] },
     { key: 'techs',      icon: '🔨', label: 'Crews',      blurb: 'Jobs ready to build, materials and hours',
       pages: ['rtw', 'logistics', 'parts', 'returns', 'service', 'permits', 'labor', 'timeclock'] },
     { key: 'accounting', icon: '💵', label: 'Accounting', blurb: 'Books, receipts and billing',
       pages: ['accounting', 'receipts', 'money', 'mortgage', 'waivers', 'commissions', 'supplements', 'paperopen', 'jobs', 'returns', 'paperwork', 'upload', 'labor', 'timeclock'] },
     { key: 'admin',      icon: '⚙️', label: 'Admin',      blurb: 'Users, settings and cameras',
-      pages: ['users', 'settings', 'cameras', 'monitor', 'billing', 'companies'] },
+      pages: ['users', 'settings', 'calcsetup', 'cameras', 'monitor', 'billing', 'companies'] },
   ];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let role = null, split = false, owner = false;

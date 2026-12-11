@@ -301,6 +301,7 @@ async function integrationsSettings() {
   const flag = new URLSearchParams(location.hash.split('?')[1] || '').get('qb');
   return `<div class="card" id="integrations"><h2>Connections</h2>
     ${flag ? `<div class="alert ${flag === 'connected' ? 'amber' : 'red'}">${flag === 'connected' ? '✅ QuickBooks is connected.' : esc(flag)}</div>` : ''}
+    ${await Roofing.hoverSettings()}
     <div class="integ"><div class="integ-head"><b>QuickBooks Online</b> ${q.connected ? badge('ok', 'Connected') : q.configured ? badge('soon', 'Not connected') : badge('missing', 'Not set up')}
         <span class="muted">${q.environment === 'sandbox' ? '· test (sandbox) mode' : '· live'}</span></div>
       ${q.connected ? `<p>Connected to <b>${esc(q.company || 'your company')}</b> by ${esc(q.connectedBy || '')} on ${fmtStamp(q.connectedAt)}. Jobs get a <b>Create invoice</b> button.</p>
@@ -326,6 +327,7 @@ ${gd ? gdriveCard(gd) : ''}
     </div></div>`;
 }
 function bindIntegrations() {
+  Roofing.bindHoverSettings();
   const d = document.getElementById('qb-disc');
   if (d) d.onclick = async () => { if (!confirm('Disconnect QuickBooks? Invoices already created stay in QuickBooks.')) return; if (!(await qbUnlock())) return; try { await api('POST', '/api/qb/disconnect'); toast('QuickBooks disconnected'); route(); } catch (e) { fail(e); } };
   const cn = document.getElementById('qb-conn');

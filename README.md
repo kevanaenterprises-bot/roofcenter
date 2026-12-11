@@ -82,10 +82,25 @@ Done (second pass):
   contract or flat — a report of what each rep earned per job from the checks and job costs, and a record of what's
   owed / paid). Each kind is described once in `KINDS`; the tables, routes and forms come from that description.
 
+- **Hover phone scans** (`src/hover.js`): from a job's Measurements tab, **📱 Send Hover scan** texts a rep (or the
+  homeowner) a link; they take about 8 photos in the Hover app, and when Hover finishes the 3D model the roof
+  measurements and the measurement PDF land on the job by themselves (webhook, plus a check every 10 minutes).
+  Setup: each company connects its own Hover account under **Settings → Hover** (the email they log in to Hover with,
+  then Connect). The Hover integration's client ID / secret come from Railway variables `HOVER_CLIENT_ID` /
+  `HOVER_CLIENT_SECRET` (one Roof Center integration for every company), or a company can paste its own. The
+  integration's redirect URL is `https://<your domain>/api/hover/callback`, and `APP_URL` must be the public https
+  address so Hover can send updates. `test/fake-hover.js` is a stand-in Hover for trying it without an account.
+- **Material calculator** (`src/materials.js`): **📦 Materials & price** on any measurement turns it into an order list
+  (shingle bundles with waste, starter, hip & ridge, drip edge, ice & water, underlayment, ridge vent, pipe boots,
+  step flashing, nails, sealant, dumpster size) and labor (install, tear-off per layer, steep and 2-/3-story charges),
+  priced three ways (good / better / best shingles) at the company's margin, and makes the proposal in one click.
+  Each company puts in its own supplier prices, labor rates, margin and rules on **Material prices** (Sales / Admin).
+
 Still to do:
 1. Remove the rental fleet and cars for sale from the server and screens (vehicles, rental log, rental agreement, SSNs, oil reminders, VIN scanning).
 2. Remove the car repair order / work order card from the job page (the CCC estimate lines), and the CCC readers once no one needs them.
 3. Wind reports in Storm finder.
+5. Send a Hover scan from the canvassing app, so a rep can start one at the door.
 4. Rewrite the public website and the sign-up / authorization forms for roofing.
 
 ---

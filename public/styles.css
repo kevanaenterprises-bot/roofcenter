@@ -617,3 +617,10 @@ nav .kristy-btn:hover { background: #ffe94d; color: var(--ink); }
 .rf-n.open { background: var(--amber-bg); color: var(--amber); }
 .rf-table td { vertical-align: top; }
 .rf-opt { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 6px; margin-bottom: 10px; background: #fafbfd; }
+
+.rf-hover { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; background: #fafbfd; }
+.mc-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.mc-tier { text-align: left; border: 2px solid var(--line); border-radius: 10px; background: #fff; padding: 10px 12px; cursor: pointer; }
+.mc-tier.on { border-color: var(--navy); background: #f2f5fc; }
+.mc-name { font-weight: 700; color: var(--navy-2); }
+.mc-price { font-size: 24px; font-weight: 800; margin: 2px 0; }
