@@ -1,13 +1,15 @@
 // Computer monitoring (admins): activity, screenshots and live screen view for the
 // company computers, shown on the Monitoring page. Agents on each machine POST their
-// data here with a shared key (MON_API_KEY); admins view it through the console login.
+// data here with their company's agent key (X-API-Key); admins view it through the console login.
+// Every company has its own key (Monitoring page → Set up the agent); the key says which company's
+// database the data goes into, so one company never sees another's computers.
 //
 // Transparency by design: the agent is visible on each machine (login notice + the OS
 // screen-recording indicator) and never logs keystrokes or passwords.
 //
 // Config (environment):
-//   MON_API_KEY          shared secret the agents send as the X-API-Key header (required
-//                        to accept any agent data; if unset, ingest is refused)
+//   MON_API_KEY          optional older server-wide key: data sent with it goes to the platform
+//                        owner's company (PLATFORM_COMPANY_ID, default 1)
 //   MON_RETENTION_DAYS   how long screenshots are kept (default 7)
 
 const RETENTION_DAYS = Math.max(1, Number(process.env.MON_RETENTION_DAYS) || 7);
@@ -35,18 +37,31 @@ module.exports = function monitor({ route, send, HttpError, ADMIN, db, readBody 
     CREATE INDEX IF NOT EXISTS idx_mon_shot_user_ts ON mon_screenshot(user, ts);
   `);
 
-  const key = () => String(process.env.MON_API_KEY || '').trim();
-  const checkKey = req => {
-    const k = key();
-    if (!k || req.headers['x-api-key'] !== k) throw new HttpError(401, 'bad api key');
+  const tenancy = require('./tenancy');
+  const secure = require('./secure');
+  const crypto = require('node:crypto');
+  // Which company an agent's key belongs to
+  const companyForKey = req => {
+    const k = String(req.headers['x-api-key'] || '').trim();
+    if (!k) return null;
+    const co = tenancy.companyForAgentKey('monitor', k);
+    if (co != null) return co;
+    const old = String(process.env.MON_API_KEY || '').trim();
+    if (old && k.length === old.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(old))) return tenancy.ownerCompanyId();
+    return null;
   };
+  // Agent routes: no login; the key picks the company and the handler runs inside it
+  const agentRoute = (method, pattern, handler) => route(method, pattern, null, (req, res, ...a) => {
+    const co = companyForKey(req);
+    if (co == null) throw new HttpError(401, 'bad api key');
+    return tenancy.runAs(co, () => handler(req, res, ...a));
+  });
   const s = (v, n = 300) => (v == null ? null : String(v).slice(0, n));
   const today = () => new Date().toISOString().slice(0, 10);
   const nowSec = () => Date.now() / 1000;
 
   // ---- Agent ingest (no login; authenticated by the shared key) ----
-  route('POST', '/api/monitor/ingest/activity', null, async (req, res) => {
-    checkKey(req);
+  agentRoute('POST', '/api/monitor/ingest/activity', async (req, res) => {
     const d = await readBody(req);
     db.prepare(`INSERT INTO mon_activity (ts, host, user, os, app, window_title, idle_seconds, state)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -55,8 +70,7 @@ module.exports = function monitor({ route, send, HttpError, ADMIN, db, readBody 
     send(res, 200, { ok: true });
   });
 
-  route('POST', '/api/monitor/ingest/screenshot', null, async (req, res) => {
-    checkKey(req);
+  agentRoute('POST', '/api/monitor/ingest/screenshot', async (req, res) => {
     const d = await readBody(req);
     const buf = Buffer.from(String(d.image_b64 || ''), 'base64');
     db.prepare('INSERT INTO mon_screenshot (ts, host, user, img) VALUES (?, ?, ?, ?)')
@@ -66,8 +80,7 @@ module.exports = function monitor({ route, send, HttpError, ADMIN, db, readBody 
     send(res, 200, { ok: true });
   });
 
-  route('POST', '/api/monitor/ingest/liveframe', null, async (req, res) => {
-    checkKey(req);
+  agentRoute('POST', '/api/monitor/ingest/liveframe', async (req, res) => {
     const d = await readBody(req);
     const buf = Buffer.from(String(d.image_b64 || ''), 'base64');
     db.prepare(`INSERT INTO mon_live_frame (user, ts, host, img) VALUES (?, ?, ?, ?)
@@ -76,11 +89,21 @@ module.exports = function monitor({ route, send, HttpError, ADMIN, db, readBody 
     send(res, 200, { ok: true });
   });
 
-  route('GET', '/api/monitor/agent/poll', null, (req, res, p, me, url) => {
-    checkKey(req);
+  agentRoute('GET', '/api/monitor/agent/poll', (req, res, p, me, url) => {
     const user = s(url.searchParams.get('user'), 120) || '';
     const row = db.prepare('SELECT until FROM mon_live_request WHERE user = ?').get(user);
     send(res, 200, { live: !!(row && row.until > nowSec()) });
+  });
+
+  // ---- This company's agent key (Monitoring page → Set up the agent) ----
+  const savedKey = () => { const v = db.prepare("SELECT value FROM settings WHERE key = 'mon_agent_key'").get()?.value; try { return v ? secure.decrypt(v) : null; } catch { return null; } };
+  route('GET', '/api/monitor/agent-key', ADMIN, (req, res) => send(res, 200, { key: savedKey() }));
+  // Make a new key (the old one stops working; every agent needs the new one)
+  route('POST', '/api/monitor/agent-key', ADMIN, (req, res) => {
+    const k = 'mon_' + crypto.randomBytes(24).toString('base64url');
+    db.prepare("INSERT INTO settings (key, value) VALUES ('mon_agent_key', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(secure.encrypt(k));
+    tenancy.setAgentKey('monitor', k);
+    send(res, 200, { key: k });
   });
 
   // ---- Admin dashboard ----

@@ -47,7 +47,14 @@ CREATE TABLE IF NOT EXISTS logins (
   company_id  INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
   user_id     INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS platform_settings (key TEXT PRIMARY KEY, value TEXT);`);
+CREATE TABLE IF NOT EXISTS platform_settings (key TEXT PRIMARY KEY, value TEXT);
+-- Keys that programs on a company's own machines use to send data in without a login (the computer-monitoring
+-- agent). Only a fingerprint (SHA-256) is kept here; it says which company the data belongs to.
+CREATE TABLE IF NOT EXISTS agent_keys (
+  key_hash    TEXT PRIMARY KEY,
+  company_id  INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL
+);`);
 
 // ---------- the template (schema only) ----------
 for (const f of [TEMPLATE_PATH, TEMPLATE_PATH + '-wal', TEMPLATE_PATH + '-shm']) { try { fs.unlinkSync(f); } catch {} }
@@ -292,13 +299,29 @@ class CompanySet {
   get size() { return this.m.size; }
 }
 
+// ---------- agent keys ----------
+const keyHash = k => require('node:crypto').createHash('sha256').update(String(k)).digest('hex');
+// Give the current company a new key of this kind (the old one stops working)
+function setAgentKey(kind, key) {
+  const co = companyId(); if (co == null) throw new Error('No company selected');
+  platform.prepare('DELETE FROM agent_keys WHERE company_id = ? AND kind = ?').run(co, kind);
+  platform.prepare('INSERT INTO agent_keys (key_hash, company_id, kind) VALUES (?, ?, ?)').run(keyHash(key), co, kind);
+}
+// Which active company a key belongs to (null if none)
+function companyForAgentKey(kind, key) {
+  if (!key) return null;
+  const row = platform.prepare('SELECT company_id FROM agent_keys WHERE key_hash = ? AND kind = ?').get(keyHash(key), kind);
+  const c = row && companyRow(row.company_id);
+  return c && c.status === 'active' ? c.id : null;
+}
+
 // The platform owner's company (PLATFORM_COMPANY_ID, default 1): server-wide connections (shop cameras, computer
 // monitoring, the service@ mailboxes) belong to it alone
 const ownerCompanyId = () => Number(process.env.PLATFORM_COMPANY_ID) || 1;
 const isOwnerCompany = () => companyId() === ownerCompanyId();
 
 module.exports = {
-  CompanyMap, CompanySet, ownerCompanyId, isOwnerCompany,
+  CompanyMap, CompanySet, ownerCompanyId, isOwnerCompany, setAgentKey, companyForAgentKey,
   db, platform, template, DATA_DIR, als, companyId, runAs, forEachCompany, companies, companyRow, companyDb, companyDir, companyDbPath,
   createCompany, prepareCompanies, endBoot, indexLogin, unindexLogin, loginCompany, usernameTaken, isBooting: () => booting, migrate,
 };

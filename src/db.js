@@ -613,6 +613,8 @@ const DEFAULT_SETTINGS = {
   authorization_text: '',    // the homeowner's authorization on the sign-up form (blank = standard wording)
   dtp_text: '',              // direction to pay wording (blank = standard wording)
   company_logo_key: '',      // the uploaded logo, in file storage (set by the logo upload)
+  // Cameras page → Connect your cameras (src/cameras.js)
+  unifi_console_id: '', unifi_host: '', unifi_api_key: '', unifi_site_name: '', unifi_tz: '', unifi_self_signed: '',
   manager_emails: '',        // comma-separated list of who gets reminder emails
   oil_lead_days: '7',        // warn this many days before an oil change is due
   oil_lead_miles: '500',     // ...or this many miles before

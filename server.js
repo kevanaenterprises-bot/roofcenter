@@ -78,13 +78,6 @@ const techKeys = me => { const n = String(me.name || '').trim().toLowerCase(); r
 const techNames = v => String(v || '').toLowerCase().split(/\s*(?:,|&|\/|\+|\band\b)\s*/).map(x => x.trim()).filter(Boolean);
 const isTechOf = (job, me) => { const k = techKeys(me); return techNames(job.tech).some(t => k.includes(t)); };
 const route = (method, pattern, roles, handler) => routes.push({ method, re: new RegExp('^' + pattern.replace(/:(\w+)/g, '(?<$1>\\d+)') + '$'), roles, handler });
-// Pages that only the platform owner's company has (server-wide connections: shop cameras, computer monitoring).
-// Other companies get "Not found"; requests with no login (the monitoring agent on the office PCs) run as the owner company.
-const ownerRoute = (method, pattern, roles, handler) => route(method, pattern, roles, (req, res, ...a) => {
-  if (TENANCY.companyId() == null && !roles) return TENANCY.runAs(TENANCY.ownerCompanyId(), () => handler(req, res, ...a));
-  if (!TENANCY.isOwnerCompany()) throw new HttpError(404, 'Not found');
-  return handler(req, res, ...a);
-});
 
 // ---------- auth ----------
 route('POST', '/api/login', null, async (req, res) => {
@@ -1147,10 +1140,10 @@ route('DELETE', '/api/records/:id', STAFF, (req, res, p) => {
 });
 
 // ---------- settings / reminders / export ----------
-route('GET', '/api/settings', STAFF, (req, res) => { const s = getSettings(); delete s.vapid_keys; delete s.qb_lock; delete s.status_split_backup; for (const k of Object.keys(s)) if (k.startsWith('gsheet_')) delete s[k]; send(res, 200, s); });
-route('PUT', '/api/settings', ADMIN, async (req, res) => { const b = await readBody(req); delete b.qb_lock; delete b.company_logo_key; const s = saveSettings(b);
+route('GET', '/api/settings', STAFF, (req, res) => { const s = getSettings(); delete s.vapid_keys; delete s.qb_lock; delete s.unifi_api_key; delete s.mon_agent_key; /* keys stay on the server */ delete s.status_split_backup; for (const k of Object.keys(s)) if (k.startsWith('gsheet_')) delete s[k]; send(res, 200, s); });
+route('PUT', '/api/settings', ADMIN, async (req, res) => { const b = await readBody(req); delete b.qb_lock; delete b.company_logo_key; delete b.unifi_api_key; delete b.mon_agent_key; /* keys have their own pages */ const s = saveSettings(b);
   // the company name on the platform's company list follows the profile
-  if (String(b.company_name || '').trim()) TENANCY.platform.prepare('UPDATE companies SET name = ? WHERE id = ?').run(String(b.company_name).trim().slice(0, 120), TENANCY.companyId()); delete s.vapid_keys; delete s.qb_lock; delete s.status_split_backup; send(res, 200, s); });
+  if (String(b.company_name || '').trim()) TENANCY.platform.prepare('UPDATE companies SET name = ? WHERE id = ?').run(String(b.company_name).trim().slice(0, 120), TENANCY.companyId()); delete s.vapid_keys; delete s.qb_lock; delete s.status_split_backup; delete s.unifi_api_key; delete s.mon_agent_key; send(res, 200, s); });
 route('POST', '/api/reminders/run', STAFF, async (req, res) => send(res, 200, await runReminderCheck()));
 route('POST', '/api/reminders/test', STAFF, async (req, res) => {
   if (!String(getSettings().manager_emails || '').trim()) throw new HttpError(400, 'Enter at least one fleet manager email first, then send the test.');
@@ -3105,10 +3098,10 @@ require('./src/kristy').register({ route, send, readBody, HttpError, ANY: EVERYO
 require('./src/timeclock')({ db, route, send, readBody, HttpError });
 
 // ---------- Security cameras: UniFi Protect snapshots (src/cameras.js, public/cameras.js) ----------
-require('./src/cameras')({ route: ownerRoute, send, HttpError, ADMIN }); // the owner company's shop cameras (UNIFI_* variables)
+require('./src/cameras')({ route, send, HttpError, ADMIN, readBody }); // each company connects its own UniFi recorder
 
 // ---------- Computer monitoring: agent activity/screenshots/live view (src/monitor.js, public/monitor.js) ----------
-require('./src/monitor')({ route: ownerRoute, send, HttpError, ADMIN, db, readBody }); // the owner company's office computers
+require('./src/monitor')({ route, send, HttpError, ADMIN, db, readBody }); // each company's office computers, by its agent key
 
 // ---------- Site health check: nightly GitHub click test + "Run tests now" (src/e2e.js, e2e/crawl.js) ----------
 require('./src/e2e')({ route, send, readBody, HttpError, ADMIN });

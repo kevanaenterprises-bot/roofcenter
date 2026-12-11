@@ -19,8 +19,12 @@ Roof Center is sold to roofing companies. Every company logs in at the same addr
   written as an `UPDATE` at startup only runs on the template — write it as a per-company step instead.
 - **Background jobs** started at startup (backups, storm alerts, reminders, trash, scheduled checks) run once per company.
 - **The owner company** (`PLATFORM_COMPANY_ID`, default 1) is yours: its admins get **Admin → Companies** to add a
-  roofing company (with its first admin login) and pause or resume one. Server-wide connections — shop cameras
-  (`UNIFI_*`), computer monitoring and the `MAILBOX_*` mailboxes — belong to the owner company only.
+  roofing company (with its first admin login) and pause or resume one. The server-wide `MAILBOX_*` mailboxes belong
+  to the owner company only.
+- **Cameras and computer monitoring are per company.** Each company's admin connects its own UniFi Protect recorder on
+  the Cameras page (key stored encrypted in its settings), and makes its own monitoring agent key on the Monitoring
+  page (Set up the agent). The agent key picks the company its computers report to (`agent_keys` in platform.db keeps
+  only a fingerprint). The older `UNIFI_*` / `MON_API_KEY` variables still work for the owner company.
 - **Company profile (src/brand.js):** each company sets its name, logo, address, phone, license, tax ID, where insurance
   checks go and its sign-up form wording under **Settings → Company profile**. Forms, PDFs, letters and emails use it.
 - First start with no companies: company 1 and its `admin` login (password = `APP_PASSWORD`) are created. An older

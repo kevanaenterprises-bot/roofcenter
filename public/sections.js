@@ -25,8 +25,8 @@
     carsforsale: { href: '#/sales',       label: 'Cars for sale',     hint: 'Rental cars being sold' },
     users:       { href: '#/users',       label: 'Users',             hint: 'Logins and roles', admin: true },
     settings:    { href: '#/settings',    label: 'Settings',          hint: 'Emails, switches and connections', admin: true },
-    cameras:     { href: '#/cameras',     label: 'Cameras',           hint: 'Shop cameras', admin: true, owner: true },
-    monitor:     { href: '#/monitor',     label: 'Monitoring',        hint: 'Is everything running', admin: true, owner: true },
+    cameras:     { href: '#/cameras',     label: 'Cameras',           hint: 'Your security cameras', admin: true },
+    monitor:     { href: '#/monitor',     label: 'Monitoring',        hint: 'Your office computers', admin: true },
     companies:   { href: '#/companies',   label: 'Companies',         hint: 'Roofing companies using the app', owner: true },
   };
   const SECTIONS = [
