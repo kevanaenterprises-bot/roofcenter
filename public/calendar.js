@@ -1,4 +1,4 @@
-// Pickup calendar — salespeople schedule customer-car pickups for the valets; each pickup is a job.
+// Calendar — inspections, adjuster meetings and other appointments, each for a job, assigned to the rep or inspector going out.
 // Uses helpers from app.js (api, esc, toast, fail, ME, META, fmtTime) and integrations.js (modal).
 
 const CAL = { view: window.innerWidth < 760 ? 'day' : 'week', anchor: null, valet: '', data: [], opts: null };
@@ -48,19 +48,19 @@ async function renderCalendar() {
     : `${dayLabel(from, { month: 'short', day: 'numeric' })} – ${from.slice(5, 7) === to.slice(5, 7) ? Number(to.slice(8)) : dayLabel(to, { month: 'short', day: 'numeric' })}, ${to.slice(0, 4)}`;
   const unassigned = CAL.data.filter(e => !e.valet_id && e.scheduled_date >= META.today).length;
   $app.innerHTML = `
-  <div class="page-head" style="margin-bottom:12px"><div><h1>Pickup calendar</h1>
-    <div class="sub">Schedule customer-car pickups for the valets. Each pickup becomes a job on the Customers sheet, and the valet's phone is notified.</div></div>
-    <div class="actions"><button class="primary big-btn" id="sched">＋ Schedule pickup</button></div></div>
+  <div class="page-head" style="margin-bottom:12px"><div><h1>Calendar</h1>
+    <div class="sub">Inspections, adjuster meetings and other appointments. Each one is a job on the Customers sheet, and the rep or inspector going out gets it on their phone.</div></div>
+    <div class="actions"><button class="primary big-btn" id="sched">＋ New appointment</button></div></div>
   <div class="cal-bar">
     <div class="cal-nav"><button id="ctoday">Today</button><button id="cprev" aria-label="Previous">‹</button><button id="cnext" aria-label="Next">›</button>
       <b class="cal-title">${esc(title)}</b></div>
     <div class="cal-tools">
-      <select id="cvalet" style="width:auto;margin:0"><option value="">All valets</option>${CAL.opts.valets.map(v => `<option value="${v.id}" ${CAL.valet === String(v.id) ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}<option value="none" ${CAL.valet === 'none' ? 'selected' : ''}>No valet yet</option></select>
+      <select id="cvalet" style="width:auto;margin:0"><option value="">Everyone</option>${CAL.opts.valets.map(v => `<option value="${v.id}" ${CAL.valet === String(v.id) ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}<option value="none" ${CAL.valet === 'none' ? 'selected' : ''}>No valet yet</option></select>
       <div class="seg" id="cview">${[['day', 'Day'], ['week', 'Week'], ['month', 'Month']].map(([k, l]) => `<button data-v="${k}" class="${CAL.view === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     </div>
   </div>
-  <div class="cal-legend">${CAL.opts.valets.map(v => `<span><i style="background:${valetColor(v.id)}"></i>${esc(v.name)}</span>`).join('')}<span><i class="unas"></i>No valet yet</span>
-    ${unassigned ? `<span class="cal-warn">⚠ ${unassigned} upcoming pickup${unassigned === 1 ? '' : 's'} on screen without a valet</span>` : ''}</div>
+  <div class="cal-legend">${CAL.opts.valets.map(v => `<span><i style="background:${valetColor(v.id)}"></i>${esc(v.name)}</span>`).join('')}<span><i class="unas"></i>Not assigned yet</span>
+    ${unassigned ? `<span class="cal-warn">⚠ ${unassigned} upcoming appointment${unassigned === 1 ? '' : 's'} on screen with no one assigned</span>` : ''}</div>
   <div id="calbody" class="card cal-card">${CAL.view === 'month' ? monthHtml(ev, from) : timeGridHtml(ev, from, CAL.view === 'day' ? 1 : 7)}</div>`;
 
   const move = n => { CAL.anchor = CAL.view === 'month' ? isoAdd(monthStart(CAL.anchor), n > 0 ? 32 : -1).slice(0, 8) + '01' : isoAdd(CAL.anchor, n * (CAL.view === 'day' ? 1 : 7)); renderCalendar().catch(fail); };
@@ -98,7 +98,7 @@ function evBlock(e, style = '') {
   return `<div class="cal-ev ${e.valet_id ? '' : 'unas'} ${done ? 'done' : ''}" data-ev="${e.id}" style="--c:${c};${style}" title="${esc(`${whenLabel(e)} · ${custName(e)} · ${e.valet_name || 'No valet'}`)}">
     <div class="t">${done ? '✓ ' : ''}${esc(spanLabel(e))} · #${esc(e.job_no || '')}</div>
     <div class="n">${esc(custName(e))}</div>
-    <div class="s">${esc(e.valet_name || 'No valet yet')}${e.city ? ' · ' + esc(e.city) : ''}</div></div>`;
+    <div class="s">${esc(e.valet_name || 'Not assigned yet')}${e.city ? ' · ' + esc(e.city) : ''}</div></div>`;
 }
 function timeGridHtml(ev, from, days) {
   const dates = Array.from({ length: days }, (_, i) => isoAdd(from, i));
@@ -164,9 +164,8 @@ function showPickup(id) {
       ${row('Customer', `<b>${esc(custName(e))}</b>`)}
       ${row('Phone', e.customer_phone ? `<a href="tel:${esc(e.customer_phone)}">${esc(e.customer_phone)}</a>` : '')}
       ${row('Address', addr ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank">${esc(addr)}</a>` : '')}
-      ${row('Vehicle', esc([e.vehicle, e.cust_plate].filter(Boolean).join(' · ')))}
-      ${row('Valet', e.valet_name ? `<span class="dot" style="background:${valetColor(e.valet_id)}"></span>${esc(e.valet_name)}` : '<span style="color:var(--amber)">⚠ No valet assigned yet</span>')}
-      ${row('Rental car', esc(e.rental_unit || ''))}
+      ${row('Roof', esc([e.roof_type, e.roof_squares && e.roof_squares + ' sq'].filter(Boolean).join(' · ')))}
+      ${row('Going out', e.valet_name ? `<span class="dot" style="background:${valetColor(e.valet_id)}"></span>${esc(e.valet_name)}` : '<span style="color:var(--amber)">⚠ No one assigned yet</span>')}
       ${row('Insurance', esc([e.insurance, e.claim_number && 'Claim ' + e.claim_number].filter(Boolean).join(' · ')))}
       ${row('Sales person', esc(e.salesperson || ''))}
       ${row('Notes', e.notes ? esc(e.notes).replace(/\n/g, '<br>') : '')}
@@ -182,11 +181,11 @@ function showPickup(id) {
   m.el.querySelector('#pe-edit').onclick = () => { m.close(); scheduleForm({ id }); };
   m.el.querySelector('#pe-cancel')?.addEventListener('click', async () => {
     if (!confirm(`Cancel the pickup for ${custName(e)} (job ${e.job_no})? The job is kept but marked Canceled${e.valet_id ? ', and ' + e.valet_name + ' is notified' : ''}.`)) return;
-    try { await api('PUT', '/api/jobs/' + id, { status: 'canceled' }); toast('Pickup canceled'); m.close(); renderCalendar().catch(fail); } catch (err) { fail(err); }
+    try { await api('PUT', '/api/jobs/' + id, { status: 'canceled' }); toast('Appointment canceled'); m.close(); renderCalendar().catch(fail); } catch (err) { fail(err); }
   });
 }
 
-// ---------- Schedule pickup form (creates or edits the job) ----------
+// ---------- Appointment form (creates or edits the job) ----------
 async function scheduleForm({ id, date, window: win } = {}) {
   const o = CAL.opts || await api('GET', '/api/schedule/options');
   const j = id ? await api('GET', '/api/jobs/' + id) : {
@@ -197,7 +196,7 @@ async function scheduleForm({ id, date, window: win } = {}) {
   const f = (name, label, attrs = '') => `<div><label>${label}<input name="${name}" value="${v(name)}" ${attrs}></label></div>`;
   const windows = [...o.windows]; if (j.pickup_window && !windows.includes(j.pickup_window)) windows.unshift(j.pickup_window);
   const fleet = [...o.fleet].sort((a, b) => (a.stage === 'detailed' ? 0 : 1) - (b.stage === 'detailed' ? 0 : 1));
-  const m = modal(`<h2>${id ? `Edit pickup · Job ${esc(j.job_no || j.number)}` : 'Schedule pickup'}</h2>
+  const m = modal(`<h2>${id ? `Edit appointment · Job ${esc(j.job_no || j.number)}` : 'New appointment'}</h2>
   <form id="sf" autocomplete="off">
     <fieldset><legend>Pickup</legend>
       <div class="row">
@@ -207,32 +206,27 @@ async function scheduleForm({ id, date, window: win } = {}) {
         <div><label>Time window *<select name="pickup_window" required><option value="">— Pick a window —</option>
           ${windows.map(w => `<option ${w === j.pickup_window ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></label>
           <div class="help">${ME.role === 'admin' ? 'Change the windows under <a href="#/lists">Edit dropdown lists</a>' : ''}</div></div>
-        <div><label>Valet<select name="valet_id"><option value="">— Assign later —</option>
+        <div><label>Rep / inspector going out<select name="valet_id"><option value="">— Assign later —</option>
           ${o.valets.map(x => `<option value="${x.id}" ${x.id === j.valet_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
           <div class="help" id="sf-load"></div></div>
       </div>
     </fieldset>
     <fieldset><legend>Customer</legend>
       <div class="row">${f('first_name', 'First name *', 'required')}${f('last_name', 'Last name *', 'required')}${f('customer_phone', 'Phone', 'type="tel"')}${f('customer_email', 'Email', 'type="email"')}</div>
-      <div class="row">${f('address', 'Pickup address')}${f('city', 'City')}<div style="max-width:70px">${f('st', 'ST', 'maxlength="2"')}</div><div style="max-width:100px">${f('zip', 'Zip')}</div></div>
+      <div class="row">${f('address', 'Property address')}${f('city', 'City')}<div style="max-width:70px">${f('st', 'ST', 'maxlength="2"')}</div><div style="max-width:100px">${f('zip', 'Zip')}</div></div>
     </fieldset>
-    <fieldset><legend>Car &amp; claim</legend>
-      <div class="row">${f('vehicle', 'Vehicle', 'placeholder="2021 Silver Honda Accord"')}${f('cust_plate', 'Plate')}${f('cust_vin', 'VIN', 'maxlength="17" style="text-transform:uppercase"')}
+    <fieldset><legend>Roof &amp; claim</legend>
+      <div class="row">${f('roof_type', 'Roof type', 'placeholder="e.g. Architectural shingle"')}
         <div><label>Insurance<input name="insurance" list="sf-ins" value="${v('insurance')}"></label><datalist id="sf-ins">${o.insurers.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
-        ${f('claim_number', 'Claim #')}</div>
-      <div class="row">
-        <div><label>Sales person<input name="salesperson" list="sf-sales" value="${v('salesperson')}"></label><datalist id="sf-sales">${o.salespeople.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
-        <div><label>Rental car for the customer<select name="rental_vehicle_id"><option value="">— Not needed / decide later —</option>
-          ${fleet.map(x => `<option value="${x.id}" ${x.id === j.rental_vehicle_id ? 'selected' : ''}>${x.stage === 'detailed' ? '✓ ' : ''}${esc(x.unit)} · ${esc([x.year, x.make, x.model].filter(Boolean).join(' '))} — ${esc(stageLabel(x.stage))}${x.on_job && x.id !== j.rental_vehicle_id ? ` (on job ${esc(x.on_job)})` : ''}</option>`).join('')}</select></label>
-          <div class="help">✓ = Detailed and ready to go</div></div>
+        ${f('claim_number', 'Claim #')}
+        <div><label>Sales rep<input name="salesperson" list="sf-sales" value="${v('salesperson')}"></label><datalist id="sf-sales">${o.salespeople.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
       </div>
     </fieldset>
-    <fieldset><legend>Notes for the valet</legend><textarea name="notes" rows="3" placeholder="Gate code, where the keys are, best number to call…">${v('notes')}</textarea></fieldset>
-    <div class="actions"><button class="primary">${id ? 'Save changes' : 'Schedule pickup'}</button><button type="button" id="sf-x">Cancel</button>
-      <span class="help" style="margin-left:auto">${o.reminder_minutes ? `The valet gets a phone reminder ${o.reminder_minutes >= 60 ? o.reminder_minutes / 60 + ' hr' : o.reminder_minutes + ' min'} before the window.` : ''}</span></div>
+    <fieldset><legend>Notes for whoever goes out</legend><textarea name="notes" rows="3" placeholder="Gate code, dogs, best number to call, what the homeowner said…">${v('notes')}</textarea></fieldset>
+    <div class="actions"><button class="primary">${id ? 'Save changes' : 'Save appointment'}</button><button type="button" id="sf-x">Cancel</button>
+      <span class="help" style="margin-left:auto">${o.reminder_minutes ? `They get a phone reminder ${o.reminder_minutes >= 60 ? o.reminder_minutes / 60 + ' hr' : o.reminder_minutes + ' min'} before the window.` : ''}</span></div>
   </form>`, true);
   const form = m.el.querySelector('#sf');
-  DCVin.attach(form.cust_vin, { fields: { vehicle: 'vehicle' } });
   m.el.querySelector('#sf-x').onclick = m.close;
   form.querySelector('[name=first_name]').focus();
 
@@ -262,7 +256,7 @@ async function scheduleForm({ id, date, window: win } = {}) {
       else jobId = (await api('POST', '/api/jobs', data)).id;
       const saved = await api('GET', '/api/jobs/' + jobId);
       m.close();
-      toast(id ? `Pickup updated — job ${saved.job_no}` : `Pickup scheduled — job ${saved.job_no}${saved.valet_name ? ` — on ${saved.valet_name}'s list` : ' — no valet yet'}`);
+      toast(id ? `Appointment updated — job ${saved.job_no}` : `Appointment saved — job ${saved.job_no}${saved.valet_name ? ` — on ${saved.valet_name}'s list` : ' — no one assigned yet'}`);
       if (location.hash.startsWith('#/calendar')) { CAL.anchor = saved.scheduled_date || CAL.anchor; await renderCalendar(); }
       else route();
     } catch (err) { btn.disabled = false; fail(err); }

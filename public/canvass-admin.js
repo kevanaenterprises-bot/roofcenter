@@ -16,7 +16,7 @@ async function renderCanvassAdmin() {
     <div class="tile"><div class="label">Doors knocked today</div><div class="value">${sum(today, 'knocks')}</div><div class="hint">${sum(today, 'scouts')} scouted · ${sum(today, 'talks')} talked to someone</div></div>
     <div class="tile"><div class="label">Leads today</div><div class="value">${sum(today, 'leads')}</div><div class="hint">${sum(today, 'signed')} signed up</div></div>
     <div class="tile"><div class="label">Sign-ups, 7 days</div><div class="value">${sum(week, 'signed')}</div><div class="hint">${sum(week, 'knocks')} doors knocked · ${week.rows.filter(r => r.knocks || r.scouts).length} reps out</div></div>
-    <div class="tile"><div class="label">Of those, delivered</div><div class="value">${sum(week, 'delivered')}</div><div class="hint">${sum(week, 'paid')} paid · ${money(sum(week, 'estimate'))} in estimates</div></div>
+    <div class="tile"><div class="label">Of those, completed</div><div class="value">${sum(week, 'delivered')}</div><div class="hint">${sum(week, 'paid')} paid · ${money(sum(week, 'estimate'))} in estimates</div></div>
   </div>
   <div class="card">
     <div class="cv-toolbar">

@@ -565,7 +565,8 @@ setTimeout(() => { for (const r of db.prepare("SELECT id FROM part_requests WHER
 // ---------- receipts ----------
 let PARTS_CATALOG = null; // src/partscatalog.js, set up further down
 let RETURNS = null; // src/returns.js (parts going back to the dealer), set up further down
-const JOB_COST_TYPES = { parts: 'Parts', paint_supplies: 'Paint & supplies', sublet: 'Sublet / outside shop', glass: 'Glass', tow: 'Tow', detail: 'Detail / wash', fuel: 'Fuel', other: 'Other' };
+// (keys kept from the car shop so saved costs keep their type)
+const JOB_COST_TYPES = { parts: 'Materials', sublet: 'Subcontractor / crew labor', detail: 'Dumpster / haul-off', tow: 'Permit', glass: 'Gutters / siding / windows', paint_supplies: 'Supplies', fuel: 'Fuel', other: 'Other' };
 async function saveReceiptFile(req, me, link) {
   const type = String(req.headers['content-type'] || '').split(';')[0];
   const buf = await readRaw(req, 15e6);
@@ -1484,7 +1485,7 @@ const whenText = j => [j.scheduled_date ? new Date(j.scheduled_date + 'T12:00:00
   j.pickup_window || fmtClock(j.scheduled_time)].filter(Boolean).join(', ');
 route('GET', '/api/calendar', STAFF, (req, res, p, me, url) => {
   const from = date(url.searchParams.get('from')) || today(), to = date(url.searchParams.get('to')) || from;
-  const rows = db.prepare(`SELECT j.id, j.job_no, j.first_name, j.last_name, j.customer_name, j.customer_phone, j.address, j.city, j.st, j.zip, j.vehicle, j.cust_plate,
+  const rows = db.prepare(`SELECT j.id, j.job_no, j.first_name, j.last_name, j.customer_name, j.customer_phone, j.address, j.city, j.st, j.zip, j.vehicle, j.cust_plate, j.roof_type, j.roof_squares, j.job_type,
       j.valet_id, u.name AS valet_name, j.scheduled_date, j.scheduled_time, j.scheduled_end, j.pickup_window, j.status, j.task_status, j.salesperson, j.insurance,
       j.claim_number, j.notes, j.scheduled_by, v.unit AS rental_unit,
       (SELECT signed_at FROM inspections WHERE job_id = j.id AND type = 'customer_pickup' AND status = 'signed' LIMIT 1) AS picked_up_at

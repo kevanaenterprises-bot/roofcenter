@@ -647,16 +647,16 @@ async function sampleCard() {
   card.className = 'card';
   card.innerHTML = `<h2>Sample data</h2>
     <p class="muted" style="margin-top:0">${loaded
-      ? 'Sample customers, rental cars, valets and messages are loaded so you can see how the console looks when it is busy. Remove them before entering real customers — only the sample rows are deleted, never anything entered by hand.'
-      : 'Fill the console with about 50 made-up customers (at every stage), 8 rental cars with maintenance history, 4 valets, pickups on the calendar this week, and a few chats. It can all be removed later with one click.'}</p>
+      ? 'A made-up roofing business is loaded so you can see how the console looks when it is busy. Remove it before entering real customers — only the sample rows are deleted, never anything entered by hand.'
+      : 'Fill the console with a made-up roofing business: about 100 jobs at every stage (inspections this week, claims with the insurance company, builds, depreciation to collect), a storm area with door knocks on the canvassing map, sales reps, crews, suppliers, checks and a few chats. It all comes out again with one click.'}</p>
     <button id="smp" class="${loaded ? 'danger' : 'primary'}">${loaded ? 'Remove sample data' : 'Load sample data'}</button>`;
   $app.appendChild(card);
   card.querySelector('#smp').onclick = async e => {
-    if (loaded && !confirm('Remove all sample customers, cars, valets and messages? Anything you entered yourself stays.')) return;
+    if (loaded && !confirm('Remove all the sample jobs, door knocks, people and messages? Anything you entered yourself stays.')) return;
     e.target.disabled = true;
     try {
       if (loaded) { const r = await api('DELETE', '/api/sample'); toast(`Sample data removed (${r.removed} rows)`); }
-      else { const r = await api('POST', '/api/sample'); toast(`Loaded ${r.jobs} sample customers (jobs ${r.firstJob}–${r.lastJob}), ${r.vehicles} rental cars and ${r.people} staff`); }
+      else { const r = await api('POST', '/api/sample'); toast(`Loaded ${r.jobs} sample jobs (${r.firstJob}–${r.lastJob}), ${r.doors} door knocks and ${r.people} people`); }
       META = await api('GET', '/api/meta').catch(() => META);
       route();
     } catch (err) { fail(err); e.target.disabled = false; }
