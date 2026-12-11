@@ -120,6 +120,9 @@ async function route() {
     if (h === '/paperwork') return await DocsCheck.page();
     if (h === '/accounting' || h.startsWith('/accounting/')) return await renderAccounting(h);
     if ((m = h.match(/^\/sales\/(\d+)$/))) return await renderSaleCar(Number(m[1]));
+    if (h === '/commissions') return await Roofing.commissionsPage($app);
+    if (h === '/materials-setup') return await Roofing.setupPage($app);
+    if ((m = h.match(/^\/r\/([a-z_]+)$/))) return await Roofing.page($app, m[1]);
     if (h === '/lists') return await renderLists();
     if (h === '/vendors') return await renderVendors();
     if (h === '/jobs/new') return await renderJobForm();
@@ -811,6 +814,7 @@ async function renderJob(id) {
   ${await customerFileCard(j.id)}
   ${ME && ['admin', 'office'].includes(ME.role) ? await DocsCheck.card(j) : ''}
   ${await documentsCard(j)}
+  ${await Roofing.jobCards(j)}
   ${await DCMail.jobCard(j)}
   ${await repairOrderCard(j)}
   ${await finishPhotosCard(j)}
@@ -825,6 +829,7 @@ async function renderJob(id) {
   bindRentalCard(j);
   bindCustomerFile(j.id);
   bindDocumentsCard(j, () => renderJob(j.id));
+  Roofing.bindJob(j, () => renderJob(j.id));
   bindRepairOrder(j, () => renderJob(j.id));
   bindFinishCard(j, () => renderJob(j.id));
   bindPayments(j, () => renderJob(j.id));

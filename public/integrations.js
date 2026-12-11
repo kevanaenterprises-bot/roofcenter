@@ -27,7 +27,7 @@ async function documentsCard(job) {
   return `<div class="card" id="docs-card">
     <div class="toolbar" style="margin-bottom:8px"><h2 style="margin:0;flex:1">Documents (${d.documents.length})</h2>
       <button class="small primary" id="doc-scan" title="Scan paperwork with the camera: the page is cropped, straightened and saved as a PDF named with the job number">📷 Scan</button>
-      <button class="small" id="ccc-into-job">🧾 Import CCC estimate</button>
+      <button class="small" id="ccc-into-job" title="Xactimate or Symbility estimate / supplement PDF from the adjuster">🧾 Import insurance estimate</button>
       <button class="small primary" id="send-adj">✉️ Send to adjuster…</button></div>
     <label class="dropzone" id="dropzone"><input type="file" id="docfile" multiple hidden>
       <b>Drop files here</b> or click to upload — estimates, supplements, check photos, invoices, letters (up to 30 MB each)</label>
@@ -37,7 +37,7 @@ async function documentsCard(job) {
         <td><select data-kind style="width:auto;margin:0">${Object.entries(d.kinds).map(([k, l]) => `<option value="${k}" ${x.kind === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td>
         <td><input data-note value="${esc(x.note || '')}" placeholder="Add a note" style="margin:0"></td>
         <td class="muted" style="font-size:13px;white-space:nowrap">${fmtStamp(x.created_at)}<div class="help">${esc(x.uploaded_by || '')}</div></td>
-        <td class="r" style="white-space:nowrap">${isOfficeUser() && /pdf/.test(x.mime) ? `<button class="small" data-read title="Read this CCC printout: estimate lines go to the repair order and the price-chart check; a Self-Audit's labor rates are checked">📖 ${x.read ? 'Re-read' : 'Read'}</button> ` : ''}<a class="btn small" href="${x.url}?download=1">Download</a> <button class="small danger" data-del>Delete</button></td></tr>`).join('')}
+        <td class="r" style="white-space:nowrap">${isOfficeUser() && /pdf/.test(x.mime) ? `<button class="small" data-read title="Read this PDF: an Xactimate / Symbility estimate or supplement fills in the claim and goes to Insurance estimates; a measurement report fills in the roof">📖 ${x.read ? 'Re-read' : 'Read'}</button> ` : ''}<a class="btn small" href="${x.url}?download=1">Download</a> <button class="small danger" data-del>Delete</button></td></tr>`).join('')}
     </table></div>` : '<p class="muted" style="margin:10px 0 0">No documents yet.</p>'}
     ${d.sent.length ? `<details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Sent emails (${d.sent.length})</summary>
       <div class="table-wrap"><table><tr><th>When</th><th>To</th><th>Subject</th><th>Attachments</th><th>By</th></tr>
@@ -161,7 +161,9 @@ async function sendDialog(job, rerender) {
 // ---------- CCC estimate import ----------
 const IMPORT_LABELS = { first_name: 'First name', last_name: 'Last name', customer_phone: 'Phone', customer_email: 'Email', address: 'Address', city: 'City', st: 'ST', zip: 'Zip',
   vehicle: 'Vehicle', cust_vin: 'VIN', cust_plate: 'Plate', insurance: 'Insurance', policy_no: 'Policy #', claim_number: 'Claim #', deductible: 'Deductible', dol: 'Date of loss',
-  adj_name: 'Adjuster', adj_phone: 'Adjuster phone', adj_email: 'Adjuster email', ro_number: 'RO #', estimate_total: 'Estimate $' };
+  adj_name: 'Adjuster', adj_phone: 'Adjuster phone', adj_email: 'Adjuster email', ro_number: 'RO #', estimate_total: 'Estimate $',
+  job_type: 'Job type', rcv: 'RCV', acv: 'ACV', depreciation: 'Recoverable depreciation', op_amount: 'O&P', roof_squares: 'Squares', roof_pitch: 'Pitch' };
+const IMPORT_MONEY = ['estimate_total', 'rcv', 'acv', 'depreciation', 'op_amount'];
 function cccImport(intoJobId) {
   const input = document.createElement('input'); input.type = 'file'; input.accept = '.xml,.pdf,text/xml,application/xml,application/pdf';
   input.onchange = async () => {
@@ -178,21 +180,30 @@ function cccImport(intoJobId) {
     const rows = Object.entries(IMPORT_LABELS).filter(([k]) => f[k]).map(([k, l]) => {
       const cur = target?.current?.[k];
       const differs = cur && String(cur) !== String(f[k]);
-      return `<tr><td class="muted">${l}</td><td><b>${esc(k === 'estimate_total' ? '$' + Number(f[k]).toLocaleString('en-US', { minimumFractionDigits: 2 }) : f[k])}</b></td>
-        <td class="${differs ? '' : 'muted'}">${cur ? esc(cur) + (differs ? ' <span class="badge b-soon">different</span>' : ' ✓') : '<span class="muted">empty — will fill in</span>'}</td></tr>`;
+      const isMoney = IMPORT_MONEY.includes(k), fmt = x => isMoney ? '$' + Number(x).toLocaleString('en-US', { minimumFractionDigits: 2 }) : x;
+      const same = cur && (isMoney ? Math.abs(Number(cur) - Number(f[k])) < 0.005 : String(cur) === String(f[k]));
+      const differs2 = cur && !same;
+      return `<tr><td class="muted">${l}</td><td><b>${esc(fmt(f[k]))}</b></td>
+        <td class="${differs2 ? '' : 'muted'}">${cur ? esc(fmt(cur)) + (differs2 ? ' <span class="badge b-soon">different</span>' : ' ✓') : '<span class="muted">empty — will fill in</span>'}</td></tr>`;
     }).join('');
-    const m = modal(`<h2>CCC estimate — ${esc([f.first_name, f.last_name].filter(Boolean).join(' ') || 'customer')}</h2>
-      <p class="muted" style="margin-top:-6px">Claim # ${esc(f.claim_number || '—')} · ${esc(f.vehicle || '')}</p>
+    const src = r.source || 'CCC', E = r.estimate, T = E?.totals || {};
+    const m = modal(`<h2>${esc(src)} ${esc(E ? E.label.toLowerCase() : 'estimate')} — ${esc([f.first_name, f.last_name].filter(Boolean).join(' ') || 'customer')}</h2>
+      <p class="muted" style="margin-top:-6px">Claim # ${esc(f.claim_number || '—')} · ${esc(E ? [f.address, f.city].filter(Boolean).join(', ') : f.vehicle || '')}</p>
+      ${E ? `<div class="alert ${r.pdf.bad ? 'amber' : 'green'}" style="display:flex;flex-wrap:wrap;gap:6px 18px">
+        <span>RCV <b>${money(T.rcv, true)}</b></span>${T.rec_dep != null ? `<span>Recoverable dep. <b>${money(T.rec_dep, true)}</b></span>` : ''}${T.nonrec_dep ? `<span>Non-recoverable <b>${money(T.nonrec_dep, true)}</b></span>` : ''}
+        <span>ACV <b>${money(T.acv, true)}</b></span>${T.deductible != null ? `<span>Deductible <b>${money(T.deductible, true)}</b></span>` : ''}${T.net_claim != null ? `<span>Net claim <b>${money(T.net_claim, true)}</b></span>` : ''}
+        ${T.op ? `<span>O&amp;P <b>${money(T.op, true)}</b></span>` : ''}<span>${E.lines} line items${E.roof?.squares ? ` · ${E.roof.squares} squares` : ''}${E.roof?.pitch ? ` · ${esc(E.roof.pitch)}` : ''}</span>
+        <span style="flex-basis:100%">${r.pdf.checks.length ? (r.pdf.bad ? `<b>⚠ ${r.pdf.checks.filter(c => !c.ok).map(c => `${esc(c.label)}: printed ${money(c.printed, true)}, adds to ${money(c.computed, true)}`).join('; ')}</b> — check the PDF before relying on these numbers.` : 'All printed totals add up ✓') : ''}</span></div>` : ''}
       ${intoJobId ? '' : r.matches.length ? `<div class="alert amber">Matches existing job${r.matches.length > 1 ? 's' : ''}: ${r.matches.map(x => `<label style="display:inline-flex;gap:6px;align-items:center;margin-right:14px;font-weight:600;color:var(--text)"><input type="radio" name="target" value="${x.id}" ${x === target ? 'checked' : ''} style="width:auto;margin:0"> Job ${esc(x.number)} · ${esc(x.customer_name)} <span class="muted">(same ${x.matchedOn.join(' + ')})</span></label>`).join('')}
         <label style="display:inline-flex;gap:6px;align-items:center;font-weight:600;color:var(--text)"><input type="radio" name="target" value="" style="width:auto;margin:0"> Create a new job instead</label></div>`
-        : '<div class="alert amber">No existing job has this claim #, VIN or RO # — a <b>new job</b> will be created.</div>'}
-      ${r.pdf ? `<div class="alert ${r.pdf.bad || r.pdf.base_prices ? 'amber' : 'green'}">📖 Read from the <b>${esc(r.pdf.doc_label.toLowerCase())}</b> PDF: ${readLine(r.pdf, true)}.
+        : `<div class="alert amber">No existing job has this claim #${E ? ' or property address' : ', VIN or RO #'} — a <b>new job</b> will be created.</div>`}
+      ${r.pdf && !E ? `<div class="alert ${r.pdf.bad || r.pdf.base_prices ? 'amber' : 'green'}">📖 Read from the <b>${esc(r.pdf.doc_label.toLowerCase())}</b> PDF: ${readLine(r.pdf, true)}.
         ${r.pdf.bad ? `<div style="margin-top:4px">${r.pdf.checks.filter(c => !c.ok).map(c => `${esc(c.label)}: printed ${esc(String(c.printed))}, the lines add to ${esc(String(c.computed))}`).join('<br>')}</div>` : ''}
         ${r.pdf.base_prices ? '<div style="margin-top:4px">This printout lists PDR lines before the add-ons (the +25% shows only as one markup). For the panel-by-panel price-chart check, the <b>Preliminary Estimate</b> PDF is better.</div>' : ''}</div>` : ''}
       <div id="vinwarn">${vinWarn(target)}</div>
-      <div class="table-wrap"><table><tr><th>Field</th><th>From CCC</th><th>${target ? 'Currently on job ' + esc(target.number) : 'Currently'}</th></tr>${rows}</table></div>
-      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--text);font-weight:500"><input type="checkbox" id="ovw" style="width:auto;margin:0"> Replace values that are different (otherwise only empty fields are filled in; estimate $ and RO # always update)</label>
-      <div class="actions" style="margin-top:14px"><button class="primary" id="doimp">Import</button><span class="help">The CCC ${r.pdf ? 'PDF' : 'file'} is also saved to the job's Documents.</span></div>`, true);
+      <div class="table-wrap"><table><tr><th>Field</th><th>From ${esc(src)}</th><th>${target ? 'Currently on job ' + esc(target.number) : 'Currently'}</th></tr>${rows}</table></div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--text);font-weight:500"><input type="checkbox" id="ovw" style="width:auto;margin:0"> Replace values that are different (otherwise only empty fields are filled in; ${E ? 'RCV, ACV, depreciation and O&amp;P' : 'estimate $ and RO #'} always update)</label>
+      <div class="actions" style="margin-top:14px"><button class="primary" id="doimp">Import</button><span class="help">The ${esc(src)} ${r.pdf ? 'PDF' : 'file'} is also saved to the job's Documents${E ? ', and the estimate to its Insurance estimates' : ''}.</span></div>`, true);
     // picking a different matching job re-checks the VIN
     m.el.querySelectorAll('input[name=target]').forEach(rb => rb.onchange = () => { m.el.querySelector('#vinwarn').innerHTML = vinWarn(r.matches.find(x => x.id === Number(rb.value))); });
     m.el.querySelector('#doimp').onclick = async e => {
@@ -202,7 +213,8 @@ function cccImport(intoJobId) {
       try {
         const out = await api('POST', '/api/import/estimate/apply', { importId: r.importId, jobId, overwrite: m.el.querySelector('#ovw').checked });
         m.close(); G = null;
-        toast(`${out.created ? 'Created job' : 'Updated job'} ${out.number} — ${out.changes.length} field(s) filled in from CCC${out.vin_mismatch ? ` · ⚠ VIN didn't match (job ${out.vin_mismatch.job}, estimate ${out.vin_mismatch.estimate}) — noted in the job's history` : ''}`, !!out.vin_mismatch);
+        const sup = out.estimate?.supplement;
+        toast(`${out.created ? 'Created job' : 'Updated job'} ${out.number} — ${out.changes.length} field(s) filled in from ${src}${out.estimate?.change ? ` · RCV ${out.estimate.change > 0 ? '+' : ''}${money(out.estimate.change, true)}` : ''}${sup ? ` · supplement ${sup.number} marked ${sup.status.toLowerCase()} (${money(sup.amount, true)})` : ''}${out.estimate?.duplicate ? ' · same estimate as before' : ''}${out.vin_mismatch ? ` · ⚠ VIN didn't match (job ${out.vin_mismatch.job}, estimate ${out.vin_mismatch.estimate}) — noted in the job's history` : ''}`, !!out.vin_mismatch);
         location.hash = '#/jobs/' + out.jobId; if (intoJobId === out.jobId) route();
       } catch (err) { e.target.disabled = false; fail(err); }
     };
@@ -289,6 +301,7 @@ async function integrationsSettings() {
   const flag = new URLSearchParams(location.hash.split('?')[1] || '').get('qb');
   return `<div class="card" id="integrations"><h2>Connections</h2>
     ${flag ? `<div class="alert ${flag === 'connected' ? 'amber' : 'red'}">${flag === 'connected' ? '✅ QuickBooks is connected.' : esc(flag)}</div>` : ''}
+    ${await Roofing.hoverSettings()}
     <div class="integ"><div class="integ-head"><b>QuickBooks Online</b> ${q.connected ? badge('ok', 'Connected') : q.configured ? badge('soon', 'Not connected') : badge('missing', 'Not set up')}
         <span class="muted">${q.environment === 'sandbox' ? '· test (sandbox) mode' : '· live'}</span></div>
       ${q.connected ? `<p>Connected to <b>${esc(q.company || 'your company')}</b> by ${esc(q.connectedBy || '')} on ${fmtStamp(q.connectedAt)}. Jobs get a <b>Create invoice</b> button.</p>
@@ -306,14 +319,15 @@ async function integrationsSettings() {
         </form></div></div>
 ${gs ? gsheetCard(gs) : ''}
 ${gd ? gdriveCard(gd) : ''}
-    <div class="integ"><div class="integ-head"><b>CCC ONE estimates</b></div>
-      <p>Import a CCC estimate (BMS XML file) to fill in a customer's details, claim, adjuster and estimate total. When CCC approves Secure Share, estimates will flow in automatically to:</p>
-      <code>${esc(location.origin)}/api/integrations/ccc</code> <span class="help">(needs the <code>CCC_WEBHOOK_TOKEN</code> setting)</span>
-      <div style="margin-top:10px"><button class="small" id="ccc-imp">🧾 Import CCC estimate file…</button></div>
+    <div class="integ"><div class="integ-head"><b>Xactimate &amp; Symbility estimates</b></div>
+      <p>Import the insurance company's estimate or supplement PDF (Xactimate, or Symbility / CoreLogic) to fill in the insured, property, claim, adjuster, deductible, RCV, ACV, depreciation, O&amp;P and roof squares. Each one is kept on the job with its line items, and a supplement shows what changed. You can also just drop the PDF on a job's Documents.</p>
+      <p class="help">Xactimate's own .ESX export is locked by Verisk so other software can't read it — use the PDF. Measurement reports (EagleView, Hover, GAF QuickMeasure, RoofSnap, Roofr) are read on the job's Measurements tab.</p>
+      <div style="margin-top:10px"><button class="small" id="ccc-imp">🧾 Import insurance estimate…</button></div>
       ${log.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Recent imports (${log.length})</summary><table>${log.map(l => `<tr><td class="muted" style="white-space:nowrap">${fmtStamp(l.created_at)}</td><td>${esc(l.source)}</td><td>${l.job_id ? `<a href="#/jobs/${l.job_id}">Job ${esc(l.job_no || '')}</a>` : ''}</td><td>${esc(l.action)}</td><td class="help">${esc(l.summary || '')}</td></tr>`).join('')}</table></details>` : ''}
     </div></div>`;
 }
 function bindIntegrations() {
+  Roofing.bindHoverSettings();
   const d = document.getElementById('qb-disc');
   if (d) d.onclick = async () => { if (!confirm('Disconnect QuickBooks? Invoices already created stay in QuickBooks.')) return; if (!(await qbUnlock())) return; try { await api('POST', '/api/qb/disconnect'); toast('QuickBooks disconnected'); route(); } catch (e) { fail(e); } };
   const cn = document.getElementById('qb-conn');

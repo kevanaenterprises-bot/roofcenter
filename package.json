@@ -8,7 +8,7 @@
     "start": "node --disable-warning=ExperimentalWarning server.js",
     "demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js",
     "e2e": "node e2e/crawl.js",
-    "test": "node --test test/dealer-orders.test.js test/radar.test.js test/hail-frames.test.js test/website-cities.test.js test/mail-inbox.test.js"
+    "test": "node --test test/dealer-orders.test.js test/radar.test.js test/hail-frames.test.js test/website-cities.test.js test/mail-inbox.test.js test/roofing.test.js test/hover-materials.test.js"
   },
   "dependencies": {
     "leaflet": "1.9.4",
