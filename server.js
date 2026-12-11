@@ -3231,7 +3231,7 @@ require('./src/platform')({ route, send, readBody, HttpError, auth });
 // commissions, warranties, service tickets, sub insurance, insurance estimate history (src/roofing.js, public/roofing.js) ----------
 const ROOFING = require('./src/roofing')({ db, route, send, readBody, readRaw, HttpError, STAFF, ADMIN, loadJob, pushGrid, jobNumber, saveDocument, storage, BRAND, getSettings });
 // Hover: send a phone scan from a job; the measurements come back to the job on their own (src/hover.js)
-const HOVER = require('./src/hover')({ db, route, send, readBody, readRaw, HttpError, STAFF, ADMIN, loadJob, pushGrid, jobNumber, saveDocument, ROOFING, redirect });
+const HOVER = require('./src/hover')({ db, route, send, readBody, readRaw, HttpError, STAFF, ADMIN, loadJob, pushGrid, jobNumber, saveDocument, ROOFING, redirect, push });
 
 // ---------- One-time upgrades for each company (src/tenancy.js upgrade) ----------
 // Roofing lists: add any starting list a company doesn't have yet, and swap the car-shop starting lists (job status,

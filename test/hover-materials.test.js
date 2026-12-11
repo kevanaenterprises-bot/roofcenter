@@ -76,7 +76,7 @@ async function startServer(env) {
     return data;
   };
   await call('POST', '/api/login', { username: 'admin', password: 'testpass123' });
-  return { call, port, log: () => log, stop: () => { proc.kill(); fs.rmSync(dir, { recursive: true, force: true }); } };
+  return { call, port, dir, log: () => log, stop: () => { proc.kill(); fs.rmSync(dir, { recursive: true, force: true }); } };
 }
 
 test('Hover end to end: connect, send scan, webhook, measurements, materials, proposal', async () => {
@@ -142,5 +142,49 @@ test('Hover end to end: connect, send scan, webhook, measurements, materials, pr
     const p = props.find(x => x.id === pr.id);
     assert.deepEqual(p.options.map(o => [o.name, o.price]), calc.tiers.map(t => [t.name, t.price]));
     await assert.rejects(call('PUT', '/api/materials/settings', { margin_pct: 95 }), /Margin/);
+  } finally { s.stop(); H.close(); }
+});
+
+test('canvassing app: the rep who signed up a door measures it with Hover', async () => {
+  const H = await fakeHover();
+  const s = await startServer({ HOVER_BASE_URL: H.st.base, HOVER_CLIENT_ID: 'cid', HOVER_CLIENT_SECRET: 'csecret' });
+  try {
+    const { call } = s;
+    await call('POST', '/api/hover/settings', { user_email: 'owner@roofco.com' });
+    const go = await call('GET', '/api/hover/connect', null, { raw: true });
+    await call('GET', `/api/hover/callback?code=C&state=${new URL(go.headers.get('location')).searchParams.get('state')}`, null, { raw: true });
+    // two reps; Mike signs up the door
+    const mike = await call('POST', '/api/users', { name: 'Mike Rep', username: 'mike.rep', role: 'rep', password: 'password123', email: 'mike@roofco.com', phone: '602-555-0100' });
+    await call('POST', '/api/users', { name: 'Other Rep', username: 'other.rep', role: 'rep', password: 'password123', email: 'o@roofco.com' });
+    const job = await call('POST', '/api/jobs', { customer_name: 'Ann Lee', address: '12 Oak St', city: 'Mesa', st: 'AZ', zip: '85201' });
+    const { DatabaseSync } = require('node:sqlite');
+    const dbf = new DatabaseSync(path.join(s.dir, 'companies', '1', 'fleet.db'));
+    dbf.prepare('UPDATE jobs SET created_by = ? WHERE id = ?').run(mike.id, job.id);
+    const door = Number(dbf.prepare("INSERT INTO canvass_doors (lat, lng, address, status, job_id) VALUES (33.4, -111.8, '12 Oak St', 'signed', ?)").run(job.id).lastInsertRowid);
+    const unsigned = Number(dbf.prepare("INSERT INTO canvass_doors (lat, lng, address, status) VALUES (33.4, -111.81, '14 Oak St', 'interested')").run().lastInsertRowid);
+    dbf.close();
+
+    await call('POST', '/api/login', { username: 'other.rep', password: 'password123' });
+    await assert.rejects(call('GET', `/api/canvass/doors/${door}/hover`), /Only the rep who signed them up/);
+    await call('POST', '/api/login', { username: 'mike.rep', password: 'password123' });
+    await assert.rejects(call('GET', `/api/canvass/doors/${unsigned}/hover`), /Sign them up first/);
+    const box = await call('GET', `/api/canvass/doors/${door}/hover`);
+    assert.ok(box.connected);
+    assert.equal(box.my_email, 'mike@roofco.com');
+    // no homeowner email → can't send it to them
+    await assert.rejects(call('POST', `/api/canvass/doors/${door}/hover`, { who: 'homeowner' }), /no email/);
+    const scan = await call('POST', `/api/canvass/doors/${door}/hover`, { who: 'me' });
+    assert.equal(scan.link, 'https://hover.to/capture/abc');
+    assert.equal(H.st.captures[0].capture_request.capturing_user_email, 'mike@roofco.com');
+    assert.equal(H.st.captures[0].capture_request.capturing_user_phone, '6025550100');
+    assert.equal(scan.state, 'sent');
+    // the rep's "Check if it's done"
+    H.st.done = true;
+    const chk = await call('POST', `/api/canvass/hover/${scan.id}/check`);
+    assert.equal(chk.state, 'completed');
+    const after = await call('GET', `/api/canvass/doors/${door}/hover`);
+    assert.deepEqual([after.measurement.squares, after.measurement.pitch], [35.2, '8/12']);
+    // reps never see the money side
+    await assert.rejects(call('GET', `/api/jobs/${job.id}/roofing`), /403|40/);
   } finally { s.stop(); H.close(); }
 });

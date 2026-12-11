@@ -209,3 +209,7 @@ body.cv-app .toast { z-index: 2000; bottom: calc(env(safe-area-inset-bottom) + 1
 .cv-rp-velkey { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .cv-rp-velkey i { width: 14px; height: 10px; display: inline-block; }
 .cv-rp-velkey small { margin-left: 4px; }
+
+/* Measure the roof with Hover (door screen and after sign-up) */
+.cv-hover { border: 1px solid #c9d4ef; background: #f3f6fd; border-radius: 12px; padding: 12px; margin: 0 0 12px; }
+.cv-hover-m { font-size: 17px; margin: 2px 0 6px; }
