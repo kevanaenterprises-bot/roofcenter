@@ -5,7 +5,7 @@
 // Railway variables:
 //   MAILBOX_USER   service@dentcenterphoenix.com      (the full email address)
 //   MAILBOX_PASS   that mailbox's password
-//   MAILBOX_NAME   The Dent Center                    (optional: the name dealers see)
+//   MAILBOX_NAME   The Roof Center                    (optional: the name dealers see)
 //   SMTP_HOST      smtp.hostinger.com  (default)      SMTP_PORT 465 (SSL, default) or 587 (STARTTLS); SMTP_SECURE=1/0 to say which
 //   IMAP_HOST      imap.hostinger.com  (default)      IMAP_PORT 993 (default)
 const net = require('node:net');
@@ -13,7 +13,7 @@ const tls = require('node:tls');
 
 const cfg = () => ({
   user: process.env.MAILBOX_USER || '', pass: process.env.MAILBOX_PASS || '',
-  name: process.env.MAILBOX_NAME || 'The Dent Center',
+  name: process.env.MAILBOX_NAME || 'The Roof Center',
   smtpHost: process.env.SMTP_HOST || 'smtp.hostinger.com', smtpPort: Number(process.env.SMTP_PORT || 465),
   imapHost: process.env.IMAP_HOST || 'imap.hostinger.com', imapPort: Number(process.env.IMAP_PORT || 993),
 });

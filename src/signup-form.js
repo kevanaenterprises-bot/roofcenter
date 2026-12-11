@@ -1,4 +1,4 @@
-// The Dent Center customer sign-up form (the paper "Auto Hail Repair" form), filled in and signed on the rep's phone.
+// The Roof Center customer sign-up form (the paper "Auto Hail Repair" form), filled in and signed on the rep's phone.
 // Builds a one-to-two page PDF laid out like the paper form, which is saved to the job and emailed to the customer.
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 const fs = require('node:fs');
@@ -20,7 +20,7 @@ const DAMAGE_ROWS = [
 ];
 
 // Word for word from the paper form
-const AUTH_TEXT = 'I hereby authorize the complete repair of my vehicle, once approved by my insurance. I agree that Dent Center is not responsible for loss or damage to this vehicle and/or articles left in the vehicle, due to fire, theft or any other causes beyond its control. I also hereby grant permission to this company\'s employees to operate the vehicle for the purpose of testing and/or inspection. Further I acknowledge that if closer analysis reveals additional repairs are necessary, either I or my insurance company will be contacted for authorization of any additional repair charges. If new parts listed in the insurance estimate are not available or are repairable, I authorize Dent Center to repair such parts when possible. Old parts will be thrown away unless otherwise instructed. I authorize Dent Center to manufacture access to dents that may not be accessible due to their location on the vehicle. The total amount of the repair charges must be paid before the attached vehicle can be released for delivery. If insurance coverage pays either a portion of or the total amount due, I acknowledge that the insurance check/draft must be obtained by me or sent in advance by the insurance company. I also acknowledge that I must make arrangements with any lien holder or other payees to endorse the insurance check/draft prior to the release of the above repaired vehicle. I authorize any and all supplements payable directly to Dent Center for the consideration of repairs made to the vehicle. I hereby authorize Dent Center to act as power of attorney to sign or endorse any check and/or drafts made payable to me and any release thereto, as settlement for my claim for damage to this vehicle. Dent Center is not responsible for prior damage listed on vehicle diagram to the right or damage found in photographs taken upon check-in or by insurance company. If I remove my vehicle from the shop before repairs are complete, I agree to pay for the work completed including any applicable handling fees or service charges. To secure payment in amount of repairs, an expressed mechanics lien on the vehicle is acknowledged and I further agree to pay reasonable attorneys fees and court costs in the event that legal action becomes necessary to enforce this contract. Dent Center may also repossess my vehicle if payment is not secured.';
+const AUTH_TEXT = 'I hereby authorize the complete repair of my vehicle, once approved by my insurance. I agree that Roof Center is not responsible for loss or damage to this vehicle and/or articles left in the vehicle, due to fire, theft or any other causes beyond its control. I also hereby grant permission to this company\'s employees to operate the vehicle for the purpose of testing and/or inspection. Further I acknowledge that if closer analysis reveals additional repairs are necessary, either I or my insurance company will be contacted for authorization of any additional repair charges. If new parts listed in the insurance estimate are not available or are repairable, I authorize Roof Center to repair such parts when possible. Old parts will be thrown away unless otherwise instructed. I authorize Roof Center to manufacture access to dents that may not be accessible due to their location on the vehicle. The total amount of the repair charges must be paid before the attached vehicle can be released for delivery. If insurance coverage pays either a portion of or the total amount due, I acknowledge that the insurance check/draft must be obtained by me or sent in advance by the insurance company. I also acknowledge that I must make arrangements with any lien holder or other payees to endorse the insurance check/draft prior to the release of the above repaired vehicle. I authorize any and all supplements payable directly to Roof Center for the consideration of repairs made to the vehicle. I hereby authorize Roof Center to act as power of attorney to sign or endorse any check and/or drafts made payable to me and any release thereto, as settlement for my claim for damage to this vehicle. Roof Center is not responsible for prior damage listed on vehicle diagram to the right or damage found in photographs taken upon check-in or by insurance company. If I remove my vehicle from the shop before repairs are complete, I agree to pay for the work completed including any applicable handling fees or service charges. To secure payment in amount of repairs, an expressed mechanics lien on the vehicle is acknowledged and I further agree to pay reasonable attorneys fees and court costs in the event that legal action becomes necessary to enforce this contract. Roof Center may also repossess my vehicle if payment is not secured.';
 
 const W = 612, H = 792, M = 32, GAP = 16, COL = (W - 2 * M - GAP) / 2;
 const INK = rgb(0.1, 0.11, 0.13), GRAY = rgb(0.42, 0.45, 0.5), RULE = rgb(0.6, 0.62, 0.66), BAR = rgb(0.13, 0.14, 0.16);
@@ -29,22 +29,22 @@ const money = n => n == null || n === '' || isNaN(Number(n)) ? '' : '$' + Number
 
 // Where the car is repaired — the valet picks one on the sign-off screen (the canvassing app uses Addison)
 const FACILITIES = {
-  addison: { label: 'Addison, TX', lines: ['THE DENT CENTER LLC', '15200 MIDWAY RD', 'ADDISON, TX 75001'] },
-  phoenix: { label: 'Phoenix, AZ', lines: ['THE DENT CENTER LLC', '2510 W DUNLAP AVE SUITE #100', 'PHOENIX, AZ 85021'] },
+  addison: { label: 'Addison, TX', lines: ['THE ROOF CENTER LLC', '15200 MIDWAY RD', 'ADDISON, TX 75001'] },
+  phoenix: { label: 'Phoenix, AZ', lines: ['THE ROOF CENTER LLC', '2510 W DUNLAP AVE SUITE #100', 'PHOENIX, AZ 85021'] },
 };
 // Direction to Pay — from the company's paper form, with the new mailing address
 const DTP = {
   facility: FACILITIES.addison.lines, taxId: '800276747',
-  text: 'By signing this form I authorize the above named insurance company to issue payment for the damages on my vehicle as well as rental car payment to DC Dent Center and mail directly to the address below.',
-  payable: 'The check will be made payable to the Dent Center only and mailed to the address below:',
-  mailTo: ['DENT CENTER', '905 South Bluffview Dr', 'Lucas, TX 75002'],
+  text: 'By signing this form I authorize the above named insurance company to issue payment for the damages on my vehicle as well as rental car payment to DC Roof Center and mail directly to the address below.',
+  payable: 'The check will be made payable to the Roof Center only and mailed to the address below:',
+  mailTo: ['ROOF CENTER', '905 South Bluffview Dr', 'Lucas, TX 75002'],
 };
 
 // One page: customer / vehicle / insurance info, estimated total, repair authorization and direction to pay, one signature
 async function buildSignupPdf(f) {
   const doc = await PDFDocument.create();
-  doc.setTitle(`Dent Center Repair Authorization & Direction to Pay - Job ${f.jobNo}`);
-  doc.setAuthor('The Dent Center');
+  doc.setTitle(`Roof Center Repair Authorization & Direction to Pay - Job ${f.jobNo}`);
+  doc.setAuthor('The Roof Center');
   doc.setCreationDate(new Date());
   const font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold), boldIt = await doc.embedFont(StandardFonts.HelveticaBoldOblique);
   const page = doc.addPage([W, H]);
@@ -82,7 +82,7 @@ async function buildSignupPdf(f) {
   text(COMPANY.tagline, M, top - 52, 14, font);
   text(`${COMPANY.phone}  -  ${COMPANY.web}`, M, top - 65, 8.5, font, GRAY);
   const rx = M + COL + GAP;
-  text('THE DENT CENTER', rx + COL - boldIt.widthOfTextAtSize('THE DENT CENTER', 17), top - 16, 17, boldIt);
+  text('THE ROOF CENTER', rx + COL - boldIt.widthOfTextAtSize('THE ROOF CENTER', 17), top - 16, 17, boldIt);
   let hy = top - 26;
   hy = line('Representative:', f.rep, rx, hy, COL);
   hy = line('Estimate Date:', f.estimateDate, rx, hy, COL);

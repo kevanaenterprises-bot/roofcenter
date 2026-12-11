@@ -43,7 +43,7 @@ const RTW_COLS = [
 ];
 // "2026-12-03" → 12/3/2026 (typed values are shown as typed)
 const rtwDay = v => { const m = String(v || '').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${Number(m[2])}/${Number(m[3])}/${m[1]}` : (v || ''); };
-// "DATE/TIME PUT ON THIS LIST": stamped by Dent Center (12/3 @ 1:44 PM) or typed / copied from the sheet as-is
+// "DATE/TIME PUT ON THIS LIST": stamped by Roof Center (12/3 @ 1:44 PM) or typed / copied from the sheet as-is
 const rtwWhen = v => { if (!v) return ''; const t = /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v) : null; return t ? `${t.getMonth() + 1}/${t.getDate()} @ ${t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : v; };
 // for sorting: a time from either kind of value (no year on the sheet's = this year)
 const rtwTime = v => { if (!v) return Infinity; if (/^\d{4}-/.test(v)) return Date.parse(v);

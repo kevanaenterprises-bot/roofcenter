@@ -123,7 +123,7 @@ test("the dealer's reply lands on the order, in the job chat, with its attachmen
   const sent = MIME.parse(Buffer.from(smtp.got[0].raw, 'latin1'));
   const { raw } = MIME.build({ from: 'Mike Smith <parts@bellhonda.test>', to: 'service@dentcenterphoenix.com', subject: 'RE: ' + sent.subject,
     inReplyTo: sent.messageId, references: sent.messageId,
-    text: `Belts are in stock, sash is 2 days out. Total $412.18.\n\nOn Fri, Dec 5, 2026 at 12:43 PM The Dent Center <service@dentcenterphoenix.com> wrote:\n> Hi Mike,\n> Please send us pricing`,
+    text: `Belts are in stock, sash is 2 days out. Total $412.18.\n\nOn Fri, Dec 5, 2026 at 12:43 PM The Roof Center <service@dentcenterphoenix.com> wrote:\n> Hi Mike,\n> Please send us pricing`,
     attachments: [{ filename: 'Invoice 88123.pdf', type: 'application/pdf', content: Buffer.from('%PDF-1.4 fake') }] });
   const got = await D._test.takeReply(MIME.parse(raw));
   assert.deepStrictEqual(got, { part_request_id: id, job_id: 1, attachments: 1 });

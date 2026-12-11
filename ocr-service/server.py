@@ -1,4 +1,4 @@
-"""OCR service for Dent Center: scanned PDF in, the same PDF with a hidden text layer out (OCRmyPDF + Tesseract).
+"""OCR service for Roof Center: scanned PDF in, the same PDF with a hidden text layer out (OCRmyPDF + Tesseract).
 
 Runs as its own Railway service next to the app and is reached over Railway's private network only
 (http://ocr.railway.internal:8080) — it has no public domain. OCR_TOKEN, when set, must be sent as

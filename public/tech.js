@@ -7,7 +7,6 @@ async function techRoute(h) {
   let m;
   if ((m = h.match(/^\/job\/(\d+)$/))) return await renderTechJob(Number(m[1]));
   if ((m = h.match(/^\/job\/(\d+)\/(parts|bodyshop)$/))) return await renderTechRequest(Number(m[1]), m[2]);
-  if ((m = h.match(/^\/job\/(\d+)\/count\/(\d+)$/))) return await renderTechCount(Number(m[1]), Number(m[2]));
   if ((m = h.match(/^\/job\/(\d+)\/finish$/))) return await renderTechFinish(Number(m[1]));
   if ((m = h.match(/^\/job\/(\d+)\/qc$/))) return await renderTechQc(Number(m[1]));
   if ((m = h.match(/^\/photo\/(\d+)\/(\d+)$/))) return await renderTechPhoto(Number(m[1]), Number(m[2]));
@@ -65,7 +64,6 @@ async function renderTechJob(id) {
     </div>
     ${j.notes ? `<div class="hint">${t('<b>Office notes:</b>')} ${esc(j.notes)}</div>` : ''}
     ${ro ? techTimerSection(j, ro) : ''}
-    ${await DCCount.card(j.id, sid => `#/job/${j.id}/count/${sid}`)}
     ${ro && ro.lines.length ? techLinesSection(ro) : ''}
     ${qc && qc.total ? qcCard(j, qc) : ''}
     ${fin && fin.total ? finishCard(j, fin) : ''}
@@ -95,7 +93,6 @@ async function renderTechJob(id) {
     catch (err) { fail(err); } finally { btn.disabled = false; }
   };
   if (ro) bindTechRepair(j, ro, () => renderTechJob(id).catch(fail));
-  DCCount.bindCard($app, sid => `#/job/${id}/count/${sid}`);
   $app.querySelectorAll('[data-prphoto]').forEach(b => b.onclick = () => DCPartPhotos.addLater(b.dataset.prphoto, () => renderTechJob(id).catch(fail)));
 }
 
@@ -227,15 +224,6 @@ function bindTechRepair(j, ro, after) {
   document.querySelectorAll('[data-lines]').forEach(b => b.onclick = () => { TECH_LINES = b.dataset.lines; after(); });
   bindTimer(ro.running && ro.running.job_id === j.id ? ro.running : null, after);
 }
-
-// Dent count sheet on the phone
-async function renderTechCount(jobId, sheetId) {
-  header(t('Dent count'), '#/job/' + jobId);
-  $app.innerHTML = `<div id="cs-mount"></div><h2>${t('Against the CCC estimate')}</h2><div class="card" id="cs-cmp"></div>`;
-  await DCCount.mount(document.getElementById('cs-mount'), sheetId, { back: '#/job/' + jobId, onChange: () => renderTechCount(jobId, sheetId).catch(fail) });
-  document.getElementById('cs-cmp').innerHTML = await DCCount.compareHtml(sheetId);
-}
-
 
 // ---------- finish photos: live camera only, taken when the repair is done ----------
 // There is no file picker here on purpose: the photo comes straight off the camera's live picture, so it can't come from the gallery.

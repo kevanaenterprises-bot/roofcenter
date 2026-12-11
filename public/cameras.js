@@ -27,7 +27,7 @@ function camSetupCard() {
       <li>Add <code>UNIFI_CONSOLE_ID</code> with the recorder's console ID (from the console's page on unifi.ui.com, or the <code>/v1/hosts</code> list in the Site Manager API).</li>
       <li>Optional: <code>UNIFI_TZ</code> (defaults to <code>America/Chicago</code>, Dallas time) and <code>UNIFI_SITE_NAME</code> (defaults to "Dallas shop").</li>
     </ol>
-    <p class="help">Running Dent Center on the shop's own network instead? Use <code>UNIFI_HOST</code> (e.g. <code>https://192.168.1.1</code>) instead of <code>UNIFI_CONSOLE_ID</code>, with a key from the console's Settings → Control Plane → Integrations. Only admins can see this page.</p></div>`;
+    <p class="help">Running Roof Center on the shop's own network instead? Use <code>UNIFI_HOST</code> (e.g. <code>https://192.168.1.1</code>) instead of <code>UNIFI_CONSOLE_ID</code>, with a key from the console's Settings → Control Plane → Integrations. Only admins can see this page.</p></div>`;
 }
 
 async function renderCameras(force) {

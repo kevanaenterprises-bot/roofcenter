@@ -1,4 +1,4 @@
-// In-app document scanner — the phone's camera inside Dent Center, like CamScanner but saved straight onto the job.
+// In-app document scanner — the phone's camera inside Roof Center, like CamScanner but saved straight onto the job.
 //  - Live camera with the page outlined as you aim; tap the shutter to take the page.
 //  - The page's four corners are found automatically; drag a corner if it guessed wrong. Everything outside the
 //    page (table, hands, car seat) is cut away and the page is squared up.

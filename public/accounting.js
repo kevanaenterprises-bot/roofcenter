@@ -38,10 +38,10 @@ function acctSelect(name, selected, { types, blank = 'Pick an account…', attrs
 // ---------- first run ----------
 function renderAcctStart(ov) {
   const yr = ov.today.slice(0, 4);
-  $app.innerHTML = `<div class="page-head"><div><h1>Accounting</h1><div class="sub">The company's books, kept right here in Dent Center.</div></div></div>
+  $app.innerHTML = `<div class="page-head"><div><h1>Accounting</h1><div class="sub">The company's books, kept right here in Roof Center.</div></div></div>
   <div class="card" style="max-width:720px">
     <h2>Start the books</h2>
-    <p>Dent Center already records a lot of the money: fleet expenses and receipts, job costs, rental payments from insurance, and cars bought and sold. Once the books are started, all of that is posted to a proper double-entry ledger automatically, and you can add anything else as a journal entry.</p>
+    <p>Roof Center already records a lot of the money: fleet expenses and receipts, job costs, rental payments from insurance, and cars bought and sold. Once the books are started, all of that is posted to a proper double-entry ledger automatically, and you can add anything else as a journal entry.</p>
     <ul class="muted" style="margin-top:0">
       <li>A starting chart of accounts for a dent shop with a rental fleet is set up for you. Rename, add or turn off accounts any time.</li>
       <li>Everything from the start date on is posted. Bank balances, loans and other balances from before that go in <b>Opening balances</b>.</li>
@@ -96,7 +96,7 @@ function renderAcctOverview(ov, head) {
       <div class="help"><span class="acct-key in"></span> income <span class="acct-key out"></span> costs</div>` : '<p class="muted">Nothing posted this year yet.</p>'}
     </div>
     <div class="card"><h2>Posted automatically</h2>
-      <p class="help" style="margin-top:-6px">Kept in step with the rest of Dent Center. Fix an amount where it was entered (a car's expense, a job cost or check on the job, the Customers sheet) and the books follow.</p>
+      <p class="help" style="margin-top:-6px">Kept in step with the rest of Roof Center. Fix an amount where it was entered (a car's expense, a job cost or check on the job, the Customers sheet) and the books follow.</p>
       <table>${auto.map(k => `<tr><td>${esc(ov.sources[k])}</td><td class="r"><a href="#/accounting/journal" data-src="${k}">${ov.counts[k] || 0} entr${ov.counts[k] === 1 ? 'y' : 'ies'}</a></td></tr>`).join('')}
         <tr><td>Journal entries (entered by hand)</td><td class="r"><a href="#/accounting/journal" data-src="manual">${ov.counts.manual || 0} entr${ov.counts.manual === 1 ? 'y' : 'ies'}</a></td></tr></table>
       <div class="actions" style="margin-top:12px"><button class="primary" id="ac-new">＋ Journal entry</button><a class="btn" href="#/accounting/reports">Reports</a></div>
@@ -281,7 +281,7 @@ async function renderAcctReports(head) {
     title = `Balance sheet · ${fmtDate(data.as_of)}`;
     body = `<table class="acct-report">${sect('Assets', data.assets, 'No assets')}${sect('Liabilities', data.liabilities, 'No liabilities')}${sect('Equity', data.equity, 'No equity')}
       <tr class="acct-grand"><td>Total liabilities &amp; equity</td><td class="r num">${acSigned(data.liabilities_and_equity)}</td></tr></table>
-      ${data.balanced ? '' : '<p class="neg">This doesn\'t balance — please tell whoever looks after Dent Center.</p>'}`;
+      ${data.balanced ? '' : '<p class="neg">This doesn\'t balance — please tell whoever looks after Roof Center.</p>'}`;
   } else {
     title = `Trial balance · ${fmtDate(data.as_of)}`;
     body = `<table class="acct-report"><tr><th>Account</th><th class="r">Debit</th><th class="r">Credit</th></tr>
@@ -298,7 +298,7 @@ async function renderAcctReports(head) {
         : `<span class="muted">As of</span><input type="date" name="as_of" value="${AC.asOf}" style="width:auto;margin:0">`}<button class="small">Show</button></form>
       <span style="margin-left:auto" class="actions"><button class="small" id="rprint">🖨 Print</button><a class="btn small" href="/api/acct/export?from=${R === 'pl' ? AC.rFrom : ''}&to=${R === 'pl' ? AC.rTo : AC.asOf}">⬇ General ledger (CSV)</a></span>
     </div>
-    <div class="acct-print"><h2 class="acct-rtitle">The Dent Center · ${title}</h2>${body}<p class="help">Cash basis: money is counted when it's paid or received. Printed ${fmtStamp(new Date().toISOString())}.</p></div>
+    <div class="acct-print"><h2 class="acct-rtitle">The Roof Center · ${title}</h2>${body}<p class="help">Cash basis: money is counted when it's paid or received. Printed ${fmtStamp(new Date().toISOString())}.</p></div>
   </div>`;
   document.querySelectorAll('#rseg button').forEach(b => b.onclick = () => { AC.report = b.dataset.r; renderAcctReports(head).catch(fail); });
   document.getElementById('rdates').onsubmit = e => { e.preventDefault(); const d = formData(e.target); if (R === 'pl') { AC.rFrom = d.from; AC.rTo = d.to; } else AC.asOf = d.as_of; renderAcctReports(head).catch(fail); };
@@ -337,13 +337,13 @@ async function renderAcctSetup(ov, head) {
       <div class="help">${ov.closed_through ? 'Fixed now that a period has been closed.' : 'Moving it re-posts the automatic entries from the new date.'}</div>
       ${ov.closed_through ? '' : '<div class="actions" style="margin-top:10px"><button>Change start date</button></div>'}</form></div>
     <div class="card"><h2>Close the books</h2>
-      <p class="help" style="margin-top:-6px">Once a month or year is done (and checked with the bank), close it. Nothing on or before that date can then be added, changed or deleted — including by edits elsewhere in Dent Center, which show up under <b>Needs attention</b> instead.</p>
+      <p class="help" style="margin-top:-6px">Once a month or year is done (and checked with the bank), close it. Nothing on or before that date can then be added, changed or deleted — including by edits elsewhere in Roof Center, which show up under <b>Needs attention</b> instead.</p>
       <form id="clf"><label>Closed through<input type="date" name="closed_through" value="${ov.closed_through || ''}" max="${META.today}"></label>
         <div class="actions" style="margin-top:10px"><button class="primary">Save</button>${ov.closed_through ? '<button type="button" id="cl-open">Reopen all</button>' : ''}</div></form></div>
   </div>
 
   <div class="card"><h2>Backups</h2>
-    <p class="help" style="margin-top:-6px">A copy of the whole Dent Center database is saved automatically once a day (the last ${bk.keep} days are kept${bk.last ? `; latest ${fmtDate(bk.last)}` : ''}). Those copies sit on the same server disk, so also <b>download a backup</b> now and then — e.g. at each month end — and keep it somewhere safe like Google Drive. It contains everything, including customer details, so treat it like the books themselves.</p>
+    <p class="help" style="margin-top:-6px">A copy of the whole Roof Center database is saved automatically once a day (the last ${bk.keep} days are kept${bk.last ? `; latest ${fmtDate(bk.last)}` : ''}). Those copies sit on the same server disk, so also <b>download a backup</b> now and then — e.g. at each month end — and keep it somewhere safe like Google Drive. It contains everything, including customer details, so treat it like the books themselves.</p>
     <a class="btn" href="/api/admin/backup">⬇ Download a backup</a></div>
 
   <details class="card" id="ac-log"><summary><b>Activity log</b> <span class="muted">— every change to the books, who made it and when</span></summary><div class="muted">Loading…</div></details>`;

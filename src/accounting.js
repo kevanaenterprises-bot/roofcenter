@@ -1,4 +1,4 @@
-// Accounting — double-entry books kept inside Dent Center (Admin → Accounting).
+// Accounting — double-entry books kept inside Roof Center (Admin → Accounting).
 //
 // The ledger: a chart of accounts, journal entries and their lines. Every entry balances (debits = credits),
 // amounts are kept in whole cents, and nothing on or before the "books closed through" date can change.

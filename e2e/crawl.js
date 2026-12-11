@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Dent Center click-through test.
+// Roof Center click-through test.
 //
 // Logs in as admin, loads the sample data, then opens every page of the office console, the valet app
 // (/driver) and the canvassing app (/canvass) and clicks every button it finds. A page fails when:
@@ -216,7 +216,7 @@ async function finish(browser, code) {
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(results, null, 2));
   const md = [
-    `## ${results.ok ? '✅ Dent Center click test passed' : `❌ Dent Center click test: ${results.failures.length} problem${results.failures.length === 1 ? '' : 's'}`}`,
+    `## ${results.ok ? '✅ Roof Center click test passed' : `❌ Roof Center click test: ${results.failures.length} problem${results.failures.length === 1 ? '' : 's'}`}`,
     `${results.pages.length} pages opened · ${results.clicks} buttons clicked · ${results.skipped.length} skipped on purpose · ${results.warnings.length} warnings`,
     '',
     ...(results.failures.length ? ['### Problems', '| Page | What | Detail |', '|---|---|---|',

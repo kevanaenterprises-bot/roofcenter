@@ -1,4 +1,29 @@
-# Dent Center
+# Roof Center
+
+Software for a roofing company, started from a copy of Dent Center (kevanaenterprises-bot/DentCenter).
+The rest of this file still describes Dent Center and will be rewritten as the roofing pieces go in.
+
+## Where the conversion stands
+
+Done (first pass):
+- Name changed to Roof Center in the console, phone apps, PDFs and emails (the public website in `public/site/` is not done yet).
+- Removed: Google Sheet two-way sync, Google Drive folder sync, the sync watchdog, dent count sheets, the PDR price chart
+  and dent matrix pages, the replace-cost check, and the CCC EMS estimate writer.
+- The console menu has no Fleet section; Jobs, Sales, Crews, Accounting and Admin remain. Home is the start page.
+- Labels: RTW is "Ready to build", Parts is "Materials", Pickup calendar is "Calendar".
+
+Still to do:
+1. Remove the rental fleet and cars for sale from the server and screens (vehicles, rental log, rental agreement, SSNs, oil reminders, VIN scanning).
+2. Rework the job record (`src/grid.js`): roof type, layers, pitch, squares, stories, mortgage company, ACV / RCV / depreciation / O&P,
+   roofing job stages in place of CAR STATUS, roofing QC checklist and finish photos.
+3. Replace the CCC / Mitchell estimate readers with Xactimate / Symbility.
+4. New: supplements log, mortgage check tracking, measurement report import, proposals, permits, dumpsters and deliveries,
+   subcontractor insurance and lien waivers, rep commissions, warranties, service tickets, wind reports in Storm finder.
+5. Rewrite the public website and the sign-up / authorization forms for roofing.
+
+---
+
+# Dent Center (original notes)
 
 Software for running Dent Center's hail-repair operation. It has three parts:
 

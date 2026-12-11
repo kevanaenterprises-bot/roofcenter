@@ -1,4 +1,4 @@
-// Dent Center Canvassing — phone app for door-to-door reps (like SalesRabbit).
+// Roof Center Canvassing — phone app for door-to-door reps (like SalesRabbit).
 // Map of every door knocked, a status on each knock, damage photos, follow-ups, a leaderboard,
 // and a sign-up form that puts the homeowner straight onto the office's Customers list.
 const $app = document.getElementById('app');
@@ -237,7 +237,7 @@ window.addEventListener('hashchange', route);
 // ---------- login ----------
 function renderLogin() {
   header(''); tabs(null); stopMap(); document.body.classList.remove('mapping');
-  $app.innerHTML = `<div class="card" style="margin:24px 12px;border-top:4px solid var(--gold)"><img class="login-logo" src="/logo.png" alt="The Dent Center">
+  $app.innerHTML = `<div class="card" style="margin:24px 12px;border-top:4px solid var(--gold)"><img class="login-logo" src="/logo.png" alt="The Roof Center">
     <div style="font-size:21px;font-weight:800;margin-bottom:4px;text-align:center">Canvassing log in</div>
     <p class="muted" style="margin-top:0;text-align:center">Use the username and password the office gave you.</p>
     <form id="lf"><label>Username<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off"></label>
@@ -657,7 +657,7 @@ function openDoor(d) {
 }
 
 // ---------- sign-up: becomes a job on the Customers list ----------
-// The Dent Center sign-up form, same sections as the paper form. The customer signs on the phone at the end.
+// The Roof Center sign-up form, same sections as the paper form. The customer signs on the phone at the end.
 class SigPad {
   constructor(wrap) {
     this.canvas = wrap.querySelector('canvas'); this.ink = false;

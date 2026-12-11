@@ -1,4 +1,4 @@
-// Phone / computer notifications that arrive even when Dent Center isn't open. Shared by the valet app and the office console.
+// Phone / computer notifications that arrive even when Roof Center isn't open. Shared by the valet app and the office console.
 window.DCPush = (() => {
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -58,9 +58,9 @@ window.DCPush = (() => {
   async function refresh() { try { if (await state() === 'on') await enable(); } catch {} }
   const test = () => post('/api/push/test');
   const help = s => ({
-    'ios-install': 'On iPhone, notifications only work from the Home Screen app: tap the Share button (square with the arrow) → “Add to Home Screen”, then open Dent Center from that icon and turn notifications on.',
+    'ios-install': 'On iPhone, notifications only work from the Home Screen app: tap the Share button (square with the arrow) → “Add to Home Screen”, then open Roof Center from that icon and turn notifications on.',
     unsupported: 'This browser can\'t receive notifications. On Android use Chrome; on iPhone add the app to your Home Screen.',
-    denied: 'Notifications are blocked for this site. Open your phone or browser settings, allow notifications for Dent Center, then come back.',
+    denied: 'Notifications are blocked for this site. Open your phone or browser settings, allow notifications for Roof Center, then come back.',
     off: 'Get an alert on this device for new pickups, schedule changes, messages, and a reminder before each pickup — even when the app is closed.',
     on: 'Notifications are on for this device.',
   }[s]);

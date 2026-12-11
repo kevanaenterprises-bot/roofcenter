@@ -1,4 +1,4 @@
-// The Dent Center Rental Agreement — wording transcribed from the company's paper form.
+// The Roof Center Rental Agreement — wording transcribed from the company's paper form.
 // Two obvious typos on the paper were corrected ("reponsible" → "responsible", "damamge" → "damage").
 // Have the company's attorney approve any change to this text.
 
@@ -49,7 +49,7 @@ const COVERAGES = [
 ];
 
 const SIGN_STATEMENT = 'By signing below, you agree to all the terms and conditions of this Agreement, and you acknowledge that you have been given an opportunity to read it before being asked to sign. Your signature below allows us to process a separate credit/debit card voucher in your name for all amounts due to us.';
-const INSURANCE_AUTH = 'I understand and approve The Dent Center to bill my insurance company for the provided rental car while my car is being repaired.';
+const INSURANCE_AUTH = 'I understand and approve The Roof Center to bill my insurance company for the provided rental car while my car is being repaired.';
 const FUEL_LEVELS = ['E', '1/4', '1/2', '3/4', 'F'];
 // Coverages the renter usually declines — pre-selected as DECLINED on the phone (the renter can still change them)
 const DEFAULT_DECLINED = ['pai', 'pec', 'sli'];

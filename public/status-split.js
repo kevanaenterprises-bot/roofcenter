@@ -30,7 +30,7 @@ async function renderStatusSplit() {
     : `${d.sheet.connected ? `<div class="card" style="border-left:4px solid ${sheetOld ? '#e0a800' : '#2e9e5b'}"><h2 style="margin-top:0">Step 1 · The Google Sheet</h2>
         ${sheetOld ? `<p>⚠ <b>Update the sheet's script first</b> (it's on version ${d.sheet.version || '?'}, this needs ${d.sheet.needs}):</p>` : `<p>✓ The sheet's script is up to date (version ${d.sheet.version}). If you haven't yet:</p>`}
         <ol><li>${sheetOld ? `Open the Google Sheet → <b>Extensions → Apps Script</b>, replace everything in <code>Code.gs</code> with <a href="/api/integrations/gsheet/script" target="_blank">the new script</a>, and click 💾 Save. Reload the sheet.` : 'Open the Google Sheet.'}</li>
-        <li>In the sheet: <b>Dent Center → Set up CAR STATUS + PAPERWORK STATUS columns</b>. It renames CURRENT TASK STATUS to CAR STATUS on every month tab, adds PAPERWORK STATUS next to it, and sets both dropdowns and colors.</li>
+        <li>In the sheet: <b>Roof Center → Set up CAR STATUS + PAPERWORK STATUS columns</b>. It renames CURRENT TASK STATUS to CAR STATUS on every month tab, adds PAPERWORK STATUS next to it, and sets both dropdowns and colors.</li>
         <li>Come back here and click <b>Apply</b> right away, so nobody types the old statuses in between.</li></ol></div>` : ''}
       <div class="card"><h2 style="margin-top:0">${d.sheet.connected ? 'Step 2 · ' : ''}Check the new statuses</h2>
         <div class="grid two">

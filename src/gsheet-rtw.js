@@ -1,4 +1,4 @@
-// The RTW tab on the Google Sheet ⇄ Dent Center's RTW page (used by src/gsheet-parts.js / src/gsheet.js).
+// The RTW tab on the Google Sheet ⇄ Roof Center's RTW page (used by src/gsheet-parts.js / src/gsheet.js).
 // One row per job, found by the "DC ID" column (the job's id; added at the end of the tab), or by JOB NUMBER for rows
 // that don't have one yet. The RTW tab is its own list: its CUSTOMER NAME, CAR, TECH, NOTES… are kept apart from the
 // job's own fields (the month tabs), so the two never overwrite each other. AMOUNT APPROVED and SUPP1-3 are the job's.
@@ -45,7 +45,7 @@ module.exports = function gsheetRtw({ db, normHeader, text, plain, sheetDate, ge
   const jobByNo = no => (no ? db.prepare('SELECT * FROM jobs WHERE upper(trim(job_no)) = upper(?)').get(String(no).trim()) : null);
   const onList = j => j && j.amount_approved !== null && j.amount_approved !== undefined && String(j.amount_approved) !== '';
 
-  // ---- Dent Center → cells ----
+  // ---- Roof Center → cells ----
   function cells(j) {
     const out = { id: { t: 'number', v: j.id }, job_no: T(j.job_no) };
     for (const [k, , , kind] of RTW_COLS) {
@@ -69,7 +69,7 @@ module.exports = function gsheetRtw({ db, normHeader, text, plain, sheetDate, ge
     return { item: { tab: RTW_TAB, id, fields }, commit: () => putSnap('rtw', id, c) };
   }
 
-  // ---- cells → Dent Center ----
+  // ---- cells → Roof Center ----
   const tx = raw => { const t = text(raw); return t ? t.replace(/[ \t]+/g, ' ').trim() : null; };
   function value(k, kind, raw) {
     if (kind === 'money') {
@@ -80,7 +80,7 @@ module.exports = function gsheetRtw({ db, normHeader, text, plain, sheetDate, ge
       // "$10.964.11": a mistyped thousands point
       const s = t.replace(/[$\s]/g, '').replace(/^(\d{1,3})\.(\d{3})\.(\d{2})$/, '$1$2.$3').replace(/,/g, '');
       const n = Number(s);
-      return Number.isFinite(n) && n >= 0 ? { [k]: Math.round(n * 100) / 100 } : {}; // not a dollar amount: leave Dent Center's
+      return Number.isFinite(n) && n >= 0 ? { [k]: Math.round(n * 100) / 100 } : {}; // not a dollar amount: leave Roof Center's
     }
     if (kind === 'date') { const d = sheetDate(raw); return { [k]: d === '' ? null : d || tx(raw) }; }
     if (k === 'rc') { const t = tx(raw); return { rc: t ? t.toUpperCase().slice(0, 5) : null }; }
@@ -97,21 +97,21 @@ module.exports = function gsheetRtw({ db, normHeader, text, plain, sheetDate, ge
   }
   function applyColor(id, color, who) {
     const j = job(id);
-    if (!j) return { skipped: `DC ID ${id} isn't a job in Dent Center` };
+    if (!j) return { skipped: `DC ID ${id} isn't a job in Roof Center` };
     const sets = flagSets(color, j);
     if (Object.keys(sets).length) {
       db.prepare(`UPDATE jobs SET ${Object.keys(sets).map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(sets), id);
       db.prepare('INSERT INTO job_changes (job_id, field, old_value, new_value, user_name) VALUES (?, ?, ?, ?, ?)')
         .run(id, 'rtw_flag', j.rtw_flag === '1' ? 'on' : 'off', sets.rtw_flag ? 'on' : 'off — cleared to start', who);
     }
-    // the sheet shows this color now (and the Approval date Dent Center filled in goes back to it)
+    // the sheet shows this color now (and the Approval date Roof Center filled in goes back to it)
     const snap = getSnap('rtw', id) || {};
     snap.color = cells(job(id)).color;
     putSnap('rtw', id, snap);
     return Object.keys(sets).length ? { updated: id, kind: 'rtw', fields: Object.keys(sets) } : { unchanged: id };
   }
   // One RTW row. mode 'edit': only the edited cells. mode 'full': the sheet wins where it has something that differs;
-  // Dent Center fills in what the sheet is missing. Rows without a DC ID are matched by JOB NUMBER (set_id written back).
+  // Roof Center fills in what the sheet is missing. Rows without a DC ID are matched by JOB NUMBER (set_id written back).
   function applyRow(item, who, mode = 'edit') {
     const keys = keysOf(item.headers), vals = item.values || [];
     const get = k => (k in keys ? vals[keys[k]] : undefined);
@@ -119,11 +119,11 @@ module.exports = function gsheetRtw({ db, normHeader, text, plain, sheetDate, ge
     const id = Number(text(get('id'))) || null;
     let j = id ? job(id) : null, newId = null;
     if (!j) {
-      if (id) return { skipped: `DC ID ${id} isn't a job in Dent Center` };
+      if (id) return { skipped: `DC ID ${id} isn't a job in Roof Center` };
       const no = text(get('job_no'));
       if (!no) return { skipped: 'no job number' };
       j = jobByNo(no);
-      if (!j) return { skipped: `job ${no} isn't in Dent Center` };
+      if (!j) return { skipped: `job ${no} isn't in Roof Center` };
       newId = j.id;
     }
     const want = {};
@@ -144,7 +144,7 @@ module.exports = function gsheetRtw({ db, normHeader, text, plain, sheetDate, ge
       const log = db.prepare('INSERT INTO job_changes (job_id, field, old_value, new_value, user_name) VALUES (?, ?, ?, ?, ?)');
       for (const [k, v] of Object.entries(sets)) log.run(j.id, k, j[k] == null ? null : String(j[k]), v == null ? null : String(v), who);
     }
-    // what the sheet has now is in sync; in a full sync, cells it's missing are left out so Dent Center fills them in
+    // what the sheet has now is in sync; in a full sync, cells it's missing are left out so Roof Center fills them in
     const now = cells(job(j.id)), snap = mode === 'full' || newId ? {} : (getSnap('rtw', j.id) || {});
     snap.id = now.id; snap.job_no = now.job_no;
     for (const [k, i] of Object.entries(keys)) if (k in now && (mode === 'full' || newId ? text(vals[i]) !== '' : (!edited || edited.has(i)))) snap[k] = now[k];

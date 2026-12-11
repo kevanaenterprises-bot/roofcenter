@@ -40,7 +40,7 @@ jobs:
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
 
-      - name: Start a throwaway copy of Dent Center
+      - name: Start a throwaway copy of Roof Center
         run: |
           mkdir -p "$DATA_DIR"
           nohup npm start > server.log 2>&1 &

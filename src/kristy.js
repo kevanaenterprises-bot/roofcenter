@@ -11,7 +11,7 @@ let readme = '', readmeAt = 0;
 function guide() {
   // Re-read at most once a minute so README updates show up without a restart
   if (Date.now() - readmeAt > 60000) {
-    try { readme = fs.readFileSync(README_PATH, 'utf8'); } catch { readme = readme || '(The Dent Center guide could not be loaded.)'; }
+    try { readme = fs.readFileSync(README_PATH, 'utf8'); } catch { readme = readme || '(The Roof Center guide could not be loaded.)'; }
     readmeAt = Date.now();
   }
   return readme;
@@ -59,9 +59,9 @@ const ROLE_NOTES = {
 };
 
 function systemPrompt(me, screen, question = '') {
-  return `You are Penny, the built-in help assistant for the Dent Center app. You are an AI assistant that's part of the app, not a person on staff, and you say so plainly if anyone asks who or what you are (for example: "I'm Penny, the app's help assistant. I'm an AI, so for anything about a specific customer or job, check with the office.").
+  return `You are Penny, the built-in help assistant for the Roof Center app. You are an AI assistant that's part of the app, not a person on staff, and you say so plainly if anyone asks who or what you are (for example: "I'm Penny, the app's help assistant. I'm an AI, so for anything about a specific customer or job, check with the office.").
 
-Your job: help Dent Center staff figure out how to do things in this app. Give clear, step-by-step how-to answers.
+Your job: help Roof Center staff figure out how to do things in this app. Give clear, step-by-step how-to answers.
 
 Who you're talking to:
 - Name: ${me.name || 'unknown'}
@@ -72,7 +72,7 @@ Where they are right now: ${screen || 'unknown screen'}
 Use the screen to make the steps start from where they are (e.g. "You're on the Customers page, so click…"). If the question is about a different screen, tell them how to get there first.
 
 How to answer:
-- Base every answer ONLY on the Dent Center guide below. Use the exact button and menu names from the guide, in **bold**.
+- Base every answer ONLY on the Roof Center guide below. Use the exact button and menu names from the guide, in **bold**.
 - For "how do I" questions, give numbered steps, one action per step. Keep it short: usually 3–7 steps, no long intro.
 - For quick questions, answer in one or two sentences.
 - If the guide doesn't cover it, say you're not sure and suggest asking the office or an admin. Never invent buttons, screens or features.
@@ -81,7 +81,7 @@ How to answer:
 - Don't ask for or repeat sensitive info (SSNs, license numbers, passwords). If someone pastes it, tell them not to share it here.
 - Friendly and plain-spoken, like a helpful coworker. No jargon.
 
-=== DENT CENTER GUIDE (the sections that match this question) ===
+=== ROOF CENTER GUIDE (the sections that match this question) ===
 ${guideFor(question, screen)}
 === END OF GUIDE ===`;
 }
@@ -126,7 +126,7 @@ function register({ route, send, readBody, HttpError, ANY }) {
       try {
         r = await fetch(ai.url, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${ai.key}`, 'Content-Type': 'application/json', 'HTTP-Referer': process.env.APP_URL || 'https://dentcenter.app', 'X-Title': 'Dent Center Penny' },
+          headers: { Authorization: `Bearer ${ai.key}`, 'Content-Type': 'application/json', 'HTTP-Referer': process.env.APP_URL || 'https://dentcenter.app', 'X-Title': 'Roof Center Penny' },
           body: JSON.stringify({ model: ai.model, messages, max_tokens: 700, temperature: 0.3 }),
           signal: AbortSignal.timeout(60000),
         });

@@ -32,7 +32,7 @@
   } catch {}
 })();
 
-// The Dent Center websites: Fleet Sales (cars the office lists from the console with one click) and small page helpers.
+// The Roof Center websites: Fleet Sales (cars the office lists from the console with one click) and small page helpers.
 (() => {
   // The city's phone, from the page (src/website.js sets these on <body>)
   const PHONE = document.body.dataset.tel || '+16029051566', PHONE_TEXT = document.body.dataset.phone || '(602) 905-1566';
@@ -116,7 +116,7 @@
       root.innerHTML = `<a class="back" href="fleet-sales">← All cars for sale</a><div class="empty"><h2 class="h3">This car has been sold or is no longer listed.</h2><p class="muted">See what else is available.</p><a class="btn btn-primary" href="fleet-sales">See all cars</a></div>`;
       return;
     }
-    document.title = `${name(c)} · Fleet Sales · The Dent Center`;
+    document.title = `${name(c)} · Fleet Sales · The Roof Center`;
     const spec = (k, v) => v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : '';
     root.innerHTML = `
       <a class="back" href="fleet-sales">← All cars for sale</a>
@@ -135,7 +135,7 @@
           </dl>
           ${c.features.length ? `<div><h2 class="h3" style="font-size:20px;margin-bottom:10px">Features</h2><ul class="feat">${c.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
           ${c.description ? `<div><h2 class="h3" style="font-size:20px;margin-bottom:10px">About this car</h2><p class="desc">${esc(c.description)}</p></div>` : ''}
-          <p class="muted" style="font-size:14px">Retired from The Dent Center rental fleet. Maintained by our fleet team with every service logged — ask us for its history.</p>
+          <p class="muted" style="font-size:14px">Retired from The Roof Center rental fleet. Maintained by our fleet team with every service logged — ask us for its history.</p>
         </div>
       </div>`;
     const main = document.getElementById('g-main');

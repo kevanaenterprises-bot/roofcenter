@@ -184,7 +184,7 @@ async function printWorkOrder(j) {
     body{font:13px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:28px;color:#111}h1{font-size:20px;margin:0}table{width:100%;border-collapse:collapse;margin-top:14px}
     th,td{border-bottom:1px solid #ccc;padding:7px 6px;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;color:#555}.r{text-align:right}.box{width:16px;height:16px;border:1.5px solid #333;display:inline-block}
     .meta{color:#444;margin-top:4px}.sig{margin-top:40px;display:flex;gap:40px}.sig div{flex:1;border-top:1px solid #333;padding-top:4px;color:#555}</style></head><body>
-    <h1>The Dent Center · Work order ${esc(ro.job.number)}</h1>
+    <h1>The Roof Center · Work order ${esc(ro.job.number)}</h1>
     <div class="meta">${esc(j.customer_name || '')} · ${esc(j.vehicle || [j.cust_year, j.cust_make, j.cust_model].filter(Boolean).join(' '))}${j.cust_vin ? ' · VIN ' + esc(j.cust_vin) : ''}${j.cust_plate ? ' · Plate ' + esc(j.cust_plate) : ''}</div>
     <div class="meta">${ro.job.ro_number ? 'CCC RO ' + esc(ro.job.ro_number) + ' · ' : ''}${ro.estimates.length ? esc(ro.estimates[ro.estimates.length - 1].label) + ' · ' : ''}Printed ${new Date().toLocaleString('en-US')}</div>
     <table><tr><th></th><th>#</th><th>Work</th><th>Type</th><th class="r">Hours</th><th>Part #</th><th>Tech</th><th>Notes</th></tr>

@@ -31,7 +31,7 @@ async function askAi(ai, content) {
   if (ai.openai) body.response_format = { type: 'json_object' };
   const r = await fetch(ai.url, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${ai.key}`, 'Content-Type': 'application/json', 'HTTP-Referer': process.env.APP_URL || 'https://dentcenter.app', 'X-Title': 'Dent Center parts receipts' },
+    headers: { Authorization: `Bearer ${ai.key}`, 'Content-Type': 'application/json', 'HTTP-Referer': process.env.APP_URL || 'https://dentcenter.app', 'X-Title': 'Roof Center parts receipts' },
     body: JSON.stringify(body), signal: AbortSignal.timeout(120000),
   });
   if (!r.ok) throw new Error(`AI service ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`);

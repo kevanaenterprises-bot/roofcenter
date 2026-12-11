@@ -1,4 +1,4 @@
-// Dent Center Valet — phone app for walk-around photos and customer sign-off.
+// Roof Center Valet — phone app for walk-around photos and customer sign-off.
 const $app = document.getElementById('app');
 const $title = document.getElementById('title');
 const $back = document.getElementById('back');
@@ -456,9 +456,9 @@ window.addEventListener('hashchange', route);
 
 // ---------- login ----------
 function renderLogin() {
-  header('Dent Center');
+  header('Roof Center');
   $menu.classList.add('hidden');
-  $app.innerHTML = `<div class="card" style="margin-top:24px;border-top:4px solid var(--gold)"><img class="login-logo" src="/logo.png" alt="The Dent Center"><div style="font-size:21px;font-weight:800;margin-bottom:4px;text-align:center">${esc(t('Valet & tech log in'))}</div><p class="muted" style="margin-top:0;text-align:center">${t('Use the username and password the office gave you.')}</p>
+  $app.innerHTML = `<div class="card" style="margin-top:24px;border-top:4px solid var(--gold)"><img class="login-logo" src="/logo.png" alt="The Roof Center"><div style="font-size:21px;font-weight:800;margin-bottom:4px;text-align:center">${esc(t('Valet & tech log in'))}</div><p class="muted" style="margin-top:0;text-align:center">${t('Use the username and password the office gave you.')}</p>
     <form id="lf"><label>${t('Username')}<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off"></label>
     <label>${t('Password')}<input type="password" name="password" autocomplete="current-password"></label>
     <button class="primary big">${t('Log in')}</button></form>

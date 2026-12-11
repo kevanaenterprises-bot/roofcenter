@@ -60,7 +60,7 @@ module.exports = function repair(d) {
     kind TEXT, description TEXT, operation TEXT, labor_type TEXT,
     labor_hours REAL, labor_amt REAL, paint_hours REAL, paint_amt REAL,
     part_type TEXT, part_num TEXT, part_price REAL, quantity REAL, other_amt REAL,
-    manual INTEGER NOT NULL DEFAULT 0,      -- added by hand in Dent Center (not from the estimate)
+    manual INTEGER NOT NULL DEFAULT 0,      -- added by hand in Roof Center (not from the estimate)
     removed INTEGER NOT NULL DEFAULT 0,     -- dropped by a later supplement
     added_in TEXT, changed_in TEXT,
     tech TEXT, status TEXT NOT NULL DEFAULT 'todo', part_status TEXT,
@@ -342,7 +342,7 @@ module.exports = function repair(d) {
     const sort = (db.prepare('SELECT MAX(sort) AS s FROM ro_lines WHERE job_id = ?').get(j.id).s || 0) + 1;
     if ((o.part_price || o.part_num) && o.kind !== 'sublet' && o.part_status === undefined) o.part_status = 'needed';
     const cols = Object.keys(o);
-    const id = Number(db.prepare(`INSERT INTO ro_lines (job_id, sort, manual, added_in, ${cols.join(', ')}) VALUES (?, ?, 1, 'Added in Dent Center', ${cols.map(() => '?').join(', ')})`).run(j.id, sort, ...cols.map(k => o[k])).lastInsertRowid);
+    const id = Number(db.prepare(`INSERT INTO ro_lines (job_id, sort, manual, added_in, ${cols.join(', ')}) VALUES (?, ?, 1, 'Added in Roof Center', ${cols.map(() => '?').join(', ')})`).run(j.id, sort, ...cols.map(k => o[k])).lastInsertRowid);
     if (o.tech) ensureJobTech(j.id, o.tech, me.name);
     event(j.id, me.name, `Line added: ${o.description}`);
     send(res, 201, { id });

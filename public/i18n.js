@@ -60,12 +60,12 @@
     'No device is signed up yet.': 'Todavía no hay ningún dispositivo registrado.',
     '🔔 Get alerts on this phone': '🔔 Recibe avisos en este teléfono',
     'Not now': 'Ahora no',
-    'On iPhone, notifications only work from the Home Screen app: tap the Share button (square with the arrow) → “Add to Home Screen”, then open Dent Center from that icon and turn notifications on.':
-      'En iPhone, las notificaciones solo funcionan desde la app en la pantalla de inicio: toca el botón Compartir (el cuadro con la flecha) → “Agregar a inicio”, abre Dent Center desde ese ícono y activa las notificaciones.',
+    'On iPhone, notifications only work from the Home Screen app: tap the Share button (square with the arrow) → “Add to Home Screen”, then open Roof Center from that icon and turn notifications on.':
+      'En iPhone, las notificaciones solo funcionan desde la app en la pantalla de inicio: toca el botón Compartir (el cuadro con la flecha) → “Agregar a inicio”, abre Roof Center desde ese ícono y activa las notificaciones.',
     'This browser can\'t receive notifications. On Android use Chrome; on iPhone add the app to your Home Screen.':
       'Este navegador no puede recibir notificaciones. En Android usa Chrome; en iPhone agrega la app a tu pantalla de inicio.',
-    'Notifications are blocked for this site. Open your phone or browser settings, allow notifications for Dent Center, then come back.':
-      'Las notificaciones están bloqueadas para este sitio. Abre la configuración del teléfono o del navegador, permite las notificaciones para Dent Center y regresa.',
+    'Notifications are blocked for this site. Open your phone or browser settings, allow notifications for Roof Center, then come back.':
+      'Las notificaciones están bloqueadas para este sitio. Abre la configuración del teléfono o del navegador, permite las notificaciones para Roof Center y regresa.',
     'Get an alert on this device for new pickups, schedule changes, messages, and a reminder before each pickup — even when the app is closed.':
       'Recibe un aviso en este dispositivo cuando te asignen un carro o te manden un mensaje — aunque la app esté cerrada.',
     'Notifications are on for this device.': 'Las notificaciones están activadas en este dispositivo.',

@@ -31,7 +31,7 @@ function collect(settings) {
 function buildEmail(list) {
   const overdue = list.filter(x => x.item.state === 'overdue').length;
   const soon = list.length - overdue;
-  const subject = `Dent Center fleet: ${overdue ? overdue + ' overdue' : ''}${overdue && soon ? ', ' : ''}${soon ? soon + ' coming due' : ''}`;
+  const subject = `Roof Center fleet: ${overdue ? overdue + ' overdue' : ''}${overdue && soon ? ', ' : ''}${soon ? soon + ' coming due' : ''}`;
   const appUrl = process.env.APP_URL || '';
   const name = v => `${v.unit} — ${[v.year, v.make, v.model].filter(Boolean).join(' ')}`;
   const rows = list.map(({ v, item }) => `

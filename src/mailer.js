@@ -2,7 +2,7 @@
 // Set ONE of these in the environment:
 //   RESEND_API_KEY   — https://resend.com   (simplest; free tier)
 //   SENDGRID_API_KEY — https://sendgrid.com
-// plus EMAIL_FROM, e.g. "Dent Center Fleet <fleet@dentcenter.com>" (must be a sender/domain you verified with the provider).
+// plus EMAIL_FROM, e.g. "Roof Center Fleet <fleet@dentcenter.com>" (must be a sender/domain you verified with the provider).
 // With no key set, emails are printed to the server log instead of sent.
 
 function provider() {
@@ -15,7 +15,7 @@ function provider() {
 async function sendEmail({ to, subject, html, text, attachments = [] }) {
   const list = (Array.isArray(to) ? to : String(to).split(',')).map(s => s.trim()).filter(Boolean);
   if (!list.length) throw new Error('No recipient email addresses are set (Settings → Fleet manager emails).');
-  const from = process.env.EMAIL_FROM || 'Dent Center Fleet <onboarding@resend.dev>';
+  const from = process.env.EMAIL_FROM || 'Roof Center Fleet <onboarding@resend.dev>';
   const p = provider();
 
   if (p === 'resend') {

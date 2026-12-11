@@ -1,4 +1,4 @@
-"""Hail swath service for Dent Center: NOAA radar hail estimates → color-banded GeoJSON for the canvass map.
+"""Hail swath service for Roof Center: NOAA radar hail estimates → color-banded GeoJSON for the canvass map.
 
 Runs as its own Railway service next to the app (like ocr-service/) and is reached over Railway's private network
 (for example http://hail.railway.internal:8080) — it needs no public domain. HAIL_TOKEN, when set, must be sent as

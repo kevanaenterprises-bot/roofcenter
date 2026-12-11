@@ -1,4 +1,4 @@
-// Dent Center Fleet Console — front end (plain JavaScript, no build step)
+// Roof Center Fleet Console — front end (plain JavaScript, no build step)
 const $app = document.getElementById('app');
 let META = null, ME = null;
 let fleetFilter = 'active', fleetSearch = '', fleetStage = '', fleetLoc = '', jobFilter = 'open', jobSearch = '';
@@ -88,7 +88,7 @@ async function route() {
     // techs, valets and sales reps only get their own pages
     if (isCrew()) { if ((await crewRoute(h)) === false) location.hash = crewHome(); return; }
     if (h === '/home') return await Sections.renderHome($app, ME);
-    if (h === '/') return await renderFleet();
+    if (h === '/') { location.hash = '#/home'; return; } // no rental fleet in Roof Center: Home is the start page
     if (h === '/new') return renderVehicleForm();
     if (h === '/settings') return await renderSettings();
     if (h === '/status-split') return await renderStatusSplit();
@@ -112,11 +112,6 @@ async function route() {
     if (h === '/cameras') return await renderCameras();
     if (h === '/monitor') return await renderMonitor();
     if (h === '/labor') return await renderLabor();
-    if ((m = h.match(/^\/count\/(\d+)$/))) return await renderCountSheet(Number(m[1]));
-    if (h === '/price-chart') return await renderPriceChart();
-    if (h === '/price-chart/state-farm') return await renderPriceChart('state_farm');
-    if ((m = h.match(/^\/price-chart\/m\/([a-z_]+)$/))) return await renderPriceChart(m[1]);
-    if (h === '/dent-matrix') return await renderDentMatrix();
     if (h === '/paperwork') return await DocsCheck.page();
     if (h === '/accounting' || h.startsWith('/accounting/')) return await renderAccounting(h);
     if ((m = h.match(/^\/sales\/(\d+)$/))) return await renderSaleCar(Number(m[1]));
@@ -141,7 +136,7 @@ window.addEventListener('hashchange', route);
 // ---------- login ----------
 function renderLogin() {
   document.getElementById('nav').classList.add('hidden');
-  $app.innerHTML = `<div class="card login"><img class="login-logo" src="/logo.png" alt="The Dent Center"><p class="muted" style="text-align:center;margin-top:0">Operations Console — log in to continue.</p>
+  $app.innerHTML = `<div class="card login"><img class="login-logo" src="/logo.png" alt="The Roof Center"><p class="muted" style="text-align:center;margin-top:0">Operations Console — log in to continue.</p>
     <form id="lf"><label>Username<input name="username" autocomplete="username" autocapitalize="none" autofocus></label><br>
     <label>Password<input type="password" name="password" autocomplete="current-password"></label><br><button class="primary" style="width:100%">Log in</button></form></div>`;
   document.getElementById('lf').onsubmit = async e => {
@@ -496,7 +491,7 @@ async function renderSettings() {
   const dm = await api('GET', '/api/dealer-mail/status').catch(() => null);
   $app.innerHTML = `
   <div class="page-head"><div><h1>Settings</h1><div class="sub">Who gets reminders, when, and when a car costs too much to keep.</div></div>
-    <div class="actions"><a class="btn" href="#/price-chart">💲 PDR price chart</a><a class="btn" href="#/dent-matrix">🧮 Dent matrix</a><a class="btn" href="/api/export/records.csv">Download all records (CSV)</a></div></div>
+    <div class="actions"><a class="btn" href="/api/export/records.csv">Download all records (CSV)</a></div></div>
   ${META.storage === 'local' ? `<div class="alert amber"><b>Photo storage:</b> Supabase isn't connected, so inspection photos and PDFs are being saved on the server's disk. Set <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_KEY</code> in Railway to store them in Supabase.</div>`
     : `<p class="muted">Inspection photos and PDFs are stored in Supabase.</p>`}
   ${integ}
@@ -773,7 +768,6 @@ async function renderJob(id) {
   ${ME && ['admin', 'office'].includes(ME.role) ? await DocsCheck.card(j) : ''}
   ${await documentsCard(j)}
   ${await DCMail.jobCard(j)}
-  ${await DCCount.card(j.id, id => '#/count/' + id)}
   ${await repairOrderCard(j)}
   ${await finishPhotosCard(j)}
   ${await partsCard(j)}
@@ -792,7 +786,6 @@ async function renderJob(id) {
   bindDocumentsCard(j, () => renderJob(j.id));
   bindRepairOrder(j, () => renderJob(j.id));
   bindFinishCard(j, () => renderJob(j.id));
-  DCCount.bindCard($app, id => '#/count/' + id);
   bindPayments(j, () => renderJob(j.id));
   bindJobCosts(j, () => renderJob(j.id));
   bindJobReturns(j, () => renderJob(j.id));
@@ -827,20 +820,6 @@ function bindFinishCard(j, rerender) {
     try { await api('POST', `/api/jobs/${j.id}/finish-waive`, { reason }); toast('Finish photos waived for this car'); rerender(); } catch (e) { fail(e); }
   });
   c.querySelector('#fin-unwaive')?.addEventListener('click', async () => { try { await api('POST', `/api/jobs/${j.id}/finish-waive`, { undo: true }); toast('Finish photos required again'); rerender(); } catch (e) { fail(e); } });
-}
-
-// ---------- dent count sheet page (public/countsheet.js) ----------
-async function renderCountSheet(id) {
-  const sheet = await api('GET', '/api/count-sheets/' + id);
-  $app.classList.add('wide');
-  $app.innerHTML = `<div class="page-head noprint"><div><div class="muted"><a href="#/jobs/${sheet.job_id}">${t('← Back to the job')}</a></div><h1>${t('Dent count sheet')}</h1></div></div>
-    <div class="card"><div id="cs-mount"></div></div>
-    <div class="card noprint"><h2>${t('Against the CCC estimate')}</h2><div id="cs-cmp" class="muted">${t('Loading…')}</div></div>`;
-  await DCCount.mount(document.getElementById('cs-mount'), id, { print: true, back: '#/jobs/' + sheet.job_id, onChange: () => renderCountSheet(id).catch(fail) });
-  const loadCmp = async () => { const el = document.getElementById('cs-cmp'); if (el) el.innerHTML = await DCCount.compareHtml(id); };
-  loadCmp();
-  // refresh the comparison while counting
-  const box = document.getElementById('cs-mount'); let cmpTimer; box.addEventListener('input', () => { clearTimeout(cmpTimer); cmpTimer = setTimeout(loadCmp, 1500); });
 }
 
 // ---------- rental agreement card (job page) ----------
@@ -953,7 +932,7 @@ async function refreshUnread() {
     const { unread } = await api('GET', '/api/inbox');
     const b = document.getElementById('unread');
     b.textContent = unread; b.classList.toggle('hidden', !unread);
-    document.title = (unread ? `(${unread}) ` : '') + 'The Dent Center · Operations Console';
+    document.title = (unread ? `(${unread}) ` : '') + 'The Roof Center · Operations Console';
   } catch {}
 }
 function currentThreadKey() {
@@ -1036,7 +1015,7 @@ async function renderActivity() {
   const uid = q.get('user') || '';
   const { visits, people } = await api('GET', '/api/activity' + (uid ? '?user=' + uid : ''));
   $app.innerHTML = `
-  <div class="page-head"><div><h1>Activity log</h1><div class="sub">When each person used Dent Center and for how long. "Active time" only counts while the app is on screen and being used (2 minutes without a click, scroll or keypress counts as idle). Only admins can see this page.</div></div>
+  <div class="page-head"><div><h1>Activity log</h1><div class="sub">When each person used Roof Center and for how long. "Active time" only counts while the app is on screen and being used (2 minutes without a click, scroll or keypress counts as idle). Only admins can see this page.</div></div>
     <div class="actions"><a class="btn" href="#/visitors">🌐 Website visitors</a> <a class="btn" href="#/users">← Users</a></div></div>
   <div class="card"><h2>By person</h2><div class="table-wrap"><table>
     <tr><th>Name</th><th>Role</th><th>Visits</th><th>Total active time</th><th>Last seen</th><th></th></tr>

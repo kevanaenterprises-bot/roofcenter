@@ -1,4 +1,4 @@
-// Dent Center — Fleet Console + Valet App
+// Roof Center — Fleet Console + Valet App
 // Run:  npm start   (Node 22.13 or newer)
 const http = require('node:http');
 const fs = require('node:fs');
@@ -1128,7 +1128,7 @@ route('PUT', '/api/settings', ADMIN, async (req, res) => { const b = await readB
 route('POST', '/api/reminders/run', STAFF, async (req, res) => send(res, 200, await runReminderCheck()));
 route('POST', '/api/reminders/test', STAFF, async (req, res) => {
   if (!String(getSettings().manager_emails || '').trim()) throw new HttpError(400, 'Enter at least one fleet manager email first, then send the test.');
-  const r = await sendEmail({ to: getSettings().manager_emails, subject: 'Dent Center fleet console — test email',
+  const r = await sendEmail({ to: getSettings().manager_emails, subject: 'Roof Center fleet console — test email',
     text: 'This is a test. Fleet reminders will arrive at this address.', html: '<p>This is a test. Fleet reminders will arrive at this address.</p>' });
   send(res, 200, { message: r.simulated ? `No email provider is set up yet — the test was written to the server log instead of sent to ${r.to.join(', ')}.` : `Test email sent to ${r.to.join(', ')}.` });
 });
@@ -1492,7 +1492,7 @@ route('POST', '/api/push/subscribe', EVERYONE, async (req, res, p, me) => {
 });
 route('POST', '/api/push/unsubscribe', EVERYONE, async (req, res, p, me) => { push.unsubscribe((await readBody(req)).endpoint); send(res, 200, { ok: true }); });
 route('POST', '/api/push/test', EVERYONE, async (req, res, p, me) => {
-  const n = await push.notify([me.id], { title: 'Dent Center', body: 'Notifications are working on this device.', url: ['valet', 'tech'].includes(me.role) ? '/driver' : me.role === 'rep' ? '/canvass' : '/', tag: 'test' });
+  const n = await push.notify([me.id], { title: 'Roof Center', body: 'Notifications are working on this device.', url: ['valet', 'tech'].includes(me.role) ? '/driver' : me.role === 'rep' ? '/canvass' : '/', tag: 'test' });
   send(res, 200, { sent: n });
 });
 const valetUrl = id => `/driver#/job/${id}`;
@@ -1996,7 +1996,7 @@ async function saveDocument(jobId, buf, filename, { kind = 'other', note = null,
 function readCountSheetDoc(docId, source, by) {
   const d = db.prepare(`SELECT d.kind, j.id AS open FROM documents d LEFT JOIN jobs j ON j.id = d.job_id AND j.${OPEN_JOB} WHERE d.id = ?`).get(docId);
   if (!d || d.kind !== 'scope_sheet' || (source === 'drive' && !d.open)) return;
-  COUNTSHEET.readDocument(docId, by).catch(() => {});
+  // (dent count sheets are not part of Roof Center)
 }
 // ---------- final authorization (src/final-authorization.js) ----------
 // When a car is delivered or picked up (GONE filled in, or the task status set to DELIVERED), the signed repair
@@ -2039,10 +2039,10 @@ async function sendFinalAuthorization(jobId, { by = 'Automatic', force = false }
     let emailMsg = 'No customer email on file, so it was saved but not emailed.';
     if (job.customer_email) {
       const updatedNote = last ? ' This replaces the copy we sent earlier — the approved amount changed.' : '';
-      const subject = `Your Dent Center repair authorization — final amount — job ${no}`;
-      const text = `Hi ${job.customer_name},\n\nThank you for choosing The Dent Center. Attached is the final copy of the repair authorization & direction to pay you signed, showing the final amount of ${amountText} approved for the repair of your ${job.vehicle || 'vehicle'}.${updatedNote} Please keep it for your records.\n\nQuestions? Call us at ${SIGNUP_FORM.COMPANY.phone}.\n\nThe Dent Center`;
+      const subject = `Your Roof Center repair authorization — final amount — job ${no}`;
+      const text = `Hi ${job.customer_name},\n\nThank you for choosing The Roof Center. Attached is the final copy of the repair authorization & direction to pay you signed, showing the final amount of ${amountText} approved for the repair of your ${job.vehicle || 'vehicle'}.${updatedNote} Please keep it for your records.\n\nQuestions? Call us at ${SIGNUP_FORM.COMPANY.phone}.\n\nThe Roof Center`;
       const h = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${h(job.customer_name)},</p><p>Thank you for choosing The Dent Center. Attached is the final copy of the repair authorization &amp; direction to pay you signed, showing the <b>final amount of ${amountText}</b> approved for the repair of your ${h(job.vehicle || 'vehicle')}.${updatedNote} Please keep it for your records.</p><p>Questions? Call us at ${SIGNUP_FORM.COMPANY.phone}.</p><p>The Dent Center</p></div>`;
+      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${h(job.customer_name)},</p><p>Thank you for choosing The Roof Center. Attached is the final copy of the repair authorization &amp; direction to pay you signed, showing the <b>final amount of ${amountText}</b> approved for the repair of your ${h(job.vehicle || 'vehicle')}.${updatedNote} Please keep it for your records.</p><p>Questions? Call us at ${SIGNUP_FORM.COMPANY.phone}.</p><p>The Roof Center</p></div>`;
       const filename = `DentCenter-final-authorization-${no}.pdf`;
       let status = 'sent', error = null;
       try { const r = await sendEmail({ to: job.customer_email, subject, text, html, attachments: [{ filename, content: pdf, type: 'application/pdf' }] }); if (r.simulated) status = 'simulated'; }
@@ -2190,7 +2190,7 @@ route('PUT', '/api/documents/:id', STAFF, async (req, res, p, me) => {
   const d = loadDoc(Number(p.id), me), b = await readBody(req);
   db.prepare('UPDATE documents SET kind = ?, note = ? WHERE id = ?').run(GRID.DOC_KINDS[b.kind] ? b.kind : d.kind, b.note !== undefined ? str(b.note, 300) : d.note, d.id);
   if (b.kind === 'scope_sheet' && d.kind !== 'scope_sheet') readCountSheetDoc(d.id, 'upload', me.name); // re-filed as a dent count sheet
-  // rename: the extension stays what the file really is. Only Dent Center's name changes (a copy already in Google Drive keeps its name).
+  // rename: the extension stays what the file really is. Only Roof Center's name changes (a copy already in Google Drive keeps its name).
   if (b.filename !== undefined) {
     const ext = (d.filename.match(/\.[A-Za-z0-9]{2,5}$/) || [''])[0];
     let base = String(b.filename || '').trim().replace(/\.[A-Za-z0-9]{2,5}$/, '');
@@ -2435,7 +2435,7 @@ route('POST', '/api/jobs/:id/qb-invoice', STAFF, async (req, res, p, me) => {
   const memo = [`Claim # ${job.claim_number || '—'}`, `Owner: ${job.customer_name}`, veh && `Vehicle: ${veh}`, job.cust_vin && `VIN: ${job.cust_vin}`, job.dol && `Date of loss: ${job.dol}`].filter(Boolean).join('\n');
   let inv;
   try {
-    inv = await QB.createInvoice({ customer, lines, docNumber: b.doc_number || job.job_no, txnDate: date(b.date) || today(), memo, privateNote: `Dent Center job ${jobNumber(job.id)} — created by ${me.name}`, billEmail: toInsurer ? job.adj_email : job.customer_email });
+    inv = await QB.createInvoice({ customer, lines, docNumber: b.doc_number || job.job_no, txnDate: date(b.date) || today(), memo, privateNote: `Roof Center job ${jobNumber(job.id)} — created by ${me.name}`, billEmail: toInsurer ? job.adj_email : job.customer_email });
   } catch (e) { throw new HttpError(502, e.message); }
   db.prepare("INSERT INTO qb_links (job_id, kind, qb_id, doc_number, bill_to, total, user_name) VALUES (?, 'invoice', ?, ?, ?, ?, ?)").run(job.id, inv.id, inv.docNumber, inv.customer, inv.total, me.name);
   const rental = lines.find(l => /rental/i.test(l.item));
@@ -2697,11 +2697,11 @@ async function renderPdf(i, job) {
 
 async function emailReport(i, job, to, pdf, authPdf = null) {
   const type = INSPECTION_TYPES[i.type].label;
-  const subject = `Dent Center ${type} report — ${i.vehicle_desc}`;
-  const text = `Hi ${job.customer_name},\n\nAttached is the signed ${type.toLowerCase()} condition report for ${i.vehicle_desc}, signed ${fmtWhen(i.signed_at)}.\nIt includes the photos taken during the walk-around and both signatures. Please keep it for your records.\n\nThank you,\nDent Center`;
+  const subject = `Roof Center ${type} report — ${i.vehicle_desc}`;
+  const text = `Hi ${job.customer_name},\n\nAttached is the signed ${type.toLowerCase()} condition report for ${i.vehicle_desc}, signed ${fmtWhen(i.signed_at)}.\nIt includes the photos taken during the walk-around and both signatures. Please keep it for your records.\n\nThank you,\nRoof Center`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${job.customer_name.replace(/</g, '&lt;')},</p>
     <p>Attached is the signed <b>${type.toLowerCase()}</b> condition report for <b>${String(i.vehicle_desc).replace(/</g, '&lt;')}</b>, signed ${fmtWhen(i.signed_at)}.</p>
-    <p>It includes the photos taken during the walk-around and both signatures. Please keep it for your records.</p><p>Thank you,<br>Dent Center</p></div>`;
+    <p>It includes the photos taken during the walk-around and both signatures. Please keep it for your records.</p><p>Thank you,<br>Roof Center</p></div>`;
   const attachments = [{ filename: `DentCenter-${jobNumber(job.id)}-${i.type}-${i.id}.pdf`, content: pdf, type: 'application/pdf' }];
   if (authPdf) attachments.push({ filename: `DentCenter-authorization-${jobNumber(job.id)}.pdf`, content: authPdf, type: 'application/pdf' });
   const more = authPdf ? '\n\nAlso attached is the repair authorization and direction to pay you signed today.' : '';
@@ -3068,71 +3068,7 @@ const MAIL = require('./src/mail-inbox')({ db, route, send, readBody, HttpError,
 // ---------- Ask Penny (in-app help assistant, src/kristy.js) ----------
 require('./src/kristy').register({ route, send, readBody, HttpError, ANY: EVERYONE });
 
-// ---------- Google Sheet two-way sync (src/gsheet.js + gsheet/DentCenterSync.gs in the sheet) ----------
-GSHEET = require('./src/gsheet')({
-  db, route, send, readBody, readRaw, HttpError, gridRow, JOB_FIELDS, partsTouched,
-  returns: () => RETURNS, onReturns: () => pushTo(db.prepare("SELECT id FROM users WHERE active = 1 AND role IN ('admin','office','valet','tech')").all().map(u => u.id), 'returns', {}),
-  onRtw: () => pushTo(db.prepare("SELECT id FROM users WHERE active = 1 AND role IN ('admin','office')").all().map(u => u.id), 'rtw', {}), // the RTW page refreshes
-  createJob(body, who) {
-    const j = cleanJob(body);
-    if (!j.job_no) j.job_no = nextJobNo();
-    if (!j.task_status) j.task_status = db.prepare("SELECT value FROM lists WHERE list_key = 'task_status' ORDER BY sort LIMIT 1").get()?.value || null;
-    if (!j.vehicle) j.vehicle = [j.cust_year, j.cust_color, j.cust_make, j.cust_model].filter(Boolean).join(' ').toUpperCase() || null;
-    const cols = Object.keys(j);
-    const id = Number(db.prepare(`INSERT INTO jobs (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...cols.map(c => j[c])).lastInsertRowid);
-    db.prepare('INSERT INTO job_changes (job_id, field, old_value, new_value, user_name) VALUES (?, ?, NULL, ?, ?)').run(id, 'job_no', j.job_no, who + ' — new row');
-    if (j.rental_vehicle_id) rentalHandOff(id, j.rental_vehicle_id, `${jobNumber(id)} · ${j.customer_name}`);
-    autoStage(j.rental_vehicle_id, ['detailed'], 'assigned', `Reserved for ${jobNumber(id)} · ${j.customer_name}`);
-    autoSheetNo(id, 'Google Sheet');
-    pushGrid(id); vinChanged(id, {});
-    return id;
-  },
-  updateJob(j, sets, who) {
-    // After the status split, an old CURRENT TASK STATUS typed on the sheet is turned into car + paperwork statuses
-    if ('task_status' in sets && statusSplitDone() && GRID.splitStatuses(sets.task_status).some(v => GRID.STATUS_SPLIT[v.toUpperCase()] && !GRID.CAR_STATUSES.some(c => c[0] === v))) {
-      const r = GRID.splitStatus({ task_status: sets.task_status, paperwork_status: sets.paperwork_status ?? j.paperwork_status }, undefined, { guess: false });
-      sets.task_status = r.car || null;
-      if ((r.paperwork || null) !== (j.paperwork_status || null)) sets.paperwork_status = r.paperwork || null;
-    }
-    if ('first_name' in sets || 'last_name' in sets) {
-      const name = [sets.first_name ?? j.first_name, sets.last_name ?? j.last_name].filter(Boolean).join(' ');
-      if (name) sets.customer_name = name;
-    }
-    db.prepare(`UPDATE jobs SET ${Object.keys(sets).map(k => k + ' = ?').join(', ')} WHERE id = ?`).run(...Object.values(sets), j.id);
-    const log = db.prepare('INSERT INTO job_changes (job_id, field, old_value, new_value, user_name) VALUES (?, ?, ?, ?, ?)');
-    for (const [k, v] of Object.entries(sets)) if (k !== 'customer_name') log.run(j.id, k, j[k] == null ? null : String(j[k]), v == null ? null : String(v), who);
-    if ('rental_vehicle_id' in sets) rentalStageSync(j.id, j, { ...j, ...sets });
-    if (sets.salesperson && !('sheet_no' in sets)) autoSheetNo(j.id, 'Google Sheet');
-    pushGrid(j.id);
-    if ('cust_vin' in sets) vinChanged(j.id, j);
-    if ('gone' in sets || 'task_status' in sets || 'amount_approved' in sets) finalAuthorizationCheck(j.id);
-  },
-  createVehicle(obj, who) {
-    const s = getSettings(), v = cleanVehicle(obj);
-    unitClash(v.unit);
-    if (v.oil_interval_miles === null) v.oil_interval_miles = Number(s.default_oil_miles) || 5000;
-    if (v.oil_interval_days === null) v.oil_interval_days = Number(s.default_oil_days) || 180;
-    if (v.current_mileage === null) v.current_mileage = v.acquired_mileage ?? 0;
-    if (v.acquired_mileage === null) v.acquired_mileage = v.current_mileage;
-    const cols = Object.keys(v);
-    const id = Number(db.prepare(`INSERT INTO vehicles (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...cols.map(c => v[c])).lastInsertRowid);
-    setStage(id, 'dirty', 'Added from the Google Sheet', who);
-    return id;
-  },
-  updateVehicle(existing, sets, who) {
-    const v = cleanVehicle(sets, existing);
-    if (v.unit !== existing.unit) unitClash(v.unit, existing.id);
-    const cols = Object.keys(sets);
-    db.prepare(`UPDATE vehicles SET ${cols.map(c => c + ' = ?').join(', ')} WHERE id = ?`).run(...cols.map(c => v[c]), existing.id);
-  },
-  // A car recolored on today's block of the RENTAL tab
-  setCarStage(id, stage, note, who) {
-    setStage(id, stage, note, who);
-    pushTo(staffIds(), 'fleet', { id, stage });
-  },
-  stages: STAGES,
-  saveRentalDay, RLOG_FIELDS,
-});
+// Google Sheet two-way sync: not used in Roof Center (GSHEET stays null, so every GSHEET?.… call does nothing)
 // ---------- Time clock with GPS (src/timeclock.js) ----------
 require('./src/timeclock')({ db, route, send, readBody, HttpError });
 
@@ -3149,18 +3085,14 @@ require('./src/e2e')({ route, send, readBody, HttpError, ADMIN });
 // ---------- Repair orders from estimates + labor tracking (src/repair.js, public/repair.js, public/tech.js) ----------
 const REPAIR = require('./src/repair')({ db, route, send, readBody, HttpError, STAFF, ADMIN, loadJob, pushGrid, jobNumber, techNames, isTechOf, storage, today, markTechWorking });
 
-// ---------- Dent count sheets (src/countsheet.js, public/countsheet.js) ----------
-const COUNTSHEET = require('./src/countsheet')({ db, route, send, readBody, readRaw, HttpError, loadJob, pushGrid, today, storage, safeName, findJobByNo });
 
 // ---------- Trash for job documents and car paperwork: 30 days to put a deleted file back (src/trash.js) ----------
 const TRASH = require('./src/trash')({ db, route, send, HttpError, STAFF, storage, pushGrid, schedule: process.env.DISABLE_SCHEDULER !== '1' });
 
-// ---------- Google Drive two-way file link (src/gdrive.js, gsheet/DentCenterDrive.gs) ----------
+// ---------- Paperwork checklist (src/paperwork.js) ----------
 const PAPERWORK = require('./src/paperwork')({ db, route, send, readBody, HttpError, loadJob, DOC_KINDS: GRID.DOC_KINDS, OPEN_JOB,
   getSetting: k => db.prepare('SELECT value FROM settings WHERE key = ?').get(k)?.value ?? null,
   setSetting: (k, v) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v) });
-require('./src/gdrive')({ db, route, send, readBody, readRaw, HttpError, storage, saveDocument, saveVehicleDocBuf, safeName, fillAdjusterFromPdf, readDocumentPdf, isPdf, TRASH,
-  findJobByNo, findVehicleByFleetNo, jobNumber, keyOf, CATEGORIES, JOB_COST_TYPES, INSPECTION_TYPES });
 
 // ---------- Accounting: chart of accounts, journal, automatic entries, reports (src/accounting.js, public/accounting.js) ----------
 require('./src/accounting')({ db, route, send, readBody, HttpError, ADMIN, today, fleetCategories: CATEGORIES, jobCostTypes: JOB_COST_TYPES, paymentKinds: GRID.PAYMENT_KINDS, saveReceiptFile, storage });
@@ -3183,8 +3115,8 @@ require('./src/sales-stats').register({ route, send, readBody, HttpError, STATUS
 auth.bootstrapAdmin();
 storage.init().catch(e => console.error('[storage] init failed:', e.message));
 server.listen(PORT, () => {
-  console.log(`Dent Center running on http://localhost:${PORT}  (valet app: /driver, canvassing app: /canvass)`);
+  console.log(`Roof Center running on http://localhost:${PORT}  (valet app: /driver, canvassing app: /canvass)`);
   console.log(`Email provider: ${provider()}${provider() === 'console' ? ' (emails are printed here, not sent — set RESEND_API_KEY or SENDGRID_API_KEY)' : ''}`);
   console.log(`File storage: ${storage.mode()}${storage.mode() === 'local' ? ' (set SUPABASE_URL and SUPABASE_SERVICE_KEY to store photos in Supabase)' : ` (bucket "${storage.BUCKET}")`}`);
-  if (process.env.DISABLE_SCHEDULER !== '1') { STORMS.start({ push, sendEmail }); startScheduler(); require('./src/sync-watch')({ db, gsheet: GSHEET, push, sendEmail, getSettings }).start(); DEALER?.start(); MAIL.start(); setInterval(() => { try { pickupReminders(); } catch (e) { console.error('[reminders]', e.message); } }, 5 * 60 * 1000); }
+  if (process.env.DISABLE_SCHEDULER !== '1') { STORMS.start({ push, sendEmail }); startScheduler(); DEALER?.start(); MAIL.start(); setInterval(() => { try { pickupReminders(); } catch (e) { console.error('[reminders]', e.message); } }, 5 * 60 * 1000); }
 });

@@ -230,7 +230,7 @@ module.exports = function dealerOrders({ db, route, send, readBody, HttpError, S
     const b = await readBody(req), to = String(b.to || '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw new HttpError(400, 'Enter an email address to send the test to');
     if (!MAILBOX.configured()) throw new HttpError(400, 'The service@ mailbox isn\'t connected yet (MAILBOX_USER and MAILBOX_PASS in Railway).');
-    const { raw } = MIME.build({ from: MAILBOX.fromAddress(), to: [to], subject: 'Test from the Dent Center console',
+    const { raw } = MIME.build({ from: MAILBOX.fromAddress(), to: [to], subject: 'Test from the Roof Center console',
       text: `This is a test sent by ${me.name} from the Operations Console through ${MAILBOX.cfg().user}. Parts orders to dealers will come from this address.` });
     try { await MAILBOX.smtpSend({ from: MAILBOX.cfg().user, to: [to], raw }); } catch (e) { throw new HttpError(400, e.message); }
     send(res, 200, { ok: true });

@@ -45,7 +45,7 @@ const STATUS_LABEL = { queued: 'To print', printed: 'Printed', mailed: 'Mailed',
 // signature drawn on their phone). Formatting: **bold**, *italic*, ***bold italic***, __bold italic underline__, ==highlight==,
 // "# Heading" = a bullet heading, "- item" = a bullet. A blank line starts a new paragraph.
 const DEFAULT_TEMPLATE = {
-  from_name: 'The Dent Center',
+  from_name: 'The Roof Center',
   from_lines: '2510 W Dunlap Ave\nPhoenix, AZ 85021',
   phone: '1-866-401-4245',
   web: 'www.thedentcenter.com',

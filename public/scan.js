@@ -147,7 +147,7 @@ async function scanPagesToPdf(canvases, name) {
     const W = 612, H = W * c.height / c.width; // 8.5 in wide
     pdf.addPage([W, H]).drawImage(jpg, { x: 0, y: 0, width: W, height: H });
   }
-  pdf.setTitle(name.replace(/\.pdf$/i, '')); pdf.setProducer('Dent Center scan');
+  pdf.setTitle(name.replace(/\.pdf$/i, '')); pdf.setProducer('Roof Center scan');
   return new File([await pdf.save()], name, { type: 'application/pdf' });
 }
 

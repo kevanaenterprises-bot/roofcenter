@@ -1,4 +1,4 @@
-// Canvassing — door-to-door sales after a hail storm (like SalesRabbit), built into Dent Center.
+// Canvassing — door-to-door sales after a hail storm (like SalesRabbit), built into Roof Center.
 //   Managers draw territories on a map and assign them to reps.
 //   Reps drop a pin on every door they knock, with a status, notes and damage photos.
 //   When a homeowner signs up, the rep fills in the lead form and it becomes a job on the Customers grid,
@@ -560,7 +560,7 @@ function register(deps) {
       str(b.work_phone, 30) && `Work phone: ${str(b.work_phone, 30)}`, str(b.home_phone, 30) && `Home phone: ${str(b.home_phone, 30)}`,
       str(b.cell_phone, 30) && `Cell phone: ${str(b.cell_phone, 30)}`, b.rental_needed === 'Yes' || b.rental_needed === 'No' ? `Rental car needed: ${b.rental_needed}` : null,
       str(b.adj_fax, 30) && `Adjuster fax: ${str(b.adj_fax, 30)}`,
-      totDC || totO ? `Door estimate: Dent Center ${money(totDC)}${totO ? ', Other ' + money(totO) : ''}` : null,
+      totDC || totO ? `Door estimate: Roof Center ${money(totDC)}${totO ? ', Other ' + money(totO) : ''}` : null,
       ...FORM.DAMAGE_ROWS.filter(([k]) => damage[k]).map(([k, l]) => `  ${l}: ${damage[k].dc ? money(damage[k].dc) : ''}${damage[k].other ? ' (other ' + money(damage[k].other) + ')' : ''}`),
       str(b.remarks, 2000) && `Remarks: ${str(b.remarks, 2000)}`,
       prior.length ? 'Prior damage: ' + prior.map((m, k) => `${k + 1}. ${m.note || 'marked on diagram'}`).join('; ') : null,
@@ -617,9 +617,9 @@ function register(deps) {
       const docId = await deps.saveDocument(jobId, pdf, `Signed-form-${j.job_no}.pdf`, { kind: 'authorization', note: `Repair authorization & direction to pay, signed by ${signer} at the door`, source: 'upload', by: me.name });
       db.prepare('UPDATE canvass_doors SET signup_form = ?, signup_doc_id = ? WHERE id = ?').run(JSON.stringify({ ...f, signed_at: signedAt.toISOString(), user_agent: String(req.headers['user-agent'] || '').slice(0, 300) }), docId, id);
       if (j.customer_email) {
-        const r = await deps.sendEmail({ to: j.customer_email, subject: `Your Dent Center repair authorization — job ${j.job_no}`,
-          text: `Hi ${j.customer_name},\n\nThank you for choosing The Dent Center. Attached is a copy of the repair authorization you signed with ${me.name} today. Please keep it for your records.\n\nQuestions? Call us at ${FORM.COMPANY.phone}.\n\nThe Dent Center`,
-          html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${String(j.customer_name).replace(/</g, '&lt;')},</p><p>Thank you for choosing The Dent Center. Attached is a copy of the repair authorization you signed with ${String(me.name).replace(/</g, '&lt;')} today. Please keep it for your records.</p><p>Questions? Call us at ${FORM.COMPANY.phone}.</p><p>The Dent Center</p></div>`,
+        const r = await deps.sendEmail({ to: j.customer_email, subject: `Your Roof Center repair authorization — job ${j.job_no}`,
+          text: `Hi ${j.customer_name},\n\nThank you for choosing The Roof Center. Attached is a copy of the repair authorization you signed with ${me.name} today. Please keep it for your records.\n\nQuestions? Call us at ${FORM.COMPANY.phone}.\n\nThe Roof Center`,
+          html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${String(j.customer_name).replace(/</g, '&lt;')},</p><p>Thank you for choosing The Roof Center. Attached is a copy of the repair authorization you signed with ${String(me.name).replace(/</g, '&lt;')} today. Please keep it for your records.</p><p>Questions? Call us at ${FORM.COMPANY.phone}.</p><p>The Roof Center</p></div>`,
           attachments: [{ filename: `DentCenter-authorization-${j.job_no}.pdf`, content: pdf, type: 'application/pdf' }] });
         formMsg = r?.simulated ? "Email isn't set up yet, so the customer copy was not emailed." : `A copy was emailed to ${j.customer_email}.`;
       } else formMsg = 'No email on file, so the customer copy was not emailed.';

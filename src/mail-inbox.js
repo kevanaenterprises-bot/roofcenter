@@ -1,4 +1,4 @@
-// Email inbox in the console: the service@ mailboxes (Phoenix, and Oklahoma City once it exists) read into Dent Center,
+// Email inbox in the console: the service@ mailboxes (Phoenix, and Oklahoma City once it exists) read into Roof Center,
 // so the office sees new email in the header (✉️ with a count), reads it on the Inbox page, replies from the right
 // address, and links an email to a customer's job (it then shows on the job page; its attachments can be saved to the
 // job's documents). New email also pops up in the console and as a phone/computer notification for admin and office.
@@ -15,8 +15,8 @@ const MAILBOX = require('./mailbox');
 const MIME = require('./mime');
 
 const BOXES = {
-  phx: { key: 'phx', label: 'Phoenix', user: () => process.env.MAILBOX_USER || '', pass: () => process.env.MAILBOX_PASS || '', name: () => process.env.MAILBOX_NAME || 'The Dent Center' },
-  okc: { key: 'okc', label: 'Oklahoma City', user: () => process.env.MAILBOX_OKC_USER || 'service@dentcenterokc.com', pass: () => process.env.MAILBOX_OKC_PASS || '', name: () => process.env.MAILBOX_OKC_NAME || 'The Dent Center Oklahoma City' },
+  phx: { key: 'phx', label: 'Phoenix', user: () => process.env.MAILBOX_USER || '', pass: () => process.env.MAILBOX_PASS || '', name: () => process.env.MAILBOX_NAME || 'The Roof Center' },
+  okc: { key: 'okc', label: 'Oklahoma City', user: () => process.env.MAILBOX_OKC_USER || 'service@dentcenterokc.com', pass: () => process.env.MAILBOX_OKC_PASS || '', name: () => process.env.MAILBOX_OKC_NAME || 'The Roof Center Oklahoma City' },
 };
 const acct = b => ({ user: b.user(), pass: b.pass(), name: b.name() });
 const ready = b => !!(b.user() && b.pass());

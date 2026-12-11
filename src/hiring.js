@@ -29,7 +29,7 @@ const QUESTIONS = [
   { id: 'start', label: 'When can you start?', type: 'short', required: true },
   { id: 'other', label: 'Anything else you want us to know?', type: 'long', required: false },
 ];
-const VIDEO_PROMPT = 'In 2 minutes or less, tell us why you\'d be a great door-to-door salesman for The Dent Center.';
+const VIDEO_PROMPT = 'In 2 minutes or less, tell us why you\'d be a great door-to-door salesman for The Roof Center.';
 
 const RESUME_TYPES = { 'application/pdf': 'pdf', 'application/msword': 'doc', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic', 'text/plain': 'txt' };
 const VIDEO_TYPES = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/3gpp': '3gp', 'video/x-m4v': 'm4v' };
@@ -106,13 +106,13 @@ CREATE TABLE IF NOT EXISTS hiring_applicants (
   }
 
   async function sendQuestionnaire(a, link) {
-    const subject = 'Next step: your Dent Center sales rep questionnaire';
-    const body = `Hi ${a.first_name},\n\nThanks for your interest in the door-to-door sales rep job with The Dent Center in the Oklahoma City area.\n\nThe next step is a short questionnaire. You'll also upload your resume and a quick video (2 minutes or less) telling us why you'd be a great fit. It takes about 10 minutes:\n\n${link}\n\nYou can open the link on your phone and record the video right there.\n\nQuestions? Call or text 1-800-87-DENTS or reply to this email.\n\nThe Dent Center`;
-    const html = `<p>Hi ${esc(a.first_name)},</p><p>Thanks for your interest in the door-to-door sales rep job with The Dent Center in the Oklahoma City area.</p>
+    const subject = 'Next step: your Roof Center sales rep questionnaire';
+    const body = `Hi ${a.first_name},\n\nThanks for your interest in the door-to-door sales rep job with The Roof Center in the Oklahoma City area.\n\nThe next step is a short questionnaire. You'll also upload your resume and a quick video (2 minutes or less) telling us why you'd be a great fit. It takes about 10 minutes:\n\n${link}\n\nYou can open the link on your phone and record the video right there.\n\nQuestions? Call or text 1-800-87-DENTS or reply to this email.\n\nThe Roof Center`;
+    const html = `<p>Hi ${esc(a.first_name)},</p><p>Thanks for your interest in the door-to-door sales rep job with The Roof Center in the Oklahoma City area.</p>
 <p>The next step is a short questionnaire. You'll also upload your resume and a quick video (2 minutes or less) telling us why you'd be a great fit. It takes about 10 minutes.</p>
 <p><a href="${esc(link)}" style="display:inline-block;background:#F2A900;color:#17191C;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600">Open the questionnaire</a></p>
 <p style="color:#5A6170">Or copy this link: ${esc(link)}</p><p>You can open the link on your phone and record the video right there.</p>
-<p>Questions? Call or text 1-800-87-DENTS or reply to this email.</p><p>The Dent Center</p>`;
+<p>Questions? Call or text 1-800-87-DENTS or reply to this email.</p><p>The Roof Center</p>`;
     return sendEmail({ to: a.email, subject, text: body, html });
   }
 
@@ -224,8 +224,8 @@ CREATE TABLE IF NOT EXISTS hiring_applicants (
         videoLine = 'Video: attached';
         videoHtml = 'Attached to this email';
       } else {
-        videoLine = `Video (log in to the Dent Center console to download): ${dl}`;
-        videoHtml = `<a href="${esc(dl)}">Download the video</a> (you'll need to be logged in to the Dent Center console)`;
+        videoLine = `Video (log in to the Roof Center console to download): ${dl}`;
+        videoHtml = `<a href="${esc(dl)}">Download the video</a> (you'll need to be logged in to the Roof Center console)`;
       }
     }
     if (a.video_link) { videoLine += (videoLine ? '\n' : '') + `Video link: ${a.video_link}`; videoHtml += (videoHtml ? '<br>' : '') + `<a href="${esc(a.video_link)}">${esc(a.video_link)}</a>`; }

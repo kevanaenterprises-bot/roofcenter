@@ -1,4 +1,4 @@
-// The office console's menu, split into sections: Jobs, Sales, Techs, Accounting, Fleet, Admin.
+// The office console's menu, split into sections: Jobs, Sales, Crews, Accounting, Admin.
 // Each section is one team's toolbox, so a page can be in several sections (Customers is in Jobs, Sales and
 // Accounting). The top bar shows Home + the sections; clicking a section opens its pages. Home (#/home) shows the
 // same sections as big tiles. Pages marked admin only show for admins, and a section with nothing left is hidden.
@@ -7,18 +7,18 @@
     jobs:        { href: '#/jobs',        label: 'Customers',         hint: 'Every job, like the spreadsheet' },
     paperopen:   { href: '#/jobs',        label: 'Paperwork open',    hint: 'Delivered cars whose paperwork isn\'t complete', show: 'paperwork', split: true },
     money:       { href: '#/jobs',        label: 'Money to collect',  hint: 'Jobs with something under Accounting', show: 'money', split: true },
-    rtw:         { href: '#/rtw',         label: 'RTW',               hint: 'Ready to work: jobs with an amount approved' },
-    calendar:    { href: '#/calendar',    label: 'Pickup calendar',   hint: 'Pickups and deliveries' },
+    rtw:         { href: '#/rtw',         label: 'Ready to build',    hint: 'Jobs with an amount approved' },
+    calendar:    { href: '#/calendar',    label: 'Calendar',          hint: 'Inspections, adjuster meetings and builds' },
     fleet:       { href: '#/',            label: 'Rental fleet',      hint: 'Rental cars and who has them' },
-    parts:       { href: '#/parts',       label: 'Parts',             hint: 'Parts orders and body shop requests' },
-    returns:     { href: '#/returns',     label: 'Returns',           hint: 'Parts going back and the credits coming back' },
-    vendors:     { href: '#/vendors',     label: 'Vendors',           hint: 'Dealers, insurers and suppliers' },
+    parts:       { href: '#/parts',       label: 'Materials',         hint: 'Material orders' },
+    returns:     { href: '#/returns',     label: 'Returns',           hint: 'Materials going back and the credits coming back' },
+    vendors:     { href: '#/vendors',     label: 'Vendors',           hint: 'Suppliers, insurers and subcontractors' },
     paperwork:   { href: '#/paperwork',   label: 'Paperwork',         hint: 'What paperwork each job is missing' },
-    upload:      { href: '#/file',        label: 'Upload',            hint: 'Upload paperwork to a job or car' },
+    upload:      { href: '#/file',        label: 'Upload',            hint: 'Upload paperwork to a job' },
     canvass:     { href: '#/canvass',     label: 'Canvassing',        hint: 'Reps, territories and sign-ups' },
     storms:      { href: '#/storms',      label: 'Storm finder',      hint: 'Where hail hit' },
     salesstats:  { href: '#/sales-stats', label: 'Sales stats',       hint: 'Numbers by rep' },
-    labor:       { href: '#/labor',       label: 'Labor',             hint: 'Tech hours by job', admin: true },
+    labor:       { href: '#/labor',       label: 'Labor',             hint: 'Crew hours by job', admin: true },
     timeclock:   { href: '#/timeclock',   label: 'Time clock',        hint: 'Clock-ins and hours', admin: true },
     accounting:  { href: '#/accounting',  label: 'Accounting',        hint: 'Books, invoices and reports', admin: true },
     receipts:    { href: '#/receipts',    label: 'Receipts',          hint: 'Receipts to file' },
@@ -29,16 +29,14 @@
     monitor:     { href: '#/monitor',     label: 'Monitoring',        hint: 'Is everything running', admin: true },
   };
   const SECTIONS = [
-    { key: 'jobs',       icon: '🚗', label: 'Jobs',       blurb: 'Customers, pickups and paperwork',
-      pages: ['jobs', 'rtw', 'calendar', 'fleet', 'parts', 'returns', 'vendors', 'paperwork', 'upload', 'paperopen'] },
+    { key: 'jobs',       icon: '🏠', label: 'Jobs',       blurb: 'Customers, inspections and paperwork',
+      pages: ['jobs', 'rtw', 'calendar', 'parts', 'returns', 'vendors', 'paperwork', 'upload', 'paperopen'] },
     { key: 'sales',      icon: '📣', label: 'Sales',      blurb: 'Canvassing, storms and sign-ups',
-      pages: ['canvass', 'storms', 'salesstats', 'jobs', 'calendar', 'fleet'] },
-    { key: 'techs',      icon: '🔧', label: 'Techs',      blurb: 'Work ready to start, parts and hours',
+      pages: ['canvass', 'storms', 'salesstats', 'jobs', 'calendar'] },
+    { key: 'techs',      icon: '🔨', label: 'Crews',      blurb: 'Jobs ready to build, materials and hours',
       pages: ['rtw', 'parts', 'returns', 'labor', 'timeclock'] },
     { key: 'accounting', icon: '💵', label: 'Accounting', blurb: 'Books, receipts and billing',
-      pages: ['accounting', 'receipts', 'money', 'paperopen', 'jobs', 'fleet', 'returns', 'paperwork', 'upload', 'labor', 'timeclock'] },
-    { key: 'fleet',      icon: '🚙', label: 'Fleet',      blurb: 'Rental cars and cars for sale',
-      pages: ['fleet', 'carsforsale'] },
+      pages: ['accounting', 'receipts', 'money', 'paperopen', 'jobs', 'returns', 'paperwork', 'upload', 'labor', 'timeclock'] },
     { key: 'admin',      icon: '⚙️', label: 'Admin',      blurb: 'Users, settings and cameras',
       pages: ['users', 'settings', 'cameras', 'monitor'] },
   ];

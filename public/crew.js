@@ -1,4 +1,4 @@
-// Desktop console for techs, valets and sales reps — each sees only their own part of Dent Center.
+// Desktop console for techs, valets and sales reps — each sees only their own part of Roof Center.
 //   Techs:  their cars (repair order lines, labor timer, task status, photos, parts / body shop requests, chat)
 //   Valets: their jobs, the pickup schedule (other valets' pickups shown only as a time and city), the Cars board, chat
 //   Reps:   their sales numbers, follow-ups, sign-ups and where each car is, the leaderboard, and a link to the map
@@ -21,7 +21,6 @@ async function crewRoute(h) {
     if (ME.role === 'tech') return renderDeskTechCar(Number(m[1]));
     if (ME.role === 'valet') return renderDeskValetJob(Number(m[1]));
   }
-  if (ME.role === 'tech' && (m = h.match(/^\/count\/(\d+)$/))) return renderCountSheet(Number(m[1]));
   if (ME.role === 'valet' && h === '/schedule') return renderDeskSchedule();
   if (ME.role === 'valet' && h === '/cars') return renderDeskCars();
   return false;
@@ -81,7 +80,6 @@ async function renderDeskTechCar(id) {
         <div class="card"><h2>${t('Repair order')}${ro.lines.length ? ` · ${left ? t('{n} to go', { n: left }) : t('all done ✓')}` : ''}</h2>
           ${ro.lines.length ? `<div class="table-wrap"><table><tr><th>${t('Work')}</th><th class="r">${t('Hours')}</th><th>${t('Tech')}</th><th>${t('Status')}</th><th class="r">${t('Clocked')}</th><th></th></tr>${ro.lines.map(lineRow).join('')}</table></div>`
             : `<p class="muted" style="margin:0">${t('No repair order lines yet. The office creates them from the CCC estimate.')}</p>`}</div>
-        ${await DCCount.card(id, sid => '#/count/' + sid)}
         <div class="card"><h2>${t('Check-in photos')}</h2>
           ${j.photos.length ? `<div class="desk-photos">${j.photos.map(p => `<a href="/api/files/photo/${p.id}" target="_blank" class="${p.is_damage ? 'dmg' : ''}"><img loading="lazy" src="/api/files/photo/${p.id}" alt=""><span>${esc(tv(p.label || ''))}${p.is_damage ? ' · ' + t('damage') : ''}</span></a>`).join('')}</div>`
             : `<p class="muted" style="margin:0">${t('No check-in photos yet. They appear once the valet signs the customer car pickup report.')}</p>`}</div>
@@ -98,7 +96,6 @@ async function renderDeskTechCar(id) {
       </div>
     </div>`;
   const again = () => renderDeskTechCar(id).catch(fail);
-  DCCount.bindCard($app, sid => '#/count/' + sid);
   bindDeskTimer(here ? r : null, again);
   const start = async lineId => { try { const x = await api('POST', `/api/tech/jobs/${id}/labor/start`, lineId ? { line_id: lineId } : {}); toast(t(x.stopped?.length ? 'Timer moved to this car' : 'Timer started')); again(); } catch (e) { fail(e); } };
   document.getElementById('dk-start')?.addEventListener('click', e => { e.currentTarget.disabled = true; start(null); });

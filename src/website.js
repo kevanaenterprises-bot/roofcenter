@@ -18,7 +18,7 @@ const LOCATIONS = { AZ: 'Phoenix, AZ', DAL: 'Dallas, TX' };
 const list = (v, d) => String(v || d).split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 const CITIES = {
   phx: {
-    key: 'phx', name: 'Phoenix', state: 'AZ', brand: 'The Dent Center Phoenix', open: true,
+    key: 'phx', name: 'Phoenix', state: 'AZ', brand: 'The Roof Center Phoenix', open: true,
     phone: '(602) 905-1566', tel: '+16029051566', email: 'service@dentcenterphoenix.com',
     street: '2510 W Dunlap Ave, Suite 100', locality: 'Phoenix, AZ 85021', postal: '85021', region: 'US-AZ',
     status: 'Now open in Phoenix', where: 'at our Phoenix shop on W Dunlap Ave',
@@ -28,7 +28,7 @@ const CITIES = {
     url: () => (process.env.SITE_URL || 'https://dentcenterphoenix.com').replace(/\/+$/, ''),
   },
   okc: {
-    key: 'okc', name: 'Oklahoma City', state: 'OK', brand: 'The Dent Center Oklahoma City', open: false,
+    key: 'okc', name: 'Oklahoma City', state: 'OK', brand: 'The Roof Center Oklahoma City', open: false,
     phone: '800-87-DENTS', tel: '+18008733687', email: 'service@dentcenterokc.com',
     street: '', locality: 'Oklahoma City, OK', postal: '', region: 'US-OK',
     status: 'Opening soon in Oklahoma City', where: 'at our new Oklahoma City shop',
@@ -83,7 +83,7 @@ function header(c, page) {
   <a class="util-phone" href="tel:${c.tel}">Call or text ${escHtml(c.phone)}</a>
 </div></div>
 <header class="top"><div class="wrap">
-  <a class="brand" href="./" aria-label="${escHtml(c.brand)}, home"><img class="logo" src="logo.png" alt="The Dent Center" width="168" height="48"><span class="loc">${escHtml(c.name)}</span></a>
+  <a class="brand" href="./" aria-label="${escHtml(c.brand)}, home"><img class="logo" src="logo.png" alt="The Roof Center" width="168" height="48"><span class="loc">${escHtml(c.name)}</span></a>
   <nav class="nav" aria-label="Main">${NAV.map(([href, key, label]) => `<a href="${href}" data-nav="${key}"${key === page && !href.includes('#') ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
   <div class="top-cta"><a class="btn btn-call btn-sm" href="tel:${c.tel}" aria-label="Call ${escHtml(c.phone)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span>${escHtml(c.phone)}</span></a><a class="btn btn-primary btn-sm" href="./#estimate">Free estimate</a></div>
 </div></header>`;
@@ -100,11 +100,11 @@ function footer(c, page) {
   <a class="btn btn-primary" href="careers">See the job and apply</a>
 </div></section>` : '';
   return `${hiring}<footer class="foot"><div class="wrap">
-  <div class="foot-main"><img src="logo-light.png" alt="The Dent Center" width="140" height="40" class="foot-logo">
+  <div class="foot-main"><img src="logo-light.png" alt="The Roof Center" width="140" height="40" class="foot-logo">
     <p>${c.open ? `${escHtml(c.street)}<br>${escHtml(c.locality)}` : `${escHtml(c.name)}, ${escHtml(c.state)}<br>Shop opening soon`}<br><a href="tel:${c.tel}">${escHtml(c.phone)}</a></p></div>
   <nav class="foot-col" aria-label="Services and pages"><h2>Pages</h2>${[...services, ['insurance', 'Insurance claims'], ['fleet-sales', 'Fleet Sales'], ['blog', 'Blog'], ['careers', 'Careers']].map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</nav>
   <nav class="foot-col" aria-label="Locations"><h2>Locations</h2>${others.map(o => `<a href="${o.url()}">${escHtml(o.name)}${o.open ? '' : ' (opening soon)'}</a>`).join('')}<a href="https://thedentcenter.com">Dallas</a></nav>
-  <p class="foot-legal">© ${new Date().getFullYear()} The Dent Center. Hail repair since 1994. <a href="staff">Staff login</a></p>
+  <p class="foot-legal">© ${new Date().getFullYear()} The Roof Center. Hail repair since 1994. <a href="staff">Staff login</a></p>
 </div></footer>`;
 }
 
@@ -178,13 +178,13 @@ function blogPage(rel, c) {
   if (!post) return null;
   const more = posts.filter(p => p !== post).slice(0, 3);
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: post.title, description: post.description, datePublished: post.date,
-    author: { '@type': 'Organization', name: 'The Dent Center' }, publisher: { '@type': 'Organization', name: 'The Dent Center' } }).replace(/</g, '\\u003c');
+    author: { '@type': 'Organization', name: 'The Roof Center' }, publisher: { '@type': 'Organization', name: 'The Roof Center' } }).replace(/</g, '\\u003c');
   return {
     title: `${post.title} | ${c.brand}`, description: post.description,
     content: `<script type="application/ld+json">${ld}</script>
 <article class="sec" style="padding-top:56px"><div class="wrap article">
   <a class="back" href="blog">← All posts</a>
-  <header class="article-head"><span class="post-tag">${escHtml(post.tag)}</span><h1 class="h2">${escHtml(post.title)}</h1><p class="lead">${escHtml(post.description)}</p><span class="post-meta">${fmtDate(post.date)} · ${post.minutes} min read · The Dent Center</span></header>
+  <header class="article-head"><span class="post-tag">${escHtml(post.tag)}</span><h1 class="h2">${escHtml(post.title)}</h1><p class="lead">${escHtml(post.description)}</p><span class="post-meta">${fmtDate(post.date)} · ${post.minutes} min read · The Roof Center</span></header>
   <div class="prose">${markdown(cityText(post.body, c))}</div>
   <aside class="article-cta dark"><h2 class="h3">Hail damage? Get a free estimate.</h2><p class="muted">We work with every insurance company and repair your car ${escHtml(c.where)}.</p><div class="row-btns"><a class="btn btn-primary" href="tel:${c.tel}">Call ${escHtml(c.phone)}</a><a class="btn btn-ghost-dark" href="sms:${c.tel}">Text us photos</a></div></aside>
 </div></article>

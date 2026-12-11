@@ -129,7 +129,7 @@ async function sendDialog(job, rerender) {
   const d = await api('GET', `/api/jobs/${job.id}/documents`);
   const veh = job.vehicle || [job.cust_year, job.cust_make, job.cust_model].filter(Boolean).join(' ');
   const greet = job.adj_name ? `Hi ${job.adj_name.split(' ')[0]},` : 'Hello,';
-  const msg = `${greet}\n\nPlease see the attached for claim # ${job.claim_number || '—'} — ${job.customer_name}${veh ? ', ' + veh : ''}.\n\nLet us know if you need anything else.\n\nThank you,\n${ME.name}\nThe Dent Center`;
+  const msg = `${greet}\n\nPlease see the attached for claim # ${job.claim_number || '—'} — ${job.customer_name}${veh ? ', ' + veh : ''}.\n\nLet us know if you need anything else.\n\nThank you,\n${ME.name}\nThe Roof Center`;
   const m = modal(`<h2>Send to adjuster</h2>
     <form id="sendf">
       <div class="row"><div><label>To<input name="to" value="${esc(job.adj_email || '')}" placeholder="adjuster@insurer.com" required></label>
@@ -339,13 +339,13 @@ function gsheetCard(gs) {
   const state = gs.enabled && gs.synced ? badge('ok', 'Syncing') : gs.enabled ? badge('soon', 'Waiting for “Sync everything”') : badge('missing', 'Not set up');
   const admin = ME.role === 'admin';
   return `<div class="integ" id="gsheet"><div class="integ-head"><b>Google Sheet (two-way)</b> ${state}</div>
-    <p>Keeps the company's Google Sheet and Dent Center in step while everyone gets used to the app. Edits to a job row on the sheet's job tabs (NOV 26, DEC 26…) show up on the Customers page, and changes made here go back into the sheet. The RENTAL tabs' car info (rows 1–4) stays in step with the Fleet, and signed rental drop-off / return reports fill in that day's box for the car.</p>
+    <p>Keeps the company's Google Sheet and Roof Center in step while everyone gets used to the app. Edits to a job row on the sheet's job tabs (NOV 26, DEC 26…) show up on the Customers page, and changes made here go back into the sheet. The RENTAL tabs' car info (rows 1–4) stays in step with the Fleet, and signed rental drop-off / return reports fill in that day's box for the car.</p>
     ${gs.lastError ? `<div class="alert red" style="margin:8px 0">Last problem: ${esc(gs.lastError)}</div>` : ''}
     <p class="muted" style="font-size:13px">Last edit from the sheet: <b>${when(gs.lastIn)}</b> · Last update sent to the sheet: <b>${when(gs.lastOut)}</b> · “Sync everything”: <b>${when(gs.lastFull)}</b>${gs.pending ? ` · ${gs.pending} waiting to send` : ''}</p>
     ${admin ? `<details ${gs.enabled ? '' : 'open'} style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">Set up / settings</summary>
       <ol class="gs-steps">
         <li>Open the Google Sheet → <b>Extensions → Apps Script</b>. Delete what's in <code>Code.gs</code>, paste in <a href="/api/integrations/gsheet/script" target="_blank">this script</a> (open it, select all, copy), and click 💾 Save.</li>
-        <li>Back in the sheet, refresh the page. A <b>Dent Center</b> menu appears. Click <b>Dent Center → 1. Set up the link…</b>, press OK for the address, and paste this sync secret:
+        <li>Back in the sheet, refresh the page. A <b>Roof Center</b> menu appears. Click <b>Roof Center → 1. Set up the link…</b>, press OK for the address, and paste this sync secret:
           <div class="row" style="margin-top:6px;align-items:center"><div style="flex:3"><input id="gs-secret" value="${esc(gs.secret || '')}" readonly placeholder="Click “Make a secret”" style="margin:0;font-family:monospace"></div>
           <div style="flex:none"><button type="button" class="small" id="gs-copy">Copy</button> <button type="button" class="small" id="gs-new">${gs.secret ? 'Make a new secret' : 'Make a secret'}</button></div></div>
           ${gs.fromEnv ? '<div class="help">The secret comes from the GSHEET_SECRET setting in Railway.</div>' : ''}
@@ -353,20 +353,20 @@ function gsheetCard(gs) {
         <li>In Apps Script, click <b>Deploy → New deployment</b> → ⚙ <b>Web app</b>. Execute as <b>Me</b>, Who has access <b>Anyone</b> → <b>Deploy</b>. Copy the <b>Web app URL</b> and paste it here:
           <div class="row" style="margin-top:6px;align-items:center"><div style="flex:3"><input id="gs-url" value="${esc(gs.url || '')}" placeholder="https://script.google.com/macros/s/…/exec" style="margin:0"></div>
           <div style="flex:none"><button type="button" class="small primary" id="gs-save">Save</button> <button type="button" class="small" id="gs-test" ${gs.enabled ? '' : 'disabled'}>Test</button></div></div></li>
-        <li>In the sheet, click <b>Dent Center → 2. Sync everything now</b>. This lines both sides up once: where the sheet has a value it wins, Dent Center fills in what the sheet is missing, and jobs or cars that are only on one side are added to the other. After that, every edit flows both ways on its own.</li>
+        <li>In the sheet, click <b>Roof Center → 2. Sync everything now</b>. This lines both sides up once: where the sheet has a value it wins, Roof Center fills in what the sheet is missing, and jobs or cars that are only on one side are added to the other. After that, every edit flows both ways on its own.</li>
       </ol>
       <p class="help">Good to know: the sheet's own formulas and colors are left alone. Daily rental entries typed by hand on the RENTAL tabs stay in the sheet only. If two people change the same cell at the same moment, the last one wins.</p>
     </details>` : ''}
     ${rentalLockBox(gs.rentalLock, admin)}
   </div>`;
 }
-// RENTAL tabs read-only: Dent Center is where cars are assigned, stages changed and the rental log kept
+// RENTAL tabs read-only: Roof Center is where cars are assigned, stages changed and the rental log kept
 function rentalLockBox(rl, admin) {
   if (!rl) return '';
   const when = x => x ? fmtStamp(x) : 'never';
   return `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line, #e5e7eb)">
     <div style="display:flex;align-items:center;gap:8px"><b>RENTAL tabs read-only</b> ${rl.on ? badge('ok', 'Locked') : badge('missing', 'Off')}</div>
-    <p class="help">When this is on, nobody but Dent Center (and the sheet's owner) can type on the RENTAL tabs. They still fill in on their own: the master's RENTAL column and the Customers page assign a car, which reserves it in the Fleet, and the Fleet's stages, rental log and signed drop-off / return reports show up on the RENTAL tabs. Anything changed on a RENTAL tab anyway is put back to what Dent Center has. Change a car's stage, location or rental log in the Fleet instead.</p>
+    <p class="help">When this is on, nobody but Roof Center (and the sheet's owner) can type on the RENTAL tabs. They still fill in on their own: the master's RENTAL column and the Customers page assign a car, which reserves it in the Fleet, and the Fleet's stages, rental log and signed drop-off / return reports show up on the RENTAL tabs. Anything changed on a RENTAL tab anyway is put back to what Roof Center has. Change a car's stage, location or rental log in the Fleet instead.</p>
     ${rl.lastError ? `<div class="alert red" style="margin:6px 0">Last problem: ${esc(rl.lastError)}</div>` : ''}
     ${!rl.configured ? '<p class="help">Needs the Google Sheets connection (GOOGLE_SA_KEY and GSHEET_ID in Railway).</p>' : `<p class="muted" style="font-size:13px">Last checked: <b>${when(rl.last)}</b>${rl.email ? ` · edits allowed for <code>${esc(rl.email)}</code>` : ''}</p>`}
     ${admin && rl.configured ? `<button type="button" class="small ${rl.on ? '' : 'primary'}" id="gs-lock" data-on="${rl.on ? '' : '1'}">${rl.on ? 'Unlock the RENTAL tabs' : 'Lock the RENTAL tabs'}</button>` : ''}
@@ -378,13 +378,13 @@ function bindGsheet() {
   const q = id => box.querySelector('#' + id);
   if (q('gs-copy')) q('gs-copy').onclick = async () => { try { await navigator.clipboard.writeText(q('gs-secret').value); toast('Secret copied'); } catch { q('gs-secret').select(); } };
   if (q('gs-new')) q('gs-new').onclick = async () => {
-    if (q('gs-secret').value && !confirm('Make a new secret? The sheet will stop syncing until you paste the new one into Dent Center → Set up the link… in the sheet.')) return;
+    if (q('gs-secret').value && !confirm('Make a new secret? The sheet will stop syncing until you paste the new one into Roof Center → Set up the link… in the sheet.')) return;
     try { await api('POST', '/api/integrations/gsheet/setup', { newSecret: true }); reload(); } catch (e) { fail(e); }
   };
   if (q('gs-save')) q('gs-save').onclick = async () => { try { await api('POST', '/api/integrations/gsheet/setup', { url: q('gs-url').value }); toast('Saved'); reload(); } catch (e) { fail(e); } };
   if (q('gs-lock')) q('gs-lock').onclick = async () => {
     const on = !!q('gs-lock').dataset.on;
-    if (on && !confirm('Lock the RENTAL tabs? Only Dent Center (and the sheet owner) will be able to change them. Stages, locations and the rental log are then changed in the Fleet.')) return;
+    if (on && !confirm('Lock the RENTAL tabs? Only Roof Center (and the sheet owner) will be able to change them. Stages, locations and the rental log are then changed in the Fleet.')) return;
     try { const r = await api('POST', '/api/integrations/gsheet/rental-lock', { on }); toast(on ? `Locked${r.locked?.length ? ': ' + r.locked.join(', ') : ''}` : 'Unlocked'); reload(); } catch (e) { fail(e); }
   };
   if (q('gs-test')) q('gs-test').onclick = async () => { try { const r = await api('POST', '/api/integrations/gsheet/test'); toast(r.message); } catch (e) { fail(e); } };
@@ -398,15 +398,15 @@ function gdriveCard(gd) {
   const admin = ME.role === 'admin';
   const dirLabel = r => r.direction === 'in' ? '⬅ from Drive' : '➡ to Drive';
   return `<div class="integ" id="gdrive"><div class="integ-head"><b>Google Drive folders (two-way files)</b> ${state}</div>
-    <p>Files go back and forth with the Drive folder${gd.folder ? ` <b>${esc(gd.folder)}</b>` : ''}. A file added to a Drive folder is filed in Dent Center under the job or fleet number in its name (<code>F301.pdf</code>, <code>F301 - scope.pdf</code>, <code>12.jpg</code>) or the name of the subfolder it's in, and the folder says what it is. Documents, receipts and signed reports added in Dent Center are saved into the matching Drive folder, named with the job or fleet number.</p>
-    <p>Deletes go both ways for job documents and car paperwork: delete one in Dent Center and its Drive copy goes to Drive's trash; delete one in Drive (or move it out of these folders) and Dent Center's copy goes to <a href="#/paperwork">Paperwork → Trash</a>. Both trashes keep files for 30 days. Receipts and signed reports are never deleted.</p>
+    <p>Files go back and forth with the Drive folder${gd.folder ? ` <b>${esc(gd.folder)}</b>` : ''}. A file added to a Drive folder is filed in Roof Center under the job or fleet number in its name (<code>F301.pdf</code>, <code>F301 - scope.pdf</code>, <code>12.jpg</code>) or the name of the subfolder it's in, and the folder says what it is. Documents, receipts and signed reports added in Roof Center are saved into the matching Drive folder, named with the job or fleet number.</p>
+    <p>Deletes go both ways for job documents and car paperwork: delete one in Roof Center and its Drive copy goes to Drive's trash; delete one in Drive (or move it out of these folders) and Roof Center's copy goes to <a href="#/paperwork">Paperwork → Trash</a>. Both trashes keep files for 30 days. Receipts and signed reports are never deleted.</p>
     ${gd.lastRun && gd.scriptVersion < gd.latestScript ? `<div class="alert" style="margin:8px 0;background:#fff7e0;border:1px solid #f0c36d;padding:8px 10px;border-radius:8px">⚠ <b>Update the Drive script to turn on delete syncing.</b> Open the Apps Script project, replace everything with <a href="/api/integrations/gdrive/script" target="_blank">the new script</a>, put your SECRET and FOLDER back at the top, and click 💾 Save. It picks up on the next 5-minute run.</div>` : ''}
     ${gd.lastError ? `<div class="alert red" style="margin:8px 0">Last problem: ${esc(gd.lastError)}</div>` : ''}
-    ${gd.deleteHold ? `<div class="alert red" style="margin:8px 0"><b>${gd.deleteHold.count} files went missing from Drive at once</b> (${fmtStamp(gd.deleteHold.at)}). That usually means a folder was renamed or moved, so nothing was deleted in Dent Center.
+    ${gd.deleteHold ? `<div class="alert red" style="margin:8px 0"><b>${gd.deleteHold.count} files went missing from Drive at once</b> (${fmtStamp(gd.deleteHold.at)}). That usually means a folder was renamed or moved, so nothing was deleted in Roof Center.
       <details style="margin:6px 0"><summary style="cursor:pointer">Which files</summary><ul style="margin:4px 0">${gd.deleteHold.files.slice(0, 100).map(f => `<li>${esc(f.folder || '')} / ${esc(f.name || '')}</li>`).join('')}</ul></details>
       ${admin ? `<button type="button" class="small" id="gd-hold-resend">Put them back in Drive</button> <button type="button" class="small danger" id="gd-hold-trash">They were deleted on purpose — move them to the trash here too</button>` : '<div class="help">An admin needs to decide what to do.</div>'}</div>` : ''}
     ${gd.missingBefore && gd.missingBefore.length ? `<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">${gd.missingBefore.length} file${gd.missingBefore.length > 1 ? 's were' : ' was'} already missing from Drive when delete syncing started</summary>
-      <p class="help">These are still in Dent Center. They were taken out of Drive before deletes were synced, so they were left alone.</p>
+      <p class="help">These are still in Roof Center. They were taken out of Drive before deletes were synced, so they were left alone.</p>
       <div class="table-wrap"><table><tr><th>File</th><th>Folder</th><th>Job / car</th></tr>${gd.missingBefore.map(f => `<tr><td>${esc(f.name || '')}</td><td>${esc(f.folder || '')}</td><td>${esc(f.label || '')}</td></tr>`).join('')}</table></div>
       ${admin ? `<div class="actions" style="margin-top:6px"><button type="button" class="small primary" id="gd-mb-resend">Send them to Drive again</button> <button type="button" class="small" id="gd-mb-dismiss">Leave them out of Drive</button></div>` : ''}</details>` : ''}
     ${gd.trashFailed && gd.trashFailed.length ? `<details open style="margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:var(--red, #c0392b)">${gd.trashFailed.length} Drive file${gd.trashFailed.length > 1 ? 's' : ''} couldn't be moved to Drive's trash</summary>
@@ -414,15 +414,15 @@ function gdriveCard(gd) {
       <div class="table-wrap"><table><tr><th>File</th><th>Folder</th><th>Why</th></tr>${gd.trashFailed.map(f => `<tr><td>${esc(f.name || '')}</td><td>${esc(f.folder || '')}</td><td class="muted" style="font-size:13px">${esc(f.note || '')}</td></tr>`).join('')}</table></div></details>` : ''}
     <p class="muted" style="font-size:13px">Last run: <b>${when(gd.lastRun)}</b> · Filed from Drive: <b>${gd.filedIn}</b> · Saved to Drive: <b>${gd.sentOut}</b>${gd.waiting ? ` · ${gd.waiting} waiting to go to Drive` : ''}${gd.trashWaiting ? ` · ${gd.trashWaiting} waiting to go to Drive's trash` : ''}</p>
     ${gd.unmatched.length ? `<details open style="margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:var(--red, #c0392b)">${gd.unmatched.length} Drive file${gd.unmatched.length > 1 ? 's' : ''} not filed yet</summary>
-      <p class="help">Rename the file in Drive so it starts with the job or fleet number (or move it into a subfolder named with the number). It's tried again every 5 minutes. A job that doesn't exist yet in Dent Center is matched as soon as it's added.</p>
+      <p class="help">Rename the file in Drive so it starts with the job or fleet number (or move it into a subfolder named with the number). It's tried again every 5 minutes. A job that doesn't exist yet in Roof Center is matched as soon as it's added.</p>
       <div class="table-wrap"><table><tr><th>Folder</th><th>File</th><th>Why</th></tr>
       ${gd.unmatched.map(u => `<tr><td>${esc(u.folder)}${u.sub ? ' / ' + esc(u.sub) : ''}</td><td>${u.url ? `<a href="${esc(u.url)}" target="_blank">${esc(u.name)}</a>` : esc(u.name)}</td><td class="muted" style="font-size:13px">${esc(u.reason)}</td></tr>`).join('')}
       </table></div></details>` : ''}
     ${gd.recent.length ? `<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">Recent files</summary><div class="table-wrap"><table><tr><th>When</th><th></th><th>File</th><th>Folder</th><th>Filed to</th></tr>
       ${gd.recent.map(r => `<tr><td class="muted">${fmtStamp(r.at)}</td><td>${dirLabel(r)}</td><td>${esc(r.name || '')}</td><td>${esc(r.folder || '')}</td><td>${esc(r.label || '')}</td></tr>`).join('')}</table></div></details>` : ''}
     <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">Which folder goes where</summary>
-      <ul style="margin:6px 0 0">${gd.folders.map(f => `<li><b>${esc(f.name)}</b> → ${f.to === 'job' ? `the job's Documents (${esc((META.docKinds || {})[f.kind] || f.kind)})` : f.to === 'vehicle' ? `the car's Paperwork (${esc((META.vehicleDocKinds || {})[f.kind] || f.kind)})` : 'only from Dent Center: office-expense receipts (enter office expenses in Accounting → Office expenses)'}</li>`).join('')}</ul>
-      <p class="help">Dent Center → Drive: fuel receipts go to FUEL RECEIPTS, other car receipts to RENTAL INVOICES &amp; PARTS, parts receipts to PARTS INVOICES, signed rental drop-offs (the rental agreement) to RENTAL AGREEMENTS, and anything else for a job to JOBS/&lt;job #&gt;.</p></details>
+      <ul style="margin:6px 0 0">${gd.folders.map(f => `<li><b>${esc(f.name)}</b> → ${f.to === 'job' ? `the job's Documents (${esc((META.docKinds || {})[f.kind] || f.kind)})` : f.to === 'vehicle' ? `the car's Paperwork (${esc((META.vehicleDocKinds || {})[f.kind] || f.kind)})` : 'only from Roof Center: office-expense receipts (enter office expenses in Accounting → Office expenses)'}</li>`).join('')}</ul>
+      <p class="help">Roof Center → Drive: fuel receipts go to FUEL RECEIPTS, other car receipts to RENTAL INVOICES &amp; PARTS, parts receipts to PARTS INVOICES, signed rental drop-offs (the rental agreement) to RENTAL AGREEMENTS, and anything else for a job to JOBS/&lt;job #&gt;.</p></details>
     ${admin ? `<details ${gd.lastRun ? '' : 'open'} style="margin-top:6px"><summary style="cursor:pointer;font-weight:700">Set up / settings</summary>
       <ol class="gs-steps">
         <li>Go to <a href="https://script.google.com/home/projects/create" target="_blank">script.google.com → New project</a>, signed in as the Google account that owns the Drive folder. Delete what's there, paste in <a href="/api/integrations/gdrive/script" target="_blank">this script</a> (open it, select all, copy), and click 💾 Save.</li>
@@ -433,7 +433,7 @@ function gdriveCard(gd) {
           and paste the link to the Drive folder (e.g. ARIZONA DC 2026 FOLDER) into <code>FOLDER</code>. Save.</li>
         <li>Pick <b>setup</b> in the function list at the top and click <b>▶ Run</b>. Google asks you to allow it: your account → Advanced → Go to the project → Allow. The first sync runs right away and the log shows what moved. After that it runs every 5 minutes on its own.</li>
       </ol>
-      <p class="help">The first run sends Dent Center's existing documents to Drive too. To send only what's added from now on, click <button type="button" class="small" id="gd-onlynew">Only new from now on</button> before step 3 (or <button type="button" class="small" id="gd-all">Send everything</button> to undo that).</p>
+      <p class="help">The first run sends Roof Center's existing documents to Drive too. To send only what's added from now on, click <button type="button" class="small" id="gd-onlynew">Only new from now on</button> before step 3 (or <button type="button" class="small" id="gd-all">Send everything</button> to undo that).</p>
     </details>` : ''}
   </div>`;
 }
@@ -448,7 +448,7 @@ function bindGdrive() {
   if (q('gd-onlynew')) q('gd-onlynew').onclick = async () => { try { await api('POST', '/api/integrations/gdrive/setup', { onlyNew: true }); toast('Only files added from now on will go to Drive'); reload(); } catch (e) { fail(e); } };
   const act = (id, path, body, msg, ask) => { if (q(id)) q(id).onclick = async () => { if (ask && !confirm(ask)) return; try { const r = await api('POST', path, body); toast(msg(r)); reload(); } catch (e) { fail(e); } }; };
   act('gd-hold-resend', '/api/integrations/gdrive/hold', { action: 'resend' }, r => `${r.done} file(s) will go back to Drive on the next run`);
-  act('gd-hold-trash', '/api/integrations/gdrive/hold', { action: 'trash' }, r => `${r.done} file(s) moved to the trash (Paperwork → Trash)`, 'Move all of these to the trash in Dent Center too? They can be put back from Paperwork → Trash for 30 days.');
+  act('gd-hold-trash', '/api/integrations/gdrive/hold', { action: 'trash' }, r => `${r.done} file(s) moved to the trash (Paperwork → Trash)`, 'Move all of these to the trash in Roof Center too? They can be put back from Paperwork → Trash for 30 days.');
   act('gd-mb-resend', '/api/integrations/gdrive/missing-before', { action: 'resend' }, r => `${r.done} file(s) will go to Drive on the next run`);
   act('gd-mb-dismiss', '/api/integrations/gdrive/missing-before', { action: 'dismiss' }, () => 'Left out of Drive');
   if (q('gd-all')) q('gd-all').onclick = async () => { try { await api('POST', '/api/integrations/gdrive/setup', { sendAll: true }); toast('Everything will go to Drive'); reload(); } catch (e) { fail(e); } };

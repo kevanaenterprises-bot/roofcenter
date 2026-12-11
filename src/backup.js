@@ -1,4 +1,4 @@
-// Database backups. Once Dent Center keeps the books, losing the database means losing the accounting.
+// Database backups. Once Roof Center keeps the books, losing the database means losing the accounting.
 //  - Automatic: a copy of the database once a day in DATA_DIR/backups (the last BACKUP_KEEP_DAYS, default 14).
 //  - Download: Accounting → Setup → "Download a backup" gives an admin a fresh copy to keep somewhere else
 //    (the automatic copies sit on the same disk as the database, so they don't help if that disk is lost).

@@ -1,11 +1,11 @@
-// Service worker: shows Dent Center notifications even when the app is closed, and opens the right screen when one is tapped.
+// Service worker: shows Roof Center notifications even when the app is closed, and opens the right screen when one is tapped.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', e => {
   let m = {};
   try { m = e.data ? e.data.json() : {}; } catch { m = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(m.title || 'Dent Center', {
+  e.waitUntil(self.registration.showNotification(m.title || 'Roof Center', {
     body: m.body || '',
     tag: m.tag || undefined,
     renotify: !!m.tag,
