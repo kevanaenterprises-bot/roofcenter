@@ -64,7 +64,7 @@ function friendlyError(status, buf) {
 
 module.exports = function cameras({ route, send, HttpError, ADMIN }) {
   let list = null, listAt = 0, listErr = null, listing = null;
-  const snaps = new Map(); // camera id -> { at, data | promise }
+  const snaps = new (require('./tenancy').CompanyMap)(); // camera id -> { at, data | promise }
 
   async function cameraList(force = false) {
     const cfg = config();

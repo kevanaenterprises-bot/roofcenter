@@ -20,12 +20,14 @@ db.exec(`CREATE TABLE IF NOT EXISTS push_subs (
 )`);
 
 // ---- VAPID keys (identify this server to Apple/Google/Mozilla push services) ----
+// One key pair for the whole service (every company), kept in the platform database
 function vapidKeys() {
-  const row = db.prepare("SELECT value FROM settings WHERE key = 'vapid_keys'").get();
+  const { platform } = require('./tenancy');
+  const row = platform.prepare("SELECT value FROM platform_settings WHERE key = 'vapid_keys'").get();
   if (row) return JSON.parse(secure.decrypt(row.value));
   const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
   const keys = { publicKey: b64u(ecdh.getPublicKey()), privateKey: b64u(ecdh.getPrivateKey()) };
-  db.prepare("INSERT INTO settings (key, value) VALUES ('vapid_keys', ?)").run(secure.encrypt(JSON.stringify(keys)));
+  platform.prepare("INSERT INTO platform_settings (key, value) VALUES ('vapid_keys', ?)").run(secure.encrypt(JSON.stringify(keys)));
   return keys;
 }
 const KEYS = vapidKeys();

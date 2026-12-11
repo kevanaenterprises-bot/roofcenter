@@ -3,12 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
-fs.mkdirSync(DATA_DIR, { recursive: true });
-const DB_PATH = path.join(DATA_DIR, 'fleet.db');
-
-const db = new DatabaseSync(DB_PATH);
-db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+// Many companies, one console: each company has its own database file (src/tenancy.js). The tables below are
+// created in the startup template, and every company database is brought up to it. Everywhere else, `db` is the
+// stand-in from tenancy.js that uses the current company's database.
+const tenancy = require('./tenancy');
+const db = tenancy.template;
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS vehicles (
@@ -626,18 +625,19 @@ const DEFAULT_SETTINGS = {
 const insertDefault = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
 for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) insertDefault.run(k, v);
 
+const cdb = tenancy.db; // the current company's database, for the helpers below
 function getSettings() {
   const out = { ...DEFAULT_SETTINGS };
-  for (const row of db.prepare('SELECT key, value FROM settings').all()) out[row.key] = row.value;
+  for (const row of cdb.prepare('SELECT key, value FROM settings').all()) out[row.key] = row.value;
   return out;
 }
 
 function saveSettings(obj) {
-  const up = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+  const up = cdb.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
   for (const key of Object.keys(DEFAULT_SETTINGS)) {
     if (obj[key] !== undefined && obj[key] !== null) up.run(key, String(obj[key]).trim());
   }
   return getSettings();
 }
 
-module.exports = { db, getSettings, saveSettings, DB_PATH, DEFAULT_SETTINGS };
+module.exports = { db: tenancy.db, getSettings, saveSettings, DEFAULT_SETTINGS, tenancy };

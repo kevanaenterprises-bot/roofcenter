@@ -31,7 +31,7 @@ function status() {
 }
 
 // One-time state values protect the connect flow
-const states = new Map();
+const states = new (require('./tenancy').CompanyMap)();
 function connectUrl(req, userName) {
   if (!configured()) throw new Error('QuickBooks is not set up on the server yet (QB_CLIENT_ID / QB_CLIENT_SECRET).');
   const state = crypto.randomBytes(16).toString('hex');

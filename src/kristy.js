@@ -87,7 +87,7 @@ ${guideFor(question, screen)}
 }
 
 // Small per-person brake so one stuck button can't run up the OpenRouter bill
-const usage = new Map();
+const usage = new (require('./tenancy').CompanyMap)();
 function tooMany(userId) {
   const now = Date.now(), rec = usage.get(userId) || { n: 0, t: now };
   if (now - rec.t > 10 * 60000) { rec.n = 0; rec.t = now; }

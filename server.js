@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const { db, getSettings, saveSettings } = require('./src/db');
+const TENANCY = require('./src/tenancy');
 const { CATEGORIES, today, addDays, dueItems, costAnalysis } = require('./src/logic');
 const { runReminderCheck, startScheduler } = require('./src/reminders');
 const { sendEmail, provider } = require('./src/mailer');
@@ -82,15 +83,26 @@ route('POST', '/api/login', null, async (req, res) => {
   const { username, password } = await readBody(req);
   const key = clientIp(req) + '|' + String(username || '').toLowerCase();
   if (auth.tooManyAttempts(key)) throw new HttpError(429, 'Too many tries — wait 15 minutes.');
+  // Usernames are unique across companies: the username says which company to log in to
+  const co = TENANCY.loginCompany(username), company = co && TENANCY.companyRow(co);
+  if (!company) { auth.noteFailure(key); throw new HttpError(401, 'Wrong username or password'); }
+  if (company.status !== 'active') throw new HttpError(403, 'This company’s account is paused. Please contact support.');
+  return TENANCY.runAs(co, () => {
   const u = db.prepare('SELECT * FROM users WHERE username = ? AND active = 1').get(String(username || '').trim());
   if (!u || !auth.checkPassword(password || '', u.password_hash)) { auth.noteFailure(key); throw new HttpError(401, 'Wrong username or password'); }
   auth.clearFailures(key);
   send(res, 200, { ok: true, role: u.role }, { 'Set-Cookie': auth.sessionCookie(req, u) });
+  });
 });
 route('POST', '/api/logout', null, (req, res) => send(res, 200, { ok: true }, { 'Set-Cookie': 'dc_session=; HttpOnly; Path=/; Max-Age=0' }));
 route('GET', '/api/me', null, (req, res) => {
+  if (TENANCY.companyId() == null) return send(res, 200, { user: null, prefs: null, statusSplit: false });
   const u = auth.currentUser(req);
+  const company = TENANCY.companyRow(TENANCY.companyId());
   send(res, 200, { user: u ? { id: u.id, name: u.name, username: u.username, role: u.role } : null, prefs: u ? prefsOf(u.id) : null,
+    company: u ? { id: company.id, name: company.name } : null,
+    // the platform owner's admins also get the Companies page (src/platform.js)
+    platformOwner: !!u && u.role === 'admin' && company.id === (Number(process.env.PLATFORM_COMPANY_ID) || 1),
     statusSplit: getSettings().status_split_done === '1' }); // CAR STATUS + PAPERWORK STATUS in use (the menu shows Paperwork open / Money to collect)
 });
 route('POST', '/api/me/password', EVERYONE, async (req, res, p, me) => {
@@ -117,9 +129,12 @@ route('POST', '/api/users', ADMIN, async (req, res) => {
   if (!u.name || !u.username) throw new HttpError(400, 'Name and username are required');
   if (!/^[a-zA-Z0-9._@-]+$/.test(u.username)) throw new HttpError(400, 'Username can only use letters, numbers, dots, dashes and @');
   if (String(b.password || '').length < 8) throw new HttpError(400, 'Password must be at least 8 characters');
-  if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(u.username)) throw new HttpError(400, 'That username is taken');
+  // Usernames are unique across every company on the platform (the login page has no company box)
+  if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(u.username) || TENANCY.usernameTaken(u.username, TENANCY.companyId()))
+    throw new HttpError(400, 'That username is taken — try adding your company name, like jsmith.acmeroofing');
   if (u.role === 'tech') addToTechList(u.name);
   const r = db.prepare('INSERT INTO users (name, username, role, also_valet, phone, email, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?)').run(u.name, u.username, u.role, alsoValet(u.role, b.also_valet), u.phone, u.email, auth.hashPassword(b.password));
+  TENANCY.indexLogin(u.username, TENANCY.companyId(), Number(r.lastInsertRowid));
   send(res, 201, { id: Number(r.lastInsertRowid) });
 });
 route('PUT', '/api/users/:id', ADMIN, async (req, res, p, me) => {
@@ -157,6 +172,7 @@ route('DELETE', '/api/users/:id', ADMIN, (req, res, p, me) => {
     db.prepare('DELETE FROM users WHERE id = ?').run(id); // linked rows are set to "nobody" or removed by the database's foreign keys
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); throw e; }
+  TENANCY.unindexLogin(u.username, TENANCY.companyId());
   for (const r of streams.get(id) || []) { try { r.end(); } catch {} }
   streams.delete(id);
   console.log(`[users] ${me.name} deleted the login "${u.username}" (${u.name}, ${u.role})`);
@@ -509,7 +525,7 @@ function partsTouched(id, { fromSheet = false } = {}) {
 // Waits a minute after the order is marked Ordered, so an ETA or dealer typed right after makes it into the message.
 // Posted once per order (ordered_msg_id); orders still waiting after a restart are posted then.
 const PARTS_MSG_DELAY = Number(process.env.PARTS_MSG_DELAY_MS ?? 60000);
-const partsMsgTimers = new Map();
+const partsMsgTimers = new TENANCY.CompanyMap();
 function partsOrderedSoon(id) {
   if (partsMsgTimers.has(id)) return;
   partsMsgTimers.set(id, setTimeout(() => { partsMsgTimers.delete(id); try { postPartsOrdered(id); } catch (e) { console.error('[parts ordered message]', e.message); } }, PARTS_MSG_DELAY));
@@ -2004,7 +2020,7 @@ function readCountSheetDoc(docId, source, by) {
 // to the job (so it goes to Drive's DIRECTION TO PAY folder) and emailed to the customer. Sent once per amount: if
 // AMOUNT APPROVED changes after delivery, an updated copy is made and sent.
 const FINAL_AUTH = require('./src/final-authorization');
-const finalAuthBusy = new Set();
+const finalAuthBusy = new TENANCY.CompanySet();
 const isDelivered = j => !!j.gone || GRID.splitStatuses(j.task_status).some(s => GRID.DELIVERED_STATUSES.includes(String(s).toUpperCase()));
 const usDate = d => { const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${Number(m[2])}/${Number(m[3])}/${m[1]}` : String(d || ''); };
 async function sendFinalAuthorization(jobId, { by = 'Automatic', force = false } = {}) {
@@ -2246,7 +2262,7 @@ const { parseEstimate } = require('./src/bms');
 const IMPORT_FIELDS = ['first_name', 'last_name', 'customer_phone', 'customer_email', 'address', 'city', 'st', 'zip', 'vehicle', 'cust_year', 'cust_make', 'cust_model',
   'cust_color', 'cust_vin', 'cust_plate', 'insurance', 'policy_no', 'claim_number', 'deductible', 'dol', 'adj_name', 'adj_phone', 'adj_email', 'ro_number', 'estimate_total'];
 const ALWAYS_UPDATE = ['estimate_total', 'ro_number']; // a newer estimate/supplement always wins for these
-const pendingImports = new Map(); // id -> { fields, xml | pdf+parsed, filename, at }
+const pendingImports = new TENANCY.CompanyMap(); // id -> { fields, xml | pdf+parsed, filename, at }
 // CCC printouts (PDF): until CCC approves the XML export / Secure Share, the shop's own PDFs are read instead
 const CCCPDF = require('./src/cccpdf');
 const isPdf = buf => buf.length > 5 && buf.subarray(0, 5).toString('latin1') === '%PDF-';
@@ -2865,7 +2881,7 @@ route('GET', '/api/files/sig/:id/(?<who>customer|valet|initials|addl|auth)', ANY
 
 // ---------- messaging ----------
 // Live updates: each logged-in browser keeps one Server-Sent Events connection open.
-const streams = new Map(); // userId -> Set(res)
+const streams = new TENANCY.CompanyMap(); // userId -> Set(res)
 function pushTo(userIds, event, data) {
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const id of new Set(userIds)) for (const res of streams.get(id) || []) { try { res.write(payload); } catch {} }
@@ -3017,7 +3033,13 @@ function serveStatic(req, res, url) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
+// Each request runs inside the company its login belongs to (or no company: login page, static files)
+const server = http.createServer((req, res) => {
+  const co = auth.companyOf(req);
+  if (co == null) return handle(req, res);
+  return TENANCY.runAs(co, () => handle(req, res));
+});
+async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (WEBSITE.serve(req, res, url)) return; // public website (dentcenterphoenix.com, or /site/ on any address)
@@ -3039,7 +3061,7 @@ const server = http.createServer(async (req, res) => {
     if (!(e instanceof HttpError)) console.error(e);
     if (!res.headersSent) send(res, e.status || 500, { error: e.status ? e.message : 'Something went wrong: ' + e.message });
   }
-});
+}
 
 // ---------- Public website + Fleet Sales (src/website.js, pages in public/site/) ----------
 const WEBSITE = require('./src/website')({ db, route, send, readBody, HttpError, storage, STAFF, salesVehicle, saleOut, getVehicle });
@@ -3097,7 +3119,7 @@ const PAPERWORK = require('./src/paperwork')({ db, route, send, readBody, HttpEr
 // ---------- Accounting: chart of accounts, journal, automatic entries, reports (src/accounting.js, public/accounting.js) ----------
 require('./src/accounting')({ db, route, send, readBody, HttpError, ADMIN, today, fleetCategories: CATEGORIES, jobCostTypes: JOB_COST_TYPES, paymentKinds: GRID.PAYMENT_KINDS, saveReceiptFile, storage });
 // ---------- Database backups: daily copy + admin download (src/backup.js) ----------
-require('./src/backup')({ db, dataDir: path.dirname(require('./src/db').DB_PATH), route, send, HttpError, ADMIN,
+require('./src/backup')({ db, route, send, HttpError, ADMIN,
   onDownload: me => db.prepare('INSERT INTO acct_log (by_name, action, detail) VALUES (?, ?, ?)').run(me.name, 'backup_download', 'Downloaded a database backup') });
 
 // ---------- Canvassing: door knocking, territories, leads → jobs (src/canvass.js) ----------
@@ -3112,6 +3134,10 @@ const STORMS = require('./src/storms');
 STORMS.register({ route, send, readBody, HttpError, push, sendEmail });
 require('./src/sales-stats').register({ route, send, readBody, HttpError, STATUSES: require('./src/canvass').STATUSES });
 
+// ---------- Companies page for the platform owner (src/platform.js, public/companies.js) ----------
+require('./src/platform')({ route, send, readBody, HttpError, auth });
+
+TENANCY.prepareCompanies(); // every company database brought up to the tables created above
 auth.bootstrapAdmin();
 storage.init().catch(e => console.error('[storage] init failed:', e.message));
 server.listen(PORT, () => {
@@ -3119,4 +3145,5 @@ server.listen(PORT, () => {
   console.log(`Email provider: ${provider()}${provider() === 'console' ? ' (emails are printed here, not sent — set RESEND_API_KEY or SENDGRID_API_KEY)' : ''}`);
   console.log(`File storage: ${storage.mode()}${storage.mode() === 'local' ? ' (set SUPABASE_URL and SUPABASE_SERVICE_KEY to store photos in Supabase)' : ` (bucket "${storage.BUCKET}")`}`);
   if (process.env.DISABLE_SCHEDULER !== '1') { STORMS.start({ push, sendEmail }); startScheduler(); DEALER?.start(); MAIL.start(); setInterval(() => { try { pickupReminders(); } catch (e) { console.error('[reminders]', e.message); } }, 5 * 60 * 1000); }
+  TENANCY.endBoot(); // background jobs above run once per company; from here on every database call has a company
 });

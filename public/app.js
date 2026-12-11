@@ -93,6 +93,7 @@ async function route() {
     if (h === '/settings') return await renderSettings();
     if (h === '/status-split') return await renderStatusSplit();
     if (h === '/users') return await renderUsers();
+    if (h === '/companies') return await renderCompanies($app);
     if (h === '/activity') return await renderActivity();
     if (h === '/visitors') return await renderVisitors();
     if (h === '/account') return renderAccount();
@@ -1179,8 +1180,9 @@ async function start() {
     });
     if (crew && (!location.hash || location.hash === '#/')) location.hash = '#/my';
     // office & admin: the menu is split into sections (public/sections.js), and they start on Home
-    if (!crew) { if (!document.getElementById('secnav')) Sections.mount(nav, ME.role, me.statusSplit); if (!location.hash) history.replaceState(null, '', '#/home'); }
+    if (!crew) { if (!document.getElementById('secnav')) Sections.mount(nav, ME.role, me.statusSplit, me.platformOwner); if (!location.hash) history.replaceState(null, '', '#/home'); }
     document.getElementById('who').textContent = ME.name;
+    if (me.company) { document.getElementById('who').title = me.company.name; document.title = me.company.name + ' · Operations Console'; }
     // English / Español switch: techs (their pages are translated), and anyone already on Spanish so they can switch back
     const lt = document.getElementById('langtoggle');
     if (ME.role === 'tech' || DCLang.es()) { lt.textContent = DCLang.toggleLabel(); lt.classList.remove('hidden'); lt.onclick = () => DCLang.toggle(); }

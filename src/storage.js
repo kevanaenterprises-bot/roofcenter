@@ -6,8 +6,17 @@ const path = require('node:path');
 
 const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SECRET_KEY || '';
-const BUCKET = process.env.SUPABASE_BUCKET || 'dentcenter';
+const BUCKET = process.env.SUPABASE_BUCKET || 'roofcenter';
 const LOCAL_DIR = path.join(process.env.DATA_DIR || path.join(__dirname, '..', 'data'), 'files');
+
+// Every company's files live under their own folder: c<company id>/<key>. The keys saved in the database stay
+// as they were (without the folder); the folder is added here, from the company the request belongs to.
+const tenancy = require('./tenancy');
+function scoped(key) {
+  const co = tenancy.companyId();
+  if (co == null) throw new Error('No company selected for this file');
+  return `c${co}/${key}`;
+}
 
 const mode = () => (SB_URL && SB_KEY ? 'supabase' : 'local');
 
@@ -39,11 +48,12 @@ async function init() {
 }
 
 async function put(key, buffer, contentType) {
+  const given = key; key = scoped(key);
   if (mode() === 'local') {
     const p = safeLocalPath(key);
     fs.mkdirSync(path.dirname(p), { recursive: true });
     fs.writeFileSync(p, buffer);
-    return key;
+    return given;
   }
   let lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -51,7 +61,7 @@ async function put(key, buffer, contentType) {
       const res = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${encodeKey(key)}`, {
         method: 'POST', headers: sbHeaders({ 'Content-Type': contentType, 'x-upsert': 'true' }), body: buffer,
       });
-      if (res.ok) return key;
+      if (res.ok) return given;
       lastErr = new Error(`Supabase upload failed (${res.status}): ${await res.text()}`);
       if (res.status < 500) break;
     } catch (e) { lastErr = e; }
@@ -61,6 +71,7 @@ async function put(key, buffer, contentType) {
 }
 
 async function get(key) {
+  key = scoped(key);
   if (mode() === 'local') return fs.readFileSync(safeLocalPath(key));
   const res = await fetch(`${SB_URL}/storage/v1/object/authenticated/${BUCKET}/${encodeKey(key)}`, { headers: sbHeaders() });
   if (!res.ok) throw new Error(`Supabase download failed (${res.status})`);
@@ -68,6 +79,7 @@ async function get(key) {
 }
 
 async function remove(key) {
+  key = scoped(key);
   if (mode() === 'local') { try { fs.unlinkSync(safeLocalPath(key)); } catch {} return; }
   await fetch(`${SB_URL}/storage/v1/object/${BUCKET}`, {
     method: 'DELETE', headers: sbHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: [key] }),

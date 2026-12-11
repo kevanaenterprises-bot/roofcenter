@@ -27,6 +27,7 @@
     settings:    { href: '#/settings',    label: 'Settings',          hint: 'Emails, switches and connections', admin: true },
     cameras:     { href: '#/cameras',     label: 'Cameras',           hint: 'Shop cameras', admin: true },
     monitor:     { href: '#/monitor',     label: 'Monitoring',        hint: 'Is everything running', admin: true },
+    companies:   { href: '#/companies',   label: 'Companies',         hint: 'Roofing companies using the app', owner: true },
   };
   const SECTIONS = [
     { key: 'jobs',       icon: '🏠', label: 'Jobs',       blurb: 'Customers, inspections and paperwork',
@@ -38,11 +39,11 @@
     { key: 'accounting', icon: '💵', label: 'Accounting', blurb: 'Books, receipts and billing',
       pages: ['accounting', 'receipts', 'money', 'paperopen', 'jobs', 'returns', 'paperwork', 'upload', 'labor', 'timeclock'] },
     { key: 'admin',      icon: '⚙️', label: 'Admin',      blurb: 'Users, settings and cameras',
-      pages: ['users', 'settings', 'cameras', 'monitor'] },
+      pages: ['users', 'settings', 'cameras', 'monitor', 'companies'] },
   ];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let role = null, split = false;
-  const pagesOf = s => s.pages.map(k => ({ key: k, ...PAGES[k] })).filter(p => (!p.admin || role === 'admin') && (!p.split || split));
+  let role = null, split = false, owner = false;
+  const pagesOf = s => s.pages.map(k => ({ key: k, ...PAGES[k] })).filter(p => (!p.admin || role === 'admin') && (!p.split || split) && (!p.owner || owner));
   const visible = () => SECTIONS.map(s => ({ ...s, list: pagesOf(s) })).filter(s => s.list.length);
 
   // Which page the address is on (the longest matching href wins; Rental fleet's "#/" only matches itself and car pages)
@@ -76,8 +77,8 @@
   // ---- top bar ----
   let bar = null;
   function closeMenus() { bar?.querySelectorAll('.sec.open').forEach(s => s.classList.remove('open')); }
-  function mount(navEl, meRole, statusSplit) {
-    role = meRole; split = !!statusSplit;
+  function mount(navEl, meRole, statusSplit, platformOwner) {
+    role = meRole; split = !!statusSplit; owner = !!platformOwner;
     bar = document.createElement('div');
     bar.id = 'secnav';
     bar.innerHTML = `<a href="#/home" class="sec-home" data-sec="home">🏠 Home</a>` + visible().map(s => `
