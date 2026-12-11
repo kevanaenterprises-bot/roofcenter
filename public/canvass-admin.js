@@ -629,7 +629,7 @@ function letterHtml(r, T) {
   const sig = r.rep_has_sig && r.rep_id ? `${location.origin}/api/canvass/letters/signature/${r.rep_id}` : (r.sig_url || '');
   const win = T.window !== 'no';
   return `<section class="pg ${win ? 'win' : ''}">
-    <img class="logo" src="${location.origin}/logo.png" alt="">
+    <img class="logo" src="${location.origin}/api/brand/logo" alt="">
     ${win ? `<div class="to">${esc(r.owner_name ? f.name : 'Current Resident')}<br>${esc(r.address || '')}<br>${esc([r.city, r.st].filter(Boolean).join(', '))} ${esc(r.zip || '')}</div>` : ''}
     <div class="main"><div class="date">${esc(f.date)}</div><div class="body">${letterMarkup(T.body, f, sig)}</div></div></section>`;
 }

@@ -8,7 +8,8 @@
 //  - Anything else (a scanned paper form uploaded by the office): a one-page "final amount" sheet is added at the end.
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
-const OUR_TITLE = /^Roof Center Repair Authorization/i;
+// Sheets made by src/signup-form.js are titled "<company> Authorization & Direction to Pay - Job …"
+const OUR_TITLE = /Authorization & Direction to Pay - Job /i;
 const INK = rgb(0.1, 0.11, 0.13), GRAY = rgb(0.42, 0.45, 0.5), RULE = rgb(0.6, 0.62, 0.66);
 const clean = s => String(s ?? '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
 const money = n => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -53,7 +54,7 @@ async function buildFinalAuthorization(original, { amount, deliveredText, jobNo,
     const page = doc.addPage([W, H]);
     let y = H - 72;
     const t = (s, x, yy, size, f = font, color = INK) => page.drawText(clean(s), { x, y: yy, size, font: f, color });
-    t('THE ROOF CENTER', M + 40, y, 18, bold); y -= 22;
+    t(require('./brand').profile().name.toUpperCase(), M + 40, y, 18, bold); y -= 22;
     t('Repair Authorization & Direction to Pay - Final Amount', M + 40, y, 12, font, GRAY); y -= 40;
     for (const [label, value] of [['Job #', jobNo], ['Customer', customer], ['Vehicle', vehicle], ['Insurance', insurance], ['Claim #', claim], ['Delivered', deliveredText]]) {
       if (!value) continue;
@@ -68,7 +69,7 @@ async function buildFinalAuthorization(original, { amount, deliveredText, jobNo,
     y -= 30;
     t('The amount approved for the repair of this vehicle. It completes the repair authorization & direction to pay on the previous page(s).', M + 40, y, 8.5, font, GRAY);
   }
-  doc.setTitle(`Roof Center Repair Authorization & Direction to Pay - FINAL - Job ${jobNo}`);
+  doc.setTitle(`${require('./brand').profile().name} Authorization & Direction to Pay - FINAL - Job ${jobNo}`);
   doc.setModificationDate(new Date());
   return Buffer.from(await doc.save());
 }

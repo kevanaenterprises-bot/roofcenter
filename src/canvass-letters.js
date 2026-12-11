@@ -44,54 +44,56 @@ const STATUS_LABEL = { queued: 'To print', printed: 'Printed', mailed: 'Mailed',
 // {name}, {car}, {address}, {date}, {rep}, {rep_title}, {rep_phone}, {rep_email}, {web}, {phone}, and {signature} (the rep's
 // signature drawn on their phone). Formatting: **bold**, *italic*, ***bold italic***, __bold italic underline__, ==highlight==,
 // "# Heading" = a bullet heading, "- item" = a bullet. A blank line starts a new paragraph.
+// The standard letter for a roofing company. The sender block (name, address, phone, website) is blank here and filled
+// from the company's profile (Settings → Company profile) unless the company types its own on the letter page.
 const DEFAULT_TEMPLATE = {
-  from_name: 'The Roof Center',
-  from_lines: '2510 W Dunlap Ave\nPhoenix, AZ 85021',
-  phone: '1-866-401-4245',
-  web: 'www.thedentcenter.com',
+  from_name: '',
+  from_lines: '',
+  phone: '',
+  web: '',
   window: 'yes',                          // print the homeowner's address for a #10 window envelope
   body: `Dear {first}
 
-I recently stopped by your home because of all the Hail Damage on your ***{car}***.
+I recently stopped by your home at {address} after the recent storm in your area. Hail and high winds often damage a roof in ways that are hard to see from the ground: bruised or cracked shingles, lost granules, dented vents and flashing, and damaged gutters.
 
-==In the next few weeks you will be faced with many options as far as repair facilities go. With only the literature that we provide, it will be very difficult for you to distinguish the reputable company like ourselves from the One-and-two-man operations that "fly by night". This is a __personal invitation__ to come by our shop and one of our team of 25 plus employees will be more than happy to show you around. Then go by the competition ...==
+==Left alone, storm damage can turn into leaks, and most insurance policies set a time limit for filing a claim.==
 
-In this past year our company has helped over 3000 satisfied customers with their auto hail repair and we would like to earn your business as well. In the past 30 years we have repaired over 50 000 vehicles.
+# A Free Roof Inspection
+We will inspect your roof, gutters and siding at no cost, take photos of everything we find, and walk you through it. If there's no damage, we'll tell you so.
 
-# Pay No Deductible
-We specialize in working with insurance companies. We have an advertising tradeoff, a yard sign for your deductible! We will do the job right for only what the insurance company pays. __You pay nothing__.
+# We Work With Your Insurance Company
+If there is damage, we can meet your insurance adjuster at your home so nothing gets missed, and help you through the claim from start to finish.
 
-# Courtesy Loaner Car
-In addition to waiving your deductible, we will also assist you with a loaner vehicle. 5 minutes of paperwork done at your house - ***WE DO THE REST!***
+# Licensed, Insured and Local
+We are a licensed and insured roofing contractor, and our work comes with a written workmanship warranty.
 
-# The Law
-Under __Arizona Law__, your insurance company __cannot raise your premiums__ for damage you didn't cause, like hail (A.R.S. 20-263). __Nor__ can they tell you where to have your car repaired: you have the right to choose your repair shop (A.R.S. 20-468).
+The process is simple:
+- A representative __inspects your roof with you__ and documents the damage
+- If you file a claim, we __meet your adjuster__ at your home
+- Once your claim is approved, we __schedule your new roof__ and keep you updated until the job is done
 
-# Recover Your Investment
-The average hail claim in your neighborhood exceeds __$5,000__. If you plan to __trade__ your vehicle __with__ the hail damage, __expect to lose__ at least that amount of money in the transaction at the dealership.
+Please call or text me to set up your free inspection.
 
-The process proceeds as follows:
-- A representative __comes to your house to assess the damage with you__ and set up the paperwork
-- We will __deliver you a rental car__ (home or work), pick up your vehicle and handle the repair process with your insurance company
-- Your __adjuster will come to the shop to inspect the vehicle__ and provide us with an approved estimate
-- We will call you when your vehicle is complete!
-
-All repairs are __100% Satisfaction Guaranteed__ and come with a __Lifetime Warranty__.
-
-Best regards,
+Sincerely,
 
 {signature}
 **{rep}**
-**-{rep_title}-**
+**{rep_title}**
 **{rep_phone}**
 **{rep_email}**
-**{web}**
-
-**2510 W Dunlap Ave**
-**Phoenix AZ 85021**`,
+**{web}**`,
 };
 const setting = k => db.prepare('SELECT value FROM settings WHERE key = ?').get(k)?.value || '';
-function template() { try { return { ...DEFAULT_TEMPLATE, ...JSON.parse(setting('scout_letter_template') || '{}') }; } catch { return { ...DEFAULT_TEMPLATE }; } }
+// The letter as the company set it up, with the sender block filled from the company profile where it's blank
+function template() {
+  let t; try { t = { ...DEFAULT_TEMPLATE, ...JSON.parse(setting('scout_letter_template') || '{}') }; } catch { t = { ...DEFAULT_TEMPLATE }; }
+  const b = require('./brand').profile();
+  if (!String(t.from_name || '').trim()) t.from_name = b.name;
+  if (!String(t.from_lines || '').trim()) t.from_lines = b.address.join('\n');
+  if (!String(t.phone || '').trim()) t.phone = b.phone;
+  if (!String(t.web || '').trim()) t.web = b.website;
+  return t;
+}
 
 const norm = s => String(s || '').toLowerCase().replace(/[.,#]/g, ' ').replace(/\s+/g, ' ').trim();
 

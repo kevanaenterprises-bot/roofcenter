@@ -485,6 +485,8 @@ async function renderVehicleForm(id) {
 // ---------- settings ----------
 async function renderSettings() {
   const s = await api('GET', '/api/settings');
+  // the standard sign-up form wording, shown as the placeholder under Company profile
+  const BRAND_DEFAULTS = await api('GET', '/api/brand').then(p => ({ auth: s.authorization_text ? '' : p.authText, dtp: s.dtp_text ? '' : p.dtpText })).catch(() => ({ auth: '', dtp: '' }));
   const f = (name, label, attrs = '', help = '') =>
     `<div><label>${label}<input name="${name}" value="${esc(s[name] ?? '')}" ${attrs}></label>${help ? `<div class="help">${help}</div>` : ''}</div>`;
   const prov = META.emailProvider;
@@ -497,6 +499,26 @@ async function renderSettings() {
     : `<p class="muted">Inspection photos and PDFs are stored in Supabase.</p>`}
   ${integ}
   <form id="sf">
+    <div class="card" id="company-profile"><h2>Company profile</h2>
+      <p class="muted">Your company's name and details as customers see them: on the console, sign-up forms, PDFs, scouting letters and emails.</p>
+      <div class="row" style="align-items:center">
+        <div><img id="cp-logo" src="/api/brand/logo?t=${Date.now()}" alt="Logo" style="max-height:64px;max-width:260px;background:#fff;border:1px solid var(--line,#ddd);border-radius:6px;padding:6px"></div>
+        <div><label>Logo<input type="file" id="cp-logo-file" accept="image/png,image/jpeg"></label><div class="help">A PNG or JPG, ideally wide (about 3 times wider than tall) on a white or clear background. ${s.company_logo_key ? '<a href="#" id="cp-logo-del">Remove the logo</a>' : 'Until you add one, the standard Roof Center logo is used.'}</div></div>
+      </div>
+      <div class="row">${f('company_name', 'Company name', 'placeholder="e.g. Acme Roofing"')}${f('company_legal_name', 'Legal name', 'placeholder="e.g. Acme Roofing LLC"', 'On contracts. Blank = company name.')}</div>
+      <div class="row">${f('company_phone', 'Phone', 'type="tel"')}${f('company_email', 'Email', 'type="email"')}${f('company_website', 'Website', 'placeholder="www.acmeroofing.com"')}</div>
+      <div class="row">${f('company_license', 'Contractor license #')}${f('company_tax_id', 'Tax ID (EIN)', '', 'Printed on the direction to pay.')}${f('company_tagline', 'Tagline', 'placeholder="Roofing · Gutters · Storm Restoration"', 'Under the logo on forms.')}</div>
+      <div class="row">
+        <div><label>Office address<textarea name="company_address" rows="3" placeholder="123 Main St&#10;Dallas, TX 75201">${esc(s.company_address || '')}</textarea></label><div class="help">One line per line, as it goes on an envelope.</div></div>
+        <div><label>Mail insurance checks to<textarea name="payment_mail_to" rows="3" placeholder="Blank = your legal name and office address">${esc(s.payment_mail_to || '')}</textarea></label><div class="help">The address on the direction to pay.</div></div>
+      </div>
+      <details style="margin-top:8px"><summary><b>Sign-up form wording</b> <span class="muted">— the homeowner's authorization and direction to pay</span></summary>
+        <p class="help">Have your attorney check this wording for your state. Leave a box blank to use the standard wording shown in grey.</p>
+        <label>Authorization<textarea name="authorization_text" rows="4" placeholder="${esc(BRAND_DEFAULTS.auth)}">${esc(s.authorization_text || '')}</textarea></label>
+        <label>Direction to pay<textarea name="dtp_text" rows="3" placeholder="${esc(BRAND_DEFAULTS.dtp)}">${esc(s.dtp_text || '')}</textarea></label>
+      </details>
+      <div style="margin-top:10px"><button class="primary">Save</button></div>
+    </div>
     <div class="card"><h2>Reminder emails</h2>
       ${prov === 'console' ? `<div class="alert amber">Email sending isn't set up on the server yet, so reminders are written to the server log instead of emailed. See the README ("Email setup") — it takes about 5 minutes with a free Resend account.</div>` : `<p class="muted">Sending through <b>${esc(prov)}</b>.</p>`}
       <div class="row">${f('manager_emails', 'Fleet manager email(s)', 'placeholder="fleet@dentcenter.com, owner@dentcenter.com"', 'Separate multiple addresses with commas.')}</div>
@@ -563,6 +585,20 @@ async function renderSettings() {
   bindIntegrations();
   const sf = document.getElementById('sf');
   sf.onsubmit = async e => { e.preventDefault(); try { await api('PUT', '/api/settings', formData(sf)); toast('Settings saved'); } catch (err) { fail(err); } };
+  // Company logo: upload / remove (src/brand.js)
+  document.getElementById('cp-logo-file').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    if (file.size > 5e6) return toast('That picture is too big — keep it under 5 MB.', true);
+    try {
+      const r = await fetch('/api/brand/logo', { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Upload failed');
+      toast('Logo saved'); const t = Date.now();
+      document.getElementById('cp-logo').src = '/api/brand/logo?t=' + t;
+      const hb = document.querySelector('header .brand img'); if (hb) hb.src = '/api/brand/logo?t=' + t;
+    } catch (err) { fail(err); }
+  };
+  const del = document.getElementById('cp-logo-del');
+  if (del) del.onclick = async e => { e.preventDefault(); try { await api('DELETE', '/api/brand/logo'); toast('Logo removed'); renderSettings(); } catch (err) { fail(err); } };
   const saveThen = async (path) => { try { await api('PUT', '/api/settings', formData(sf)); const r = await api('POST', path); toast(r.message); } catch (err) { fail(err); } };
   document.getElementById('test').onclick = () => saveThen('/api/reminders/test');
   document.getElementById('run').onclick = () => saveThen('/api/reminders/run');
@@ -1182,7 +1218,11 @@ async function start() {
     // office & admin: the menu is split into sections (public/sections.js), and they start on Home
     if (!crew) { if (!document.getElementById('secnav')) Sections.mount(nav, ME.role, me.statusSplit, me.platformOwner); if (!location.hash) history.replaceState(null, '', '#/home'); }
     document.getElementById('who').textContent = ME.name;
-    if (me.company) { document.getElementById('who').title = me.company.name; document.title = me.company.name + ' · Operations Console'; }
+    if (me.company) {
+      document.getElementById('who').title = me.company.name; document.title = me.company.name + ' · Operations Console';
+      // the company's own logo (Settings → Company profile)
+      const bimg = document.querySelector('header .brand img'); if (bimg) { bimg.src = '/api/brand/logo'; bimg.alt = me.company.name; }
+    }
     // English / Español switch: techs (their pages are translated), and anyone already on Spanish so they can switch back
     const lt = document.getElementById('langtoggle');
     if (ME.role === 'tech' || DCLang.es()) { lt.textContent = DCLang.toggleLabel(); lt.classList.remove('hidden'); lt.onclick = () => DCLang.toggle(); }

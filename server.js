@@ -17,6 +17,7 @@ const GRID = require('./src/grid');
 const AGREEMENT = require('./src/agreement');
 const CAR_DIAGRAM = require('./src/car-diagram');
 const SIGNUP_FORM = require('./src/signup-form');
+const BRAND = require('./src/brand'); // the company's name, logo, address… (Settings → Company profile)
 const secure = require('./src/secure');
 const push = require('./src/push');
 
@@ -257,7 +258,7 @@ route('GET', '/api/meta', WITH_TECH, (req, res) => send(res, 200, {
   categories: CATEGORIES, today: today(), emailProvider: provider(), storage: storage.mode(),
   inspectionTypes: INSPECTION_TYPES, jobStatuses: JOB_STATUSES, signoffText: getSettings().signoff_text, stages: STAGES,
   agreement: { ...AGREEMENT, FUEL_TEXT: AGREEMENT.fuelPolicy(getSettings().fuel_service_fee) }, carDiagram: CAR_DIAGRAM,
-  authForm: { authText: SIGNUP_FORM.AUTH_TEXT, dtp: SIGNUP_FORM.DTP, facilities: SIGNUP_FORM.FACILITIES },
+  authForm: { authText: SIGNUP_FORM.authText(), dtp: SIGNUP_FORM.dtp(), facilities: SIGNUP_FORM.facilities() }, company: BRAND.profile(),
   insurers: db.prepare("SELECT name FROM vendors WHERE type = 'insurance' AND active = 1 ORDER BY name COLLATE NOCASE").all().map(v => v.name),
   pickupWindows: db.prepare("SELECT value FROM lists WHERE list_key = 'pickup_window' ORDER BY sort, id").all().map(r => r.value),
   jobCostTypes: JOB_COST_TYPES, docKinds: GRID.DOC_KINDS, vehicleDocKinds: GRID.VEHICLE_DOC_KINDS,
@@ -1140,11 +1141,13 @@ route('DELETE', '/api/records/:id', STAFF, (req, res, p) => {
 
 // ---------- settings / reminders / export ----------
 route('GET', '/api/settings', STAFF, (req, res) => { const s = getSettings(); delete s.vapid_keys; delete s.qb_lock; delete s.status_split_backup; for (const k of Object.keys(s)) if (k.startsWith('gsheet_')) delete s[k]; send(res, 200, s); });
-route('PUT', '/api/settings', ADMIN, async (req, res) => { const b = await readBody(req); delete b.qb_lock; const s = saveSettings(b); delete s.vapid_keys; delete s.qb_lock; delete s.status_split_backup; send(res, 200, s); });
+route('PUT', '/api/settings', ADMIN, async (req, res) => { const b = await readBody(req); delete b.qb_lock; delete b.company_logo_key; const s = saveSettings(b);
+  // the company name on the platform's company list follows the profile
+  if (String(b.company_name || '').trim()) TENANCY.platform.prepare('UPDATE companies SET name = ? WHERE id = ?').run(String(b.company_name).trim().slice(0, 120), TENANCY.companyId()); delete s.vapid_keys; delete s.qb_lock; delete s.status_split_backup; send(res, 200, s); });
 route('POST', '/api/reminders/run', STAFF, async (req, res) => send(res, 200, await runReminderCheck()));
 route('POST', '/api/reminders/test', STAFF, async (req, res) => {
   if (!String(getSettings().manager_emails || '').trim()) throw new HttpError(400, 'Enter at least one fleet manager email first, then send the test.');
-  const r = await sendEmail({ to: getSettings().manager_emails, subject: 'Roof Center fleet console — test email',
+  const r = await sendEmail({ to: getSettings().manager_emails, subject: `${BRAND.profile().name} console — test email`,
     text: 'This is a test. Fleet reminders will arrive at this address.', html: '<p>This is a test. Fleet reminders will arrive at this address.</p>' });
   send(res, 200, { message: r.simulated ? `No email provider is set up yet — the test was written to the server log instead of sent to ${r.to.join(', ')}.` : `Test email sent to ${r.to.join(', ')}.` });
 });
@@ -1508,7 +1511,7 @@ route('POST', '/api/push/subscribe', EVERYONE, async (req, res, p, me) => {
 });
 route('POST', '/api/push/unsubscribe', EVERYONE, async (req, res, p, me) => { push.unsubscribe((await readBody(req)).endpoint); send(res, 200, { ok: true }); });
 route('POST', '/api/push/test', EVERYONE, async (req, res, p, me) => {
-  const n = await push.notify([me.id], { title: 'Roof Center', body: 'Notifications are working on this device.', url: ['valet', 'tech'].includes(me.role) ? '/driver' : me.role === 'rep' ? '/canvass' : '/', tag: 'test' });
+  const n = await push.notify([me.id], { title: BRAND.profile().name, body: 'Notifications are working on this device.', url: ['valet', 'tech'].includes(me.role) ? '/driver' : me.role === 'rep' ? '/canvass' : '/', tag: 'test' });
   send(res, 200, { sent: n });
 });
 const valetUrl = id => `/driver#/job/${id}`;
@@ -2055,10 +2058,10 @@ async function sendFinalAuthorization(jobId, { by = 'Automatic', force = false }
     let emailMsg = 'No customer email on file, so it was saved but not emailed.';
     if (job.customer_email) {
       const updatedNote = last ? ' This replaces the copy we sent earlier — the approved amount changed.' : '';
-      const subject = `Your Roof Center repair authorization — final amount — job ${no}`;
-      const text = `Hi ${job.customer_name},\n\nThank you for choosing The Roof Center. Attached is the final copy of the repair authorization & direction to pay you signed, showing the final amount of ${amountText} approved for the repair of your ${job.vehicle || 'vehicle'}.${updatedNote} Please keep it for your records.\n\nQuestions? Call us at ${SIGNUP_FORM.COMPANY.phone}.\n\nThe Roof Center`;
+      const subject = `Your ${BRAND.profile().name} repair authorization — final amount — job ${no}`;
+      const text = `Hi ${job.customer_name},\n\nThank you for choosing ${BRAND.profile().name}. Attached is the final copy of the repair authorization & direction to pay you signed, showing the final amount of ${amountText} approved for the repair of your ${job.vehicle || 'vehicle'}.${updatedNote} Please keep it for your records.\n\nQuestions? Call us at ${SIGNUP_FORM.COMPANY.phone}.\n\n${BRAND.profile().name}`;
       const h = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${h(job.customer_name)},</p><p>Thank you for choosing The Roof Center. Attached is the final copy of the repair authorization &amp; direction to pay you signed, showing the <b>final amount of ${amountText}</b> approved for the repair of your ${h(job.vehicle || 'vehicle')}.${updatedNote} Please keep it for your records.</p><p>Questions? Call us at ${SIGNUP_FORM.COMPANY.phone}.</p><p>The Roof Center</p></div>`;
+      const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${h(job.customer_name)},</p><p>Thank you for choosing ${BRAND.profile().name}. Attached is the final copy of the repair authorization &amp; direction to pay you signed, showing the <b>final amount of ${amountText}</b> approved for the repair of your ${h(job.vehicle || 'vehicle')}.${updatedNote} Please keep it for your records.</p><p>Questions? Call us at ${SIGNUP_FORM.COMPANY.phone}.</p><p>${BRAND.profile().name}</p></div>`;
       const filename = `DentCenter-final-authorization-${no}.pdf`;
       let status = 'sent', error = null;
       try { const r = await sendEmail({ to: job.customer_email, subject, text, html, attachments: [{ filename, content: pdf, type: 'application/pdf' }] }); if (r.simulated) status = 'simulated'; }
@@ -2713,11 +2716,11 @@ async function renderPdf(i, job) {
 
 async function emailReport(i, job, to, pdf, authPdf = null) {
   const type = INSPECTION_TYPES[i.type].label;
-  const subject = `Roof Center ${type} report — ${i.vehicle_desc}`;
+  const subject = `${BRAND.profile().name} ${type} report — ${i.vehicle_desc}`;
   const text = `Hi ${job.customer_name},\n\nAttached is the signed ${type.toLowerCase()} condition report for ${i.vehicle_desc}, signed ${fmtWhen(i.signed_at)}.\nIt includes the photos taken during the walk-around and both signatures. Please keep it for your records.\n\nThank you,\nRoof Center`;
   const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${job.customer_name.replace(/</g, '&lt;')},</p>
     <p>Attached is the signed <b>${type.toLowerCase()}</b> condition report for <b>${String(i.vehicle_desc).replace(/</g, '&lt;')}</b>, signed ${fmtWhen(i.signed_at)}.</p>
-    <p>It includes the photos taken during the walk-around and both signatures. Please keep it for your records.</p><p>Thank you,<br>Roof Center</p></div>`;
+    <p>It includes the photos taken during the walk-around and both signatures. Please keep it for your records.</p><p>Thank you,<br>${String(BRAND.profile().name).replace(/</g, "&lt;")}</p></div>`;
   const attachments = [{ filename: `DentCenter-${jobNumber(job.id)}-${i.type}-${i.id}.pdf`, content: pdf, type: 'application/pdf' }];
   if (authPdf) attachments.push({ filename: `DentCenter-authorization-${jobNumber(job.id)}.pdf`, content: authPdf, type: 'application/pdf' });
   const more = authPdf ? '\n\nAlso attached is the repair authorization and direction to pay you signed today.' : '';
@@ -2751,8 +2754,7 @@ route('POST', '/api/inspections/:id/sign', ANY, async (req, res, p, me) => {
   const authNeeded = needsAuthorization(i, job);
   const authSigPng = authNeeded ? dataUrlPng(b.authorization_sig) : null;
   if (authNeeded && !authSigPng) throw new HttpError(400, 'The customer needs to sign the repair authorization & direction to pay');
-  const facility = authNeeded ? SIGNUP_FORM.FACILITIES[b.facility] : null;
-  if (authNeeded && !facility) throw new HttpError(400, 'Pick the shop the car is going to (Addison or Phoenix)');
+  const facility = authNeeded ? (SIGNUP_FORM.facilities()[b.facility] || SIGNUP_FORM.facilities().main) : null;
   const mileage = b.mileage !== undefined ? int(b.mileage) : i.mileage;
   const gps = b.gps && isFinite(b.gps.lat) && isFinite(b.gps.lng) ? { lat: Number(b.gps.lat), lng: Number(b.gps.lng), acc: isFinite(b.gps.accuracy) ? Number(b.gps.accuracy) : null } : null;
 
@@ -3133,6 +3135,9 @@ require('./src/radar').register({ route, send, HttpError });
 const STORMS = require('./src/storms');
 STORMS.register({ route, send, readBody, HttpError, push, sendEmail });
 require('./src/sales-stats').register({ route, send, readBody, HttpError, STATUSES: require('./src/canvass').STATUSES });
+
+// ---------- Company profile: name, logo, address… (src/brand.js) ----------
+BRAND.register({ route, send, readRaw, HttpError, ADMIN, EVERYONE });
 
 // ---------- Companies page for the platform owner (src/platform.js, public/companies.js) ----------
 require('./src/platform')({ route, send, readBody, HttpError, auth });

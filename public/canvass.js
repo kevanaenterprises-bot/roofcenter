@@ -1004,6 +1004,7 @@ async function renderMe() {
 async function start() {
   try {
     ME = (await (await fetch('/api/me')).json()).user;
+    if (ME) { const hl = document.getElementById('hlogo'); if (hl) hl.src = '/api/brand/logo'; } // the company's own logo
     if (!ME) return renderLogin();
     if (ME.role === 'valet') { location.href = '/driver'; return; }
     CFG = await api('GET', '/api/canvass/config');

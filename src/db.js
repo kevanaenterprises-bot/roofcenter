@@ -599,6 +599,20 @@ db.exec(`CREATE TABLE IF NOT EXISTS user_activity (
 db.exec('CREATE INDEX IF NOT EXISTS idx_activity_user ON user_activity(user_id, last_seen)');
 
 const DEFAULT_SETTINGS = {
+  // Company profile (Settings → Company profile, src/brand.js): on the console, sign-up forms, PDFs, letters and emails
+  company_name: '',          // what customers see, e.g. "Acme Roofing"
+  company_legal_name: '',    // on contracts, e.g. "Acme Roofing LLC" (blank = company name)
+  company_tagline: '',       // under the logo on forms, e.g. "Roofing · Gutters · Storm Restoration"
+  company_address: '',       // office address, one line per line
+  company_phone: '',
+  company_email: '',
+  company_website: '',
+  company_license: '',       // contractor license number, printed on forms
+  company_tax_id: '',        // printed on the direction to pay
+  payment_mail_to: '',       // where insurance checks are mailed, one line per line (blank = company name + office address)
+  authorization_text: '',    // the homeowner's authorization on the sign-up form (blank = standard wording)
+  dtp_text: '',              // direction to pay wording (blank = standard wording)
+  company_logo_key: '',      // the uploaded logo, in file storage (set by the logo upload)
   manager_emails: '',        // comma-separated list of who gets reminder emails
   oil_lead_days: '7',        // warn this many days before an oil change is due
   oil_lead_miles: '500',     // ...or this many miles before

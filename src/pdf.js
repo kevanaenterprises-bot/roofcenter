@@ -3,8 +3,8 @@ const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
 const fs = require('node:fs');
 const path = require('node:path');
-let LOGO = null;
-try { LOGO = fs.readFileSync(path.join(__dirname, 'logo-pdf.png')); } catch {}
+// The company's logo and name (Settings → Company profile, src/brand.js)
+const brand = () => require('./brand');
 // Brand colors from thedentcenter.com
 const NAVY = rgb(0.302, 0.376, 0.647), GOLD = rgb(1, 0.867, 0), INK = rgb(0.12, 0.137, 0.157), GRAY = rgb(0.4, 0.45, 0.5), RED = rgb(0.75, 0.15, 0.15), LINE = rgb(0.85, 0.87, 0.9);
 const W = 612, H = 792, M = 40;
@@ -41,8 +41,8 @@ async function mergePdfs(buffers) {
     const pages = await out.copyPages(src, src.getPageIndices());
     pages.forEach(p => out.addPage(p));
   }
-  out.setTitle('The Roof Center Rental Agreement and Condition Report');
-  out.setAuthor('The Roof Center');
+  out.setTitle(`${brand().profile().name} Rental Agreement and Condition Report`);
+  out.setAuthor(brand().profile().name);
   return Buffer.from(await out.save());
 }
 
@@ -52,7 +52,7 @@ const clean = s => String(s ?? '').replace(/[‘’]/g, "'").replace(/[“”]/g
 async function buildReport(r) {
   const doc = await PDFDocument.create();
   doc.setTitle(`${r.typeLabel} - Job ${r.jobNumber}`);
-  doc.setAuthor('Roof Center');
+  doc.setAuthor(brand().profile().name);
   doc.setCreationDate(new Date());
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -95,13 +95,12 @@ async function buildReport(r) {
   // ---- Page 1: header ----
   newPage();
   // White header with the company logo and a yellow rule, matching the website
-  let logoImg = null;
-  if (LOGO) { try { logoImg = await doc.embedPng(LOGO); } catch {} }
+  const logoImg = await brand().embedLogo(doc);
   if (logoImg) {
     const lh = 46, lw = logoImg.width * (lh / logoImg.height);
     page.drawImage(logoImg, { x: M, y: H - 22 - lh, width: lw, height: lh });
   } else {
-    page.drawText('THE ROOF CENTER', { x: M, y: H - 46, size: 18, font: bold, color: INK });
+    page.drawText(clean(brand().profile().name.toUpperCase()), { x: M, y: H - 46, size: 18, font: bold, color: INK });
   }
   page.drawRectangle({ x: 0, y: H - 80, width: W, height: 5, color: GOLD });
   const t = clean(r.typeLabel).toUpperCase();
@@ -148,9 +147,9 @@ async function buildReport(r) {
     page.drawText(clean(name || '-'), { x, y: top - 107, size: 10, font });
   }
   await sigBox(M, r.customerSig, 'CUSTOMER SIGNATURE', r.customerSigner);
-  await sigBox(M + sigW + 20, r.valetSig, 'ROOF CENTER VALET SIGNATURE', r.valetName);
+  await sigBox(M + sigW + 20, r.valetSig, clean(brand().profile().name.toUpperCase() + ' SIGNATURE'), r.valetName);
   y -= 118;
-  text(`Signed electronically ${r.signedAtText}. ${r.gpsText !== '-' ? 'Location ' + r.gpsText + '. ' : ''}A copy of this report is kept on file with Roof Center${r.customerEmail ? ' and sent to ' + r.customerEmail : ''}.`, { size: 8, color: GRAY });
+  text(`Signed electronically ${r.signedAtText}. ${r.gpsText !== '-' ? 'Location ' + r.gpsText + '. ' : ''}A copy of this report is kept on file with ${brand().profile().name}${r.customerEmail ? ' and sent to ' + r.customerEmail : ''}.`, { size: 8, color: GRAY });
 
   async function drawPhoto(p, x, top, cellW, imgH) {
     page.drawRectangle({ x, y: top - imgH, width: cellW, height: imgH, color: rgb(0.95, 0.96, 0.97), borderColor: p.is_damage ? RED : LINE, borderWidth: p.is_damage ? 2 : 1 });
@@ -226,7 +225,7 @@ async function buildReport(r) {
   // Footer on every page
   const pages = doc.getPages();
   pages.forEach((pg, i) => {
-    const f = `The Roof Center - ${clean(r.typeLabel)} - Job ${clean(r.jobNumber)} - Report #${r.reportId} - Page ${i + 1} of ${pages.length}`;
+    const f = `${brand().profile().name} - ${clean(r.typeLabel)} - Job ${clean(r.jobNumber)} - Report #${r.reportId} - Page ${i + 1} of ${pages.length}`;
     pg.drawText(f, { x: M, y: 20, size: 7.5, font, color: GRAY });
   });
 
@@ -240,7 +239,7 @@ async function buildAgreement(o) {
   const { A, a } = o;
   const doc = await PDFDocument.create();
   doc.setTitle(`Rental Agreement ${o.ra}`);
-  doc.setAuthor('The Roof Center');
+  doc.setAuthor(brand().profile().name);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const M2 = 34, CW = W - 2 * M2;
@@ -291,8 +290,7 @@ async function buildAgreement(o) {
 
   // ---- Header ----
   newPage();
-  let logo = null;
-  if (LOGO) { try { logo = await doc.embedPng(LOGO); } catch {} }
+  const logo = await brand().embedLogo(doc);
   if (logo) { const lh = 40; page.drawImage(logo, { x: M2, y: H - M2 - lh, width: logo.width * lh / logo.height, height: lh }); }
   const title = A.TITLE;
   page.drawText(title, { x: W / 2 - bold.widthOfTextAtSize(title, 17) / 2 + 30, y: H - M2 - 22, size: 17, font: bold, color: INK });
@@ -397,11 +395,11 @@ async function buildAgreement(o) {
   page.drawText(clean('Prior damage: see the photos and notes in the Rental Drop-off Condition Report attached to this agreement.'), { x: M2, y: y - 4, size: 7.6, font: bold, color: INK });
   y -= 16;
 
-  page.drawText(clean(`Signed electronically ${o.signedAtText} with The Roof Center valet ${o.valetName || ''}${o.gpsText ? ' at GPS ' + o.gpsText : ''}.`), { x: M2, y: y, size: 7, font, color: GRAY });
+  page.drawText(clean(`Signed electronically ${o.signedAtText} with ${brand().profile().name} representative ${o.valetName || ''}${o.gpsText ? ' at GPS ' + o.gpsText : ''}.`), { x: M2, y: y, size: 7, font, color: GRAY });
 
   const pages = doc.getPages();
   pages.forEach((pg, k) => {
-    const f = clean(`The Roof Center Rental Agreement ${o.ra} - Page ${k + 1} of ${pages.length}`);
+    const f = clean(`${brand().profile().name} Rental Agreement ${o.ra} - Page ${k + 1} of ${pages.length}`);
     pg.drawText(f, { x: M2, y: 16, size: 7, font, color: GRAY });
   });
   return Buffer.from(await doc.save());

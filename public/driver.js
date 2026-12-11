@@ -1130,6 +1130,7 @@ async function renderCoverage(id) {
 async function start(justLoggedIn) {
   try {
     const me = await (await fetch('/api/me')).json();
+    if (me.user) { const hl = document.getElementById('hlogo'); if (hl) hl.src = '/api/brand/logo'; } // the company's own logo
     ME = me.user;
     if (!ME) return renderLogin();
     // Language: picked on the login screen just now → save it to this login; otherwise use what the login has saved
