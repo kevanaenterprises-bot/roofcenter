@@ -1,0 +1,16 @@
+.dcchat { display: flex; flex-direction: column; height: 100%; min-height: 0; background: #f7f9fb; border: 1px solid #e3e7ee; border-radius: 12px; overflow: hidden; }
+.dcchat-log { flex: 1; overflow-y: auto; padding: 12px 12px 4px; min-height: 0; overscroll-behavior: contain; }
+.dcchat-empty { color: #66727f; text-align: center; padding: 30px 10px; font-size: 14px; }
+.dcchat-day { text-align: center; font-size: 12px; color: #66727f; margin: 10px 0 6px; font-weight: 600; }
+.dcchat-msg { display: flex; flex-direction: column; align-items: flex-start; margin: 4px 0; max-width: 82%; }
+.dcchat-msg.mine { align-items: flex-end; margin-left: auto; }
+.dcchat-who { font-size: 12px; color: #66727f; font-weight: 600; margin: 0 0 2px 10px; }
+.dcchat-bubble { background: #fff; border: 1px solid #e3e7ee; padding: 8px 12px; border-radius: 16px 16px 16px 4px; font-size: 15px; line-height: 1.4; word-wrap: break-word; overflow-wrap: anywhere; color: #16202c; }
+.dcchat-msg.mine .dcchat-bubble { background: #2f3d73; color: #fff; border-color: #2f3d73; border-radius: 16px 16px 4px 16px; }
+.dcchat-msg.mine .dcchat-bubble a { color: #ffdd00; }
+.dcchat-msg.pending { opacity: .6; }
+.dcchat-msg.hit .dcchat-bubble { box-shadow: 0 0 0 3px #ffdd00; }
+.dcchat-time { font-size: 11px; color: #8b96a2; margin: 2px 8px 0; }
+.dcchat-form { display: flex; gap: 8px; padding: 8px; border-top: 1px solid #e3e7ee; background: #fff; align-items: flex-end; }
+.dcchat-form textarea { flex: 1; resize: none; font: inherit; font-size: 16px; padding: 9px 12px; border: 1px solid #c9d1db; border-radius: 18px; margin: 0; min-height: 40px; max-height: 140px; line-height: 1.35; }
+.dcchat-send { background: #2f3d73; color: #fff; border: none; border-radius: 18px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; flex: none; }

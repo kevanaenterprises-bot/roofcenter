@@ -1,0 +1,63 @@
+name: E2E click test
+
+# Nightly, plus on demand: from the Actions tab, or the "Run tests now" button in the console (Settings → Site health check).
+on:
+  schedule:
+    - cron: '17 9 * * *'   # 2:17 AM Arizona time (09:17 UTC) every night
+  workflow_dispatch:
+    inputs:
+      requested_by:
+        description: 'Who started the run (filled in by the console button)'
+        required: false
+        default: ''
+
+concurrency:
+  group: e2e
+  cancel-in-progress: false
+
+jobs:
+  click-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PORT: '3000'
+      DATA_DIR: ${{ github.workspace }}/.e2e-data   # brand-new empty database every run; production is never touched
+      APP_PASSWORD: e2e-${{ github.run_id }}
+      DISABLE_SCHEDULER: '1'
+      GITHUB_TOKEN: ''   # the test copy must not be able to start more runs
+      TZ: America/Phoenix
+      E2E_BASE_URL: http://localhost:3000
+      E2E_OUT: e2e-results
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install app + Playwright
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Start a throwaway copy of Dent Center
+        run: |
+          mkdir -p "$DATA_DIR"
+          nohup npm start > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/ > /dev/null && exit 0; sleep 1; done
+          cat server.log; exit 1
+
+      - name: Click every button
+        run: node e2e/crawl.js
+
+      - name: Server log
+        if: always()
+        run: cp server.log e2e-results/ 2>/dev/null; tail -n 200 server.log || true
+
+      - name: Save report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: e2e-results/
+          retention-days: 14

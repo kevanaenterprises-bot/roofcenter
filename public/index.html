@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Dent Center · Operations Console</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/chat.css">
+  <link rel="stylesheet" href="/kristy.css">
+  <link rel="stylesheet" href="/vendor/leaflet.css">
+  <link rel="stylesheet" href="/canvass.css">
+  <link rel="stylesheet" href="/countsheet.css">
+  <link rel="stylesheet" href="/mail.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/home" class="brand"><img src="/logo.png" alt="The Dent Center"><span>Operations<br>Console</span></a>
+    <nav id="nav" class="hidden">
+      <a href="#/my" data-crew="tech">My cars</a>
+      <a href="#/my" data-crew="valet">My jobs</a>
+      <a href="#/schedule" data-crew="valet">Schedule</a>
+      <a href="#/cars" data-crew="valet">Cars board</a>
+      <a href="#/my" data-crew="rep">My sales</a>
+      <a href="/canvass" data-crew="rep">Canvassing map</a>
+      <!-- office & admin: Home + the sections (Jobs, Sales, Techs, Accounting, Fleet, Admin) are added here by public/sections.js -->
+      <a href="#/mail" id="mailnav" title="Email inbox">✉️ Inbox <span id="mailcount" class="count hidden"></span></a>
+      <a href="#/messages" data-also="tech valet">Messages <span id="unread" class="count hidden"></span></a>
+      <button id="langtoggle" class="link hidden"></button>
+      <a href="#/account" id="who"></a>
+      <button id="logout" class="link">Log out</button>
+    </nav>
+  </header>
+  <main id="app"><p class="muted">Loading…</p></main>
+  <div id="toast" class="toast hidden"></div>
+  <script src="/i18n.js"></script>
+  <script src="/chat.js"></script>
+  <script src="/grid.js"></script>
+  <script src="/sections.js"></script>
+  <script src="/status-split.js"></script>
+  <script src="/integrations.js"></script>
+  <script src="/calendar.js"></script>
+  <script src="/sales.js"></script>
+  <script src="/receipts.js"></script>
+  <script src="/scan.js"></script>
+  <script src="/docscan.js"></script>
+  <script src="/paperwork.js"></script>
+  <script src="/docs-check.js"></script>
+  <script src="/sales-stats.js"></script>
+  <script src="/partphotos.js"></script>
+  <script src="/parts.js"></script>
+  <script src="/rtw.js"></script>
+  <script src="/returns.js"></script>
+  <script src="/notify.js"></script>
+  <script src="/vinscan.js"></script>
+  <script src="/activity.js"></script>
+  <script src="/kristy.js"></script>
+  <script src="/vendor/leaflet.js"></script>
+  <script src="/canvass-map.js"></script>
+  <script src="/canvass-admin.js"></script>
+  <script src="/storms.js"></script>
+  <script src="/clock.js"></script>
+  <script src="/timeclock.js"></script>
+  <script src="/cameras.js"></script>
+  <script src="/monitor.js"></script>
+  <script src="/accounting.js"></script>
+  <script src="/countsheet.js"></script>
+  <script src="/pricechart.js"></script>
+  <script src="/repair.js"></script>
+  <script src="/inspection.js"></script>
+  <script src="/crew.js"></script>
+  <script src="/mail.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

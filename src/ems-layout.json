@@ -1,0 +1,4450 @@
+{
+ "from": "CCC ONE EMS export of RO F300 (11/24/2026)",
+ "tables": {
+  "TTL": [
+   {
+    "name": "G_TTL_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "G_BETT_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "G_RPD_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "G_DED_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "G_CUST_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "G_AA_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "N_TTL_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "PREV_NET",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "SUPP_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "N_SUPP_ANT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "G_UPD_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "G_TTL_DISC",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "G_TAX",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "GST_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   }
+  ],
+  "VEH": [
+   {
+    "name": "IMPACT_1",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "IMPACT_2",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "DMG_MEMO",
+    "type": "M",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "DB_V_CODE",
+    "type": "C",
+    "len": 7,
+    "dec": 0
+   },
+   {
+    "name": "PLATE_NO",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "PLATE_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "V_VIN",
+    "type": "C",
+    "len": 25,
+    "dec": 0
+   },
+   {
+    "name": "V_COND",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "V_PROD_DT",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "V_MODEL_YR",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "V_MAKECODE",
+    "type": "C",
+    "len": 12,
+    "dec": 0
+   },
+   {
+    "name": "V_MAKEDESC",
+    "type": "C",
+    "len": 20,
+    "dec": 0
+   },
+   {
+    "name": "V_MODEL",
+    "type": "C",
+    "len": 50,
+    "dec": 0
+   },
+   {
+    "name": "V_TYPE",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "V_BSTYLE",
+    "type": "C",
+    "len": 20,
+    "dec": 0
+   },
+   {
+    "name": "V_TRIMCODE",
+    "type": "C",
+    "len": 20,
+    "dec": 0
+   },
+   {
+    "name": "TRIM_COLOR",
+    "type": "C",
+    "len": 20,
+    "dec": 0
+   },
+   {
+    "name": "V_MLDGCODE",
+    "type": "C",
+    "len": 20,
+    "dec": 0
+   },
+   {
+    "name": "V_ENGINE",
+    "type": "C",
+    "len": 20,
+    "dec": 0
+   },
+   {
+    "name": "V_MILEAGE",
+    "type": "C",
+    "len": 6,
+    "dec": 0
+   },
+   {
+    "name": "V_OPTIONS",
+    "type": "M",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "V_COLOR",
+    "type": "C",
+    "len": 20,
+    "dec": 0
+   },
+   {
+    "name": "V_TONE",
+    "type": "N",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "V_STAGE",
+    "type": "N",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "PAINT_CD1",
+    "type": "C",
+    "len": 15,
+    "dec": 0
+   },
+   {
+    "name": "PAINT_CD2",
+    "type": "C",
+    "len": 15,
+    "dec": 0
+   },
+   {
+    "name": "PAINT_CD3",
+    "type": "C",
+    "len": 15,
+    "dec": 0
+   },
+   {
+    "name": "V_MEMO",
+    "type": "M",
+    "len": 10,
+    "dec": 0
+   }
+  ],
+  "AD1": [
+   {
+    "name": "INS_CO_ID",
+    "type": "C",
+    "len": 5,
+    "dec": 0
+   },
+   {
+    "name": "INS_CO_NM",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "INS_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "INS_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "INS_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "INS_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "INS_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "INS_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "INS_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INS_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INS_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INS_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INS_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INS_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INS_CT_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "INS_CT_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "INS_TITLE",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "INS_CT_PH",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INS_CT_PHX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INS_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   },
+   {
+    "name": "INS_MEMO",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "POLICY_NO",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "DED_AMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "DED_STATUS",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "ASGN_NO",
+    "type": "C",
+    "len": 25,
+    "dec": 0
+   },
+   {
+    "name": "ASGN_DATE",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "ASGN_TYPE",
+    "type": "C",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "CLM_NO",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "CLM_OFC_ID",
+    "type": "C",
+    "len": 5,
+    "dec": 0
+   },
+   {
+    "name": "CLM_OFC_NM",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "CLM_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "CLM_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "CLM_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "CLM_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "CLM_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "CLM_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "CLM_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "CLM_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "CLM_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "CLM_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "CLM_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "CLM_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "CLM_CT_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "CLM_CT_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "CLM_TITLE",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "CLM_CT_PH",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "CLM_CT_PHX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "CLM_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   },
+   {
+    "name": "PAYEE_NMS",
+    "type": "C",
+    "len": 85,
+    "dec": 0
+   },
+   {
+    "name": "PAY_TYPE",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "PAY_DATE",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "PAY_CHKNM",
+    "type": "C",
+    "len": 16,
+    "dec": 0
+   },
+   {
+    "name": "PAY_AMT",
+    "type": "N",
+    "len": 10,
+    "dec": 2
+   },
+   {
+    "name": "PAY_MEMO",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "AGT_CO_ID",
+    "type": "C",
+    "len": 5,
+    "dec": 0
+   },
+   {
+    "name": "AGT_CO_NM",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "AGT_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "AGT_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "AGT_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "AGT_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "AGT_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "AGT_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "AGT_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "AGT_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "AGT_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "AGT_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "AGT_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "AGT_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "AGT_CT_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "AGT_CT_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "AGT_CT_PH",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "AGT_CT_PHX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "AGT_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   },
+   {
+    "name": "AGT_LIC_NO",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "LOSS_DATE",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "LOSS_CAT",
+    "type": "C",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "LOSS_TYPE",
+    "type": "C",
+    "len": 7,
+    "dec": 0
+   },
+   {
+    "name": "LOSS_DESC",
+    "type": "C",
+    "len": 38,
+    "dec": 0
+   },
+   {
+    "name": "THEFT_IND",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "CAT_NO",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "TLOS_IND",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "LOSS_MEMO",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "CUST_PR",
+    "type": "C",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "INSD_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "INSD_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "INSD_TITLE",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "INSD_CO_NM",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "INSD_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "INSD_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "INSD_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "INSD_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "INSD_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "INSD_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "INSD_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INSD_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INSD_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INSD_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INSD_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INSD_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INSD_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_TITLE",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_CO_NM",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "OWNR_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   }
+  ],
+  "AD2": [
+   {
+    "name": "CLMT_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_TITLE",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_CO_NM",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "CLMT_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   },
+   {
+    "name": "EST_CO_ID",
+    "type": "C",
+    "len": 5,
+    "dec": 0
+   },
+   {
+    "name": "EST_CO_NM",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "EST_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "EST_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "EST_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "EST_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "EST_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "EST_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "EST_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "EST_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "EST_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "EST_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "EST_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "EST_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "EST_CT_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "EST_CT_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "EST_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   },
+   {
+    "name": "EST_LIC_NO",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "EST_FILENO",
+    "type": "C",
+    "len": 25,
+    "dec": 0
+   },
+   {
+    "name": "INSP_CT_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "INSP_CT_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "INSP_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "INSP_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "INSP_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "INSP_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "INSP_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "INSP_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "INSP_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INSP_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INSP_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INSP_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INSP_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "INSP_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INSP_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   },
+   {
+    "name": "INSP_CODE",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "INSP_DESC",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "INSP_DATE",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "INSP_TIME",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "RF_CO_ID",
+    "type": "C",
+    "len": 5,
+    "dec": 0
+   },
+   {
+    "name": "RF_CO_NM",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "RF_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "RF_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "RF_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "RF_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "RF_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "RF_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "RF_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "RF_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "RF_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "RF_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "RF_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "RF_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "RF_CT_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "RF_CT_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "RF_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   },
+   {
+    "name": "RF_TAX_ID",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "RF_LIC_NO",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "RF_BAR_NO",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "RO_IN_DATE",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "RO_IN_TIME",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "RO_AUTH",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "TAR_DATE",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "TAR_TIME",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "RO_CMPDATE",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "RO_CMPTIME",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "DATE_OUT",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "TIME_OUT",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "RF_ESTIMTR",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "MKTG_TYPE",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "MKTG_SRC",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "LOC_NM",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "LOC_ADDR1",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "LOC_ADDR2",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "LOC_CITY",
+    "type": "C",
+    "len": 30,
+    "dec": 0
+   },
+   {
+    "name": "LOC_ST",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "LOC_ZIP",
+    "type": "C",
+    "len": 11,
+    "dec": 0
+   },
+   {
+    "name": "LOC_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "LOC_PH1",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "LOC_PH1X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "LOC_PH2",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "LOC_PH2X",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "LOC_FAX",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "LOC_FAXX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "LOC_CT_LN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "LOC_CT_FN",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "LOC_TITLE",
+    "type": "C",
+    "len": 35,
+    "dec": 0
+   },
+   {
+    "name": "LOC_PH",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "LOC_PHX",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "LOC_EA",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   }
+  ],
+  "ENV": [
+   {
+    "name": "EST_SYSTEM",
+    "type": "C",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "SW_VERSION",
+    "type": "C",
+    "len": 10,
+    "dec": 0
+   },
+   {
+    "name": "DB_VERSION",
+    "type": "C",
+    "len": 12,
+    "dec": 0
+   },
+   {
+    "name": "DB_DATE",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "UNQFILE_ID",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "RO_ID",
+    "type": "C",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "ESTFILE_ID",
+    "type": "C",
+    "len": 38,
+    "dec": 0
+   },
+   {
+    "name": "SUPP_NO",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "EST_CTRY",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "TOP_SECRET",
+    "type": "C",
+    "len": 80,
+    "dec": 0
+   },
+   {
+    "name": "H_TRANS_ID",
+    "type": "C",
+    "len": 9,
+    "dec": 0
+   },
+   {
+    "name": "H_CTRL_NO",
+    "type": "C",
+    "len": 9,
+    "dec": 0
+   },
+   {
+    "name": "TRANS_TYPE",
+    "type": "C",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "STATUS",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "CREATE_DT",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "CREATE_TM",
+    "type": "C",
+    "len": 6,
+    "dec": 0
+   },
+   {
+    "name": "TRANSMT_DT",
+    "type": "D",
+    "len": 8,
+    "dec": 0
+   },
+   {
+    "name": "TRANSMT_TM",
+    "type": "C",
+    "len": 6,
+    "dec": 0
+   },
+   {
+    "name": "INCL_ADMIN",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "INCL_VEH",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "INCL_EST",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "INCL_PROFL",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "INCL_TOTAL",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "INCL_VENDR",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "EMS_VER",
+    "type": "C",
+    "len": 5,
+    "dec": 0
+   }
+  ],
+  "LIN": [
+   {
+    "name": "LINE_NO",
+    "type": "N",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "LINE_IND",
+    "type": "C",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "LINE_REF",
+    "type": "N",
+    "len": 3,
+    "dec": 0
+   },
+   {
+    "name": "TRAN_CODE",
+    "type": "C",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "DB_REF",
+    "type": "C",
+    "len": 7,
+    "dec": 0
+   },
+   {
+    "name": "UNQ_SEQ",
+    "type": "N",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "WHO_PAYS",
+    "type": "C",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "LINE_DESC",
+    "type": "C",
+    "len": 40,
+    "dec": 0
+   },
+   {
+    "name": "PART_TYPE",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "PART_DES_J",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "GLASS_FLAG",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "OEM_PARTNO",
+    "type": "C",
+    "len": 25,
+    "dec": 0
+   },
+   {
+    "name": "PRICE_INC",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "ALT_PART_I",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "TAX_PART",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "DB_PRICE",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "ACT_PRICE",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "PRICE_J",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "CERT_PART",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "PART_QTY",
+    "type": "N",
+    "len": 2,
+    "dec": 0
+   },
+   {
+    "name": "ALT_CO_ID",
+    "type": "C",
+    "len": 20,
+    "dec": 0
+   },
+   {
+    "name": "ALT_PARTNO",
+    "type": "C",
+    "len": 25,
+    "dec": 0
+   },
+   {
+    "name": "ALT_OVERRD",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "ALT_PARTM",
+    "type": "C",
+    "len": 45,
+    "dec": 0
+   },
+   {
+    "name": "PRT_DSMK_P",
+    "type": "N",
+    "len": 7,
+    "dec": 2
+   },
+   {
+    "name": "PRT_DSMK_M",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "MOD_LBR_TY",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "DB_HRS",
+    "type": "N",
+    "len": 5,
+    "dec": 1
+   },
+   {
+    "name": "MOD_LB_HRS",
+    "type": "N",
+    "len": 5,
+    "dec": 1
+   },
+   {
+    "name": "LBR_INC",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "LBR_OP",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "LBR_HRS_J",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "LBR_TYP_J",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "LBR_OP_J",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "PAINT_STG",
+    "type": "N",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "PAINT_TONE",
+    "type": "N",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "LBR_TAX",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "LBR_AMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "MISC_AMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "MISC_SUBLT",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "MISC_TAX",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   },
+   {
+    "name": "BETT_TYPE",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "BETT_PCTG",
+    "type": "N",
+    "len": 8,
+    "dec": 4
+   },
+   {
+    "name": "BETT_AMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "BETT_TAX",
+    "type": "L",
+    "len": 1,
+    "dec": 0
+   }
+  ]
+ },
+ "codes": {
+  "ems_ver": "2.01",
+  "est_system": "C",
+  "sw_version": "5.64.0",
+  "db_version": "ARR1008",
+  "db_date": "2026-11-16"
+ },
+ "profile": {
+  "PFH": {
+   "fields": [
+    {
+     "name": "ID_PRO_NAM",
+     "type": "C",
+     "len": 40,
+     "dec": 0
+    },
+    {
+     "name": "TAX_PRETHR",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TAX_THRAMT",
+     "type": "N",
+     "len": 9,
+     "dec": 2
+    },
+    {
+     "name": "TAX_PSTTHR",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TAX_TOW_IN",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TAX_TOW_RT",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TAX_STR_IN",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TAX_STR_RT",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TAX_SUB_IN",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TAX_SUB_RT",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TAX_BTR_IN",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TAX_LBR_RT",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TAX_GST_RT",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TAX_GST_IN",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "ADJ_G_DISC",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "ADJ_TOWDIS",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "ADJ_STRDIS",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "ADJ_BTR_IN",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TAX_PREDIS",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    }
+   ],
+   "rows": [
+    {
+     "ID_PRO_NAM": "",
+     "TAX_PRETHR": 5.6,
+     "TAX_THRAMT": 999999.99,
+     "TAX_PSTTHR": 5.6,
+     "TAX_TOW_IN": false,
+     "TAX_TOW_RT": 0,
+     "TAX_STR_IN": false,
+     "TAX_STR_RT": 0,
+     "TAX_SUB_IN": false,
+     "TAX_SUB_RT": 0,
+     "TAX_BTR_IN": true,
+     "TAX_LBR_RT": 0,
+     "TAX_GST_RT": 0,
+     "TAX_GST_IN": false,
+     "ADJ_G_DISC": 0,
+     "ADJ_TOWDIS": 0,
+     "ADJ_STRDIS": 0,
+     "ADJ_BTR_IN": true,
+     "TAX_PREDIS": 0
+    }
+   ]
+  },
+  "PFL": {
+   "fields": [
+    {
+     "name": "LBR_TYPE",
+     "type": "C",
+     "len": 4,
+     "dec": 0
+    },
+    {
+     "name": "LBR_DESC",
+     "type": "C",
+     "len": 20,
+     "dec": 0
+    },
+    {
+     "name": "LBR_RATE",
+     "type": "N",
+     "len": 6,
+     "dec": 2
+    },
+    {
+     "name": "LBR_TAX_IN",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TAXP",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "LBR_ADJP",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "LBR_TX_TY1",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TX_IN1",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TX_TY2",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TX_IN2",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TX_TY3",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TX_IN3",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TX_TY4",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TX_IN4",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TX_TY5",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "LBR_TX_IN5",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    }
+   ],
+   "rows": [
+    {
+     "LBR_TYPE": "LAB",
+     "LBR_DESC": "Body",
+     "LBR_RATE": 65,
+     "LBR_TAX_IN": false,
+     "LBR_TAXP": 0,
+     "LBR_ADJP": 0,
+     "LBR_TX_TY1": "LS",
+     "LBR_TX_IN1": "N",
+     "LBR_TX_TY2": "TL",
+     "LBR_TX_IN2": "N",
+     "LBR_TX_TY3": "MP",
+     "LBR_TX_IN3": "N",
+     "LBR_TX_TY4": "CT",
+     "LBR_TX_IN4": "N",
+     "LBR_TX_TY5": "O1",
+     "LBR_TX_IN5": "N"
+    },
+    {
+     "LBR_TYPE": "LAR",
+     "LBR_DESC": "Paint",
+     "LBR_RATE": 65,
+     "LBR_TAX_IN": false,
+     "LBR_TAXP": 0,
+     "LBR_ADJP": 0,
+     "LBR_TX_TY1": "LS",
+     "LBR_TX_IN1": "N",
+     "LBR_TX_TY2": "TL",
+     "LBR_TX_IN2": "N",
+     "LBR_TX_TY3": "MP",
+     "LBR_TX_IN3": "N",
+     "LBR_TX_TY4": "CT",
+     "LBR_TX_IN4": "N",
+     "LBR_TX_TY5": "O1",
+     "LBR_TX_IN5": "N"
+    },
+    {
+     "LBR_TYPE": "LAM",
+     "LBR_DESC": "Mechanical",
+     "LBR_RATE": 175,
+     "LBR_TAX_IN": false,
+     "LBR_TAXP": 0,
+     "LBR_ADJP": 0,
+     "LBR_TX_TY1": "LS",
+     "LBR_TX_IN1": "N",
+     "LBR_TX_TY2": "TL",
+     "LBR_TX_IN2": "N",
+     "LBR_TX_TY3": "MP",
+     "LBR_TX_IN3": "N",
+     "LBR_TX_TY4": "CT",
+     "LBR_TX_IN4": "N",
+     "LBR_TX_TY5": "O1",
+     "LBR_TX_IN5": "N"
+    },
+    {
+     "LBR_TYPE": "LAF",
+     "LBR_DESC": "Frame",
+     "LBR_RATE": 60,
+     "LBR_TAX_IN": false,
+     "LBR_TAXP": 0,
+     "LBR_ADJP": 0,
+     "LBR_TX_TY1": "LS",
+     "LBR_TX_IN1": "N",
+     "LBR_TX_TY2": "TL",
+     "LBR_TX_IN2": "N",
+     "LBR_TX_TY3": "MP",
+     "LBR_TX_IN3": "N",
+     "LBR_TX_TY4": "CT",
+     "LBR_TX_IN4": "N",
+     "LBR_TX_TY5": "O1",
+     "LBR_TX_IN5": "N"
+    },
+    {
+     "LBR_TYPE": "LAS",
+     "LBR_DESC": "Structural",
+     "LBR_RATE": 60,
+     "LBR_TAX_IN": false,
+     "LBR_TAXP": 0,
+     "LBR_ADJP": 0,
+     "LBR_TX_TY1": "LS",
+     "LBR_TX_IN1": "N",
+     "LBR_TX_TY2": "TL",
+     "LBR_TX_IN2": "N",
+     "LBR_TX_TY3": "MP",
+     "LBR_TX_IN3": "N",
+     "LBR_TX_TY4": "CT",
+     "LBR_TX_IN4": "N",
+     "LBR_TX_TY5": "O1",
+     "LBR_TX_IN5": "N"
+    },
+    {
+     "LBR_TYPE": "LAD",
+     "LBR_DESC": "Diagnostic",
+     "LBR_RATE": 100,
+     "LBR_TAX_IN": false,
+     "LBR_TAXP": 0,
+     "LBR_ADJP": 0,
+     "LBR_TX_TY1": "LS",
+     "LBR_TX_IN1": "N",
+     "LBR_TX_TY2": "TL",
+     "LBR_TX_IN2": "N",
+     "LBR_TX_TY3": "MP",
+     "LBR_TX_IN3": "N",
+     "LBR_TX_TY4": "CT",
+     "LBR_TX_IN4": "N",
+     "LBR_TX_TY5": "O1",
+     "LBR_TX_IN5": "N"
+    },
+    {
+     "LBR_TYPE": "LAE",
+     "LBR_DESC": "Electrical",
+     "LBR_RATE": 90,
+     "LBR_TAX_IN": false,
+     "LBR_TAXP": 0,
+     "LBR_ADJP": 0,
+     "LBR_TX_TY1": "LS",
+     "LBR_TX_IN1": "N",
+     "LBR_TX_TY2": "TL",
+     "LBR_TX_IN2": "N",
+     "LBR_TX_TY3": "MP",
+     "LBR_TX_IN3": "N",
+     "LBR_TX_TY4": "CT",
+     "LBR_TX_IN4": "N",
+     "LBR_TX_TY5": "O1",
+     "LBR_TX_IN5": "N"
+    },
+    {
+     "LBR_TYPE": "LAG",
+     "LBR_DESC": "Glass",
+     "LBR_RATE": 56,
+     "LBR_TAX_IN": false,
+     "LBR_TAXP": 0,
+     "LBR_ADJP": 0,
+     "LBR_TX_TY1": "LS",
+     "LBR_TX_IN1": "N",
+     "LBR_TX_TY2": "TL",
+     "LBR_TX_IN2": "N",
+     "LBR_TX_TY3": "MP",
+     "LBR_TX_IN3": "N",
+     "LBR_TX_TY4": "CT",
+     "LBR_TX_IN4": "N",
+     "LBR_TX_TY5": "O1",
+     "LBR_TX_IN5": "N"
+    },
+    {
+     "LBR_TYPE": "LAU",
+     "LBR_DESC": "PDR",
+     "LBR_RATE": 0,
+     "LBR_TAX_IN": false,
+     "LBR_TAXP": 0,
+     "LBR_ADJP": 0,
+     "LBR_TX_TY1": "LS",
+     "LBR_TX_IN1": "N",
+     "LBR_TX_TY2": "TL",
+     "LBR_TX_IN2": "N",
+     "LBR_TX_TY3": "MP",
+     "LBR_TX_IN3": "N",
+     "LBR_TX_TY4": "CT",
+     "LBR_TX_IN4": "N",
+     "LBR_TX_TY5": "O1",
+     "LBR_TX_IN5": "N"
+    }
+   ]
+  },
+  "PFM": {
+   "fields": [
+    {
+     "name": "MATL_TYPE",
+     "type": "C",
+     "len": 4,
+     "dec": 0
+    },
+    {
+     "name": "CAL_CODE",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "CAL_DESC",
+     "type": "C",
+     "len": 20,
+     "dec": 0
+    },
+    {
+     "name": "CAL_MAXDLR",
+     "type": "N",
+     "len": 9,
+     "dec": 2
+    },
+    {
+     "name": "CAL_PRIP",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "CAL_SECP",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "MAT_CALP",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "CAL_PRETHR",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "CAL_PSTTHR",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "CAL_THRAMT",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "CAL_LBRMIN",
+     "type": "N",
+     "len": 4,
+     "dec": 1
+    },
+    {
+     "name": "CAL_LBRMAX",
+     "type": "N",
+     "len": 4,
+     "dec": 1
+    },
+    {
+     "name": "CAL_LBRRTE",
+     "type": "N",
+     "len": 6,
+     "dec": 2
+    },
+    {
+     "name": "CAL_OPCODE",
+     "type": "C",
+     "len": 48,
+     "dec": 0
+    },
+    {
+     "name": "TAX_IND",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TAXP",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "MAT_ADJP",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "MAT_TX_TY1",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TX_IN1",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TX_TY2",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TX_IN2",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TX_TY3",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TX_IN3",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TX_TY4",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TX_IN4",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TX_TY5",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "MAT_TX_IN5",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    }
+   ],
+   "rows": [
+    {
+     "MATL_TYPE": "MASH",
+     "CAL_CODE": "4",
+     "CAL_DESC": "Shop",
+     "CAL_MAXDLR": 999999.99,
+     "CAL_PRIP": 0,
+     "CAL_SECP": 0,
+     "MAT_CALP": 0,
+     "CAL_PRETHR": 0,
+     "CAL_PSTTHR": 0,
+     "CAL_THRAMT": 0,
+     "CAL_LBRMIN": 0,
+     "CAL_LBRMAX": 0,
+     "CAL_LBRRTE": 0,
+     "CAL_OPCODE": "OP9 OP10 OP11",
+     "TAX_IND": false,
+     "MAT_TAXP": 0,
+     "MAT_ADJP": 0,
+     "MAT_TX_TY1": "LS",
+     "MAT_TX_IN1": "N",
+     "MAT_TX_TY2": "TL",
+     "MAT_TX_IN2": "N",
+     "MAT_TX_TY3": "MP",
+     "MAT_TX_IN3": "N",
+     "MAT_TX_TY4": "CT",
+     "MAT_TX_IN4": "N",
+     "MAT_TX_TY5": "O1",
+     "MAT_TX_IN5": "N"
+    },
+    {
+     "MATL_TYPE": "MAPA",
+     "CAL_CODE": "4",
+     "CAL_DESC": "Paint",
+     "CAL_MAXDLR": 9999,
+     "CAL_PRIP": 0,
+     "CAL_SECP": 0,
+     "MAT_CALP": 0,
+     "CAL_PRETHR": 0,
+     "CAL_PSTTHR": 0,
+     "CAL_THRAMT": 0,
+     "CAL_LBRMIN": 0,
+     "CAL_LBRMAX": 0,
+     "CAL_LBRRTE": 43,
+     "CAL_OPCODE": "OP6 OP15",
+     "TAX_IND": true,
+     "MAT_TAXP": 5.6,
+     "MAT_ADJP": 0,
+     "MAT_TX_TY1": "LS",
+     "MAT_TX_IN1": "Y",
+     "MAT_TX_TY2": "TL",
+     "MAT_TX_IN2": "N",
+     "MAT_TX_TY3": "MP",
+     "MAT_TX_IN3": "N",
+     "MAT_TX_TY4": "CT",
+     "MAT_TX_IN4": "N",
+     "MAT_TX_TY5": "O1",
+     "MAT_TX_IN5": "N"
+    }
+   ]
+  },
+  "PFO": {
+   "fields": [
+    {
+     "name": "TX_TOW_TY",
+     "type": "C",
+     "len": 4,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_TY1",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_IN1",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_TY2",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_IN2",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_TY3",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_IN3",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_TY4",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_IN4",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_TY5",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_IN5",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_TY6",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TOW_T_IN6",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "TX_STOR_TY",
+     "type": "C",
+     "len": 4,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_TY1",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_IN1",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_TY2",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_IN2",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_TY3",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_IN3",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_TY4",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_IN4",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_TY5",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_IN5",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_TY6",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "STOR_T_IN6",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    }
+   ],
+   "rows": [
+    {
+     "TX_TOW_TY": "OTTW",
+     "TOW_T_TY1": "LS",
+     "TOW_T_IN1": "N",
+     "TOW_T_TY2": "TL",
+     "TOW_T_IN2": "N",
+     "TOW_T_TY3": "MP",
+     "TOW_T_IN3": "N",
+     "TOW_T_TY4": "CT",
+     "TOW_T_IN4": "N",
+     "TOW_T_TY5": "O1",
+     "TOW_T_IN5": "N",
+     "TOW_T_TY6": "O2",
+     "TOW_T_IN6": "N",
+     "TX_STOR_TY": "OTST",
+     "STOR_T_TY1": "LS",
+     "STOR_T_IN1": "N",
+     "STOR_T_TY2": "TL",
+     "STOR_T_IN2": "N",
+     "STOR_T_TY3": "MP",
+     "STOR_T_IN3": "N",
+     "STOR_T_TY4": "CT",
+     "STOR_T_IN4": "N",
+     "STOR_T_TY5": "O1",
+     "STOR_T_IN5": "N",
+     "STOR_T_TY6": "O2",
+     "STOR_T_IN6": "N"
+    }
+   ]
+  },
+  "PFP": {
+   "fields": [
+    {
+     "name": "PRT_TYPE",
+     "type": "C",
+     "len": 4,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TAX_IN",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TAX_RT",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "PRT_MKUPP",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "PRT_MKTYP",
+     "type": "L",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "PRT_DISCP",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "PRT_TX_TY1",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TX_IN1",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TX_TY2",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TX_IN2",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TX_TY3",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TX_IN3",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TX_TY4",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TX_IN4",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TX_TY5",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "PRT_TX_IN5",
+     "type": "C",
+     "len": 1,
+     "dec": 0
+    }
+   ],
+   "rows": [
+    {
+     "PRT_TYPE": "PAT",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    },
+    {
+     "PRT_TYPE": "PAN",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    },
+    {
+     "PRT_TYPE": "PAL",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0.25,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    },
+    {
+     "PRT_TYPE": "PAA",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    },
+    {
+     "PRT_TYPE": "PAR",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    },
+    {
+     "PRT_TYPE": "PAC",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    },
+    {
+     "PRT_TYPE": "PAG",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    },
+    {
+     "PRT_TYPE": "PAO",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    },
+    {
+     "PRT_TYPE": "PAS",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    },
+    {
+     "PRT_TYPE": "PAP",
+     "PRT_TAX_IN": true,
+     "PRT_TAX_RT": 5.6,
+     "PRT_MKUPP": 0,
+     "PRT_MKTYP": true,
+     "PRT_DISCP": 0,
+     "PRT_TX_TY1": "LS",
+     "PRT_TX_IN1": "Y",
+     "PRT_TX_TY2": "TL",
+     "PRT_TX_IN2": "N",
+     "PRT_TX_TY3": "MP",
+     "PRT_TX_IN3": "N",
+     "PRT_TX_TY4": "CT",
+     "PRT_TX_IN4": "N",
+     "PRT_TX_TY5": "O1",
+     "PRT_TX_IN5": "N"
+    }
+   ]
+  },
+  "PFT": {
+   "fields": [
+    {
+     "name": "TAX_TYPE1",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY1_TIER1",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY1_THRES1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY1_RATE1",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY1_SUR1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY1_TIER2",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY1_THRES2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY1_RATE2",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY1_SUR2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY1_TIER3",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY1_THRES3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY1_RATE3",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY1_SUR3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY1_TIER4",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY1_THRES4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY1_RATE4",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY1_SUR4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY1_TIER5",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY1_THRES5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY1_RATE5",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY1_SUR5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TAX_TYPE2",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY2_TIER1",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY2_THRES1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY2_RATE1",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY2_SUR1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY2_TIER2",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY2_THRES2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY2_RATE2",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY2_SUR2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY2_TIER3",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY2_THRES3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY2_RATE3",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY2_SUR3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY2_TIER4",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY2_THRES4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY2_RATE4",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY2_SUR4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY2_TIER5",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY2_THRES5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY2_RATE5",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY2_SUR5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TAX_TYPE3",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY3_TIER1",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY3_THRES1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY3_RATE1",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY3_SUR1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY3_TIER2",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY3_THRES2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY3_RATE2",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY3_SUR2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY3_TIER3",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY3_THRES3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY3_RATE3",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY3_SUR3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY3_TIER4",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY3_THRES4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY3_RATE4",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY3_SUR4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY3_TIER5",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY3_THRES5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY3_RATE5",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY3_SUR5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TAX_TYPE4",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY4_TIER1",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY4_THRES1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY4_RATE1",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY4_SUR1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY4_TIER2",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY4_THRES2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY4_RATE2",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY4_SUR2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY4_TIER3",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY4_THRES3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY4_RATE3",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY4_SUR3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY4_TIER4",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY4_THRES4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY4_RATE4",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY4_SUR4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY4_TIER5",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY4_THRES5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY4_RATE5",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY4_SUR5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TAX_TYPE5",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY5_TIER1",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY5_THRES1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY5_RATE1",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY5_SUR1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY5_TIER2",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY5_THRES2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY5_RATE2",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY5_SUR2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY5_TIER3",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY5_THRES3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY5_RATE3",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY5_SUR3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY5_TIER4",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY5_THRES4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY5_RATE4",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY5_SUR4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY5_TIER5",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY5_THRES5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY5_RATE5",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY5_SUR5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TAX_TYPE6",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY6_TIER1",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY6_THRES1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY6_RATE1",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY6_SUR1",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY6_TIER2",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY6_THRES2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY6_RATE2",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY6_SUR2",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY6_TIER3",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY6_THRES3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY6_RATE3",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY6_SUR3",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY6_TIER4",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY6_THRES4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY6_RATE4",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY6_SUR4",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY6_TIER5",
+     "type": "N",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "TY6_THRES5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    },
+    {
+     "name": "TY6_RATE5",
+     "type": "N",
+     "len": 8,
+     "dec": 4
+    },
+    {
+     "name": "TY6_SUR5",
+     "type": "N",
+     "len": 7,
+     "dec": 2
+    }
+   ],
+   "rows": [
+    {
+     "TAX_TYPE1": "LS",
+     "TY1_TIER1": 1,
+     "TY1_THRES1": 9999.99,
+     "TY1_RATE1": 5.6,
+     "TY1_SUR1": 0,
+     "TY1_TIER2": 0,
+     "TY1_THRES2": 0,
+     "TY1_RATE2": 0,
+     "TY1_SUR2": 0,
+     "TY1_TIER3": 0,
+     "TY1_THRES3": 0,
+     "TY1_RATE3": 0,
+     "TY1_SUR3": 0,
+     "TY1_TIER4": 0,
+     "TY1_THRES4": 0,
+     "TY1_RATE4": 0,
+     "TY1_SUR4": 0,
+     "TY1_TIER5": 0,
+     "TY1_THRES5": 0,
+     "TY1_RATE5": 0,
+     "TY1_SUR5": 0,
+     "TAX_TYPE2": "TL",
+     "TY2_TIER1": 1,
+     "TY2_THRES1": 9999.99,
+     "TY2_RATE1": 0,
+     "TY2_SUR1": 0,
+     "TY2_TIER2": 0,
+     "TY2_THRES2": 0,
+     "TY2_RATE2": 0,
+     "TY2_SUR2": 0,
+     "TY2_TIER3": 0,
+     "TY2_THRES3": 0,
+     "TY2_RATE3": 0,
+     "TY2_SUR3": 0,
+     "TY2_TIER4": 0,
+     "TY2_THRES4": 0,
+     "TY2_RATE4": 0,
+     "TY2_SUR4": 0,
+     "TY2_TIER5": 0,
+     "TY2_THRES5": 0,
+     "TY2_RATE5": 0,
+     "TY2_SUR5": 0,
+     "TAX_TYPE3": "MP",
+     "TY3_TIER1": 1,
+     "TY3_THRES1": 9999.99,
+     "TY3_RATE1": 1.8,
+     "TY3_SUR1": 0,
+     "TY3_TIER2": 0,
+     "TY3_THRES2": 0,
+     "TY3_RATE2": 0,
+     "TY3_SUR2": 0,
+     "TY3_TIER3": 0,
+     "TY3_THRES3": 0,
+     "TY3_RATE3": 0,
+     "TY3_SUR3": 0,
+     "TY3_TIER4": 0,
+     "TY3_THRES4": 0,
+     "TY3_RATE4": 0,
+     "TY3_SUR4": 0,
+     "TY3_TIER5": 0,
+     "TY3_THRES5": 0,
+     "TY3_RATE5": 0,
+     "TY3_SUR5": 0,
+     "TAX_TYPE4": "CT",
+     "TY4_TIER1": 1,
+     "TY4_THRES1": 9999.99,
+     "TY4_RATE1": 0.7,
+     "TY4_SUR1": 0,
+     "TY4_TIER2": 0,
+     "TY4_THRES2": 0,
+     "TY4_RATE2": 0,
+     "TY4_SUR2": 0,
+     "TY4_TIER3": 0,
+     "TY4_THRES3": 0,
+     "TY4_RATE3": 0,
+     "TY4_SUR3": 0,
+     "TY4_TIER4": 0,
+     "TY4_THRES4": 0,
+     "TY4_RATE4": 0,
+     "TY4_SUR4": 0,
+     "TY4_TIER5": 0,
+     "TY4_THRES5": 0,
+     "TY4_RATE5": 0,
+     "TY4_SUR5": 0,
+     "TAX_TYPE5": "O1",
+     "TY5_TIER1": 1,
+     "TY5_THRES1": 9999.99,
+     "TY5_RATE1": 0,
+     "TY5_SUR1": 0,
+     "TY5_TIER2": 0,
+     "TY5_THRES2": 0,
+     "TY5_RATE2": 0,
+     "TY5_SUR2": 0,
+     "TY5_TIER3": 0,
+     "TY5_THRES3": 0,
+     "TY5_RATE3": 0,
+     "TY5_SUR3": 0,
+     "TY5_TIER4": 0,
+     "TY5_THRES4": 0,
+     "TY5_RATE4": 0,
+     "TY5_SUR4": 0,
+     "TY5_TIER5": 0,
+     "TY5_THRES5": 0,
+     "TY5_RATE5": 0,
+     "TY5_SUR5": 0,
+     "TAX_TYPE6": "O2",
+     "TY6_TIER1": 1,
+     "TY6_THRES1": 9999.99,
+     "TY6_RATE1": 0,
+     "TY6_SUR1": 0,
+     "TY6_TIER2": 0,
+     "TY6_THRES2": 0,
+     "TY6_RATE2": 0,
+     "TY6_SUR2": 0,
+     "TY6_TIER3": 0,
+     "TY6_THRES3": 0,
+     "TY6_RATE3": 0,
+     "TY6_SUR3": 0,
+     "TY6_TIER4": 0,
+     "TY6_THRES4": 0,
+     "TY6_RATE4": 0,
+     "TY6_SUR4": 0,
+     "TY6_TIER5": 0,
+     "TY6_THRES5": 0,
+     "TY6_RATE5": 0,
+     "TY6_SUR5": 0
+    }
+   ]
+  },
+  "VEN": {
+   "fields": [
+    {
+     "name": "VND_CO_ID",
+     "type": "C",
+     "len": 5,
+     "dec": 0
+    },
+    {
+     "name": "VND_CO_NM",
+     "type": "C",
+     "len": 35,
+     "dec": 0
+    },
+    {
+     "name": "VND_ADDR1",
+     "type": "C",
+     "len": 40,
+     "dec": 0
+    },
+    {
+     "name": "VND_ADDR2",
+     "type": "C",
+     "len": 40,
+     "dec": 0
+    },
+    {
+     "name": "VND_CITY",
+     "type": "C",
+     "len": 30,
+     "dec": 0
+    },
+    {
+     "name": "VND_STATE",
+     "type": "C",
+     "len": 2,
+     "dec": 0
+    },
+    {
+     "name": "VND_ZIP",
+     "type": "C",
+     "len": 11,
+     "dec": 0
+    },
+    {
+     "name": "VND_CTRY",
+     "type": "C",
+     "len": 3,
+     "dec": 0
+    },
+    {
+     "name": "VND_PH1",
+     "type": "C",
+     "len": 10,
+     "dec": 0
+    },
+    {
+     "name": "VND_PH1X",
+     "type": "C",
+     "len": 8,
+     "dec": 0
+    },
+    {
+     "name": "VND_PH2",
+     "type": "C",
+     "len": 10,
+     "dec": 0
+    },
+    {
+     "name": "VND_PH2X",
+     "type": "C",
+     "len": 8,
+     "dec": 0
+    },
+    {
+     "name": "VND_FAX",
+     "type": "C",
+     "len": 10,
+     "dec": 0
+    },
+    {
+     "name": "VND_FAXX",
+     "type": "C",
+     "len": 8,
+     "dec": 0
+    },
+    {
+     "name": "VND_CT_LN",
+     "type": "C",
+     "len": 35,
+     "dec": 0
+    },
+    {
+     "name": "VND_CT_FN",
+     "type": "C",
+     "len": 35,
+     "dec": 0
+    },
+    {
+     "name": "VND_CT_TIT",
+     "type": "C",
+     "len": 35,
+     "dec": 0
+    },
+    {
+     "name": "VND_CT_PH",
+     "type": "C",
+     "len": 10,
+     "dec": 0
+    },
+    {
+     "name": "VND_CT_PHX",
+     "type": "C",
+     "len": 8,
+     "dec": 0
+    },
+    {
+     "name": "VND_EA",
+     "type": "C",
+     "len": 80,
+     "dec": 0
+    },
+    {
+     "name": "VND_TAX_ID",
+     "type": "C",
+     "len": 30,
+     "dec": 0
+    }
+   ],
+   "rows": [
+    {
+     "VND_CO_ID": "",
+     "VND_CO_NM": "",
+     "VND_ADDR1": "",
+     "VND_ADDR2": "",
+     "VND_CITY": "",
+     "VND_STATE": "",
+     "VND_ZIP": "",
+     "VND_CTRY": "",
+     "VND_PH1": "",
+     "VND_PH1X": "",
+     "VND_PH2": "",
+     "VND_PH2X": "",
+     "VND_FAX": "",
+     "VND_FAXX": "",
+     "VND_CT_LN": "",
+     "VND_CT_FN": "",
+     "VND_CT_TIT": "",
+     "VND_CT_PH": "",
+     "VND_CT_PHX": "",
+     "VND_EA": "",
+     "VND_TAX_ID": ""
+    }
+   ]
+  }
+ },
+ "stl": {
+  "fields": [
+   {
+    "name": "TTL_TYPE",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "TTL_TYPECD",
+    "type": "C",
+    "len": 4,
+    "dec": 0
+   },
+   {
+    "name": "T_AMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "T_HRS",
+    "type": "N",
+    "len": 5,
+    "dec": 1
+   },
+   {
+    "name": "T_ADDLBR",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "T_DISCAMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "T_MKUPAMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "T_GDISCAMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "TAX_AMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "NT_AMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "NT_HRS",
+    "type": "N",
+    "len": 5,
+    "dec": 1
+   },
+   {
+    "name": "NT_ADDLBR",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "NT_DISC",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "NT_MKUP",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "NT_GDIS",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "TTL_TYPAMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   },
+   {
+    "name": "TTL_HRS",
+    "type": "N",
+    "len": 5,
+    "dec": 1
+   },
+   {
+    "name": "TTL_AMT",
+    "type": "N",
+    "len": 9,
+    "dec": 2
+   }
+  ],
+  "rows": [
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAT"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAB"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAR"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAS"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAF"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAD"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAE"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAM"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAG"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LA1"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LA2"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LA3"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LA4"
+   },
+   {
+    "TTL_TYPE": "LA",
+    "TTL_TYPECD": "LAU"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAT"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAN"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAL"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAA"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAR"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAC"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAG"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAO"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAS"
+   },
+   {
+    "TTL_TYPE": "PA",
+    "TTL_TYPECD": "PAP"
+   },
+   {
+    "TTL_TYPE": "TOT",
+    "TTL_TYPECD": "MAPA"
+   },
+   {
+    "TTL_TYPE": "TOT",
+    "TTL_TYPECD": "MASH"
+   },
+   {
+    "TTL_TYPE": "TOT",
+    "TTL_TYPECD": "MAHW"
+   },
+   {
+    "TTL_TYPE": "TOT",
+    "TTL_TYPECD": "MA2S"
+   },
+   {
+    "TTL_TYPE": "TOT",
+    "TTL_TYPECD": "MA3S"
+   },
+   {
+    "TTL_TYPE": "TOT",
+    "TTL_TYPECD": "MA2T"
+   },
+   {
+    "TTL_TYPE": "TOT",
+    "TTL_TYPECD": "MABL"
+   },
+   {
+    "TTL_TYPE": "TOT",
+    "TTL_TYPECD": "MAT"
+   },
+   {
+    "TTL_TYPE": "OTST",
+    "TTL_TYPECD": ""
+   },
+   {
+    "TTL_TYPE": "OTTW",
+    "TTL_TYPECD": ""
+   },
+   {
+    "TTL_TYPE": "OTAC",
+    "TTL_TYPECD": ""
+   },
+   {
+    "TTL_TYPE": "OTAA",
+    "TTL_TYPECD": ""
+   },
+   {
+    "TTL_TYPE": "OTBE",
+    "TTL_TYPECD": ""
+   },
+   {
+    "TTL_TYPE": "UPD",
+    "TTL_TYPECD": ""
+   }
+  ]
+ }
+}

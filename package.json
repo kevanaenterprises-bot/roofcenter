@@ -1,0 +1,26 @@
+{
+  "name": "dentcenter",
+  "version": "2.0.0",
+  "description": "Dent Center: rental fleet console, customer jobs, and valet app with photo condition reports and digital sign-off.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js",
+    "e2e": "node e2e/crawl.js",
+    "test": "node --test test/dentmatrix.test.js test/ems.test.js test/trash-gdrive.test.js test/gsheet-stages.test.js test/gsheet-rentallock.test.js test/dealer-orders.test.js test/gsheet-delivered.test.js test/gsheet-rental.test.js test/gsheet-parts-cols.test.js test/radar.test.js test/sync-watch.test.js test/hail-frames.test.js test/website-cities.test.js test/mail-inbox.test.js"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4",
+    "pdf-lib": "1.17.1"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "optionalDependencies": {
+    "@zxing/library": "^0.20.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

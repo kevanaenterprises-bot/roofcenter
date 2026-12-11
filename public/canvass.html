@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="DC Canvass">
+  <title>The Dent Center · Canvassing</title>
+  <link rel="manifest" href="/canvass.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/vendor/leaflet.css">
+  <link rel="stylesheet" href="/driver.css">
+  <link rel="stylesheet" href="/canvass.css">
+  <link rel="stylesheet" href="/kristy.css">
+</head>
+<body class="cv-app">
+  <header class="bar"><button id="back" class="hidden" aria-label="Back">‹</button><img id="hlogo" src="/logo.png" alt="The Dent Center"><div id="title"></div><button id="trackpill" class="cv-trackpill hidden" aria-label="Location sharing">● Sharing location</button><button id="menu" class="hidden" aria-label="Menu">⋯</button></header>
+  <main id="app"><p class="muted pad">Loading…</p></main>
+  <nav id="tabs" class="cv-tabs hidden">
+    <a href="#/" data-tab="map"><span>🗺️</span>Map</a>
+    <a href="#/follow" data-tab="follow"><span>📋</span>Follow-ups<b id="fcount" class="hidden"></b></a>
+    <a href="#/board" data-tab="board"><span>🏆</span>Leaderboard</a>
+    <a href="#/me" data-tab="me"><span>👤</span>Me</a>
+  </nav>
+  <div id="toast" class="toast hidden"></div>
+  <script src="/vendor/leaflet.js"></script>
+  <script src="/notify.js"></script>
+  <script src="/vinscan.js"></script>
+  <script src="/activity.js"></script>
+  <script src="/canvass-map.js"></script>
+  <script src="/kristy.js"></script>
+  <script src="/canvass.js"></script>
+</body>
+</html>
