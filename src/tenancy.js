@@ -292,8 +292,13 @@ class CompanySet {
   get size() { return this.m.size; }
 }
 
+// The platform owner's company (PLATFORM_COMPANY_ID, default 1): server-wide connections (shop cameras, computer
+// monitoring, the service@ mailboxes) belong to it alone
+const ownerCompanyId = () => Number(process.env.PLATFORM_COMPANY_ID) || 1;
+const isOwnerCompany = () => companyId() === ownerCompanyId();
+
 module.exports = {
-  CompanyMap, CompanySet,
+  CompanyMap, CompanySet, ownerCompanyId, isOwnerCompany,
   db, platform, template, DATA_DIR, als, companyId, runAs, forEachCompany, companies, companyRow, companyDb, companyDir, companyDbPath,
   createCompany, prepareCompanies, endBoot, indexLogin, unindexLogin, loginCompany, usernameTaken, isBooting: () => booting, migrate,
 };

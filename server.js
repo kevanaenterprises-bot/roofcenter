@@ -78,6 +78,13 @@ const techKeys = me => { const n = String(me.name || '').trim().toLowerCase(); r
 const techNames = v => String(v || '').toLowerCase().split(/\s*(?:,|&|\/|\+|\band\b)\s*/).map(x => x.trim()).filter(Boolean);
 const isTechOf = (job, me) => { const k = techKeys(me); return techNames(job.tech).some(t => k.includes(t)); };
 const route = (method, pattern, roles, handler) => routes.push({ method, re: new RegExp('^' + pattern.replace(/:(\w+)/g, '(?<$1>\\d+)') + '$'), roles, handler });
+// Pages that only the platform owner's company has (server-wide connections: shop cameras, computer monitoring).
+// Other companies get "Not found"; requests with no login (the monitoring agent on the office PCs) run as the owner company.
+const ownerRoute = (method, pattern, roles, handler) => route(method, pattern, roles, (req, res, ...a) => {
+  if (TENANCY.companyId() == null && !roles) return TENANCY.runAs(TENANCY.ownerCompanyId(), () => handler(req, res, ...a));
+  if (!TENANCY.isOwnerCompany()) throw new HttpError(404, 'Not found');
+  return handler(req, res, ...a);
+});
 
 // ---------- auth ----------
 route('POST', '/api/login', null, async (req, res) => {
@@ -1742,13 +1749,14 @@ function gridRowOut(r) {
     number: r.job_no || String(1000 + r.id), rental_days, rental_billed, rental_out: !!r.rental_out_at && !r.rental_in_at, ...inspectionCounts() };
 }
 // How many finish photos and QC items each job needs (the same for every job), for the QC / PHOTOS column
-let INSP = null, INSP_AT = 0;
+const INSP = new TENANCY.CompanyMap(); // per company: { at, counts }
 function inspectionCounts() {
-  if (!INSP || Date.now() - INSP_AT > 30e3) {
-    const n = k => db.prepare('SELECT COUNT(*) AS n FROM lists WHERE list_key = ?').get(k).n;
-    INSP = { fin_total: n('finish_photo'), qc_total: n('qc_check') }; INSP_AT = Date.now();
-  }
-  return INSP;
+  const c = INSP.get('c');
+  if (c && Date.now() - c.at < 30e3) return c.counts;
+  const n = k => db.prepare('SELECT COUNT(*) AS n FROM lists WHERE list_key = ?').get(k).n;
+  const counts = { fin_total: n('finish_photo'), qc_total: n('qc_check') };
+  INSP.set('c', { at: Date.now(), counts });
+  return counts;
 }
 function gridRow(id) { const r = db.prepare(GRID_SELECT + ' WHERE j.id = ?').get(id); return r ? gridRowOut(r) : null; }
 function staffIds() { return db.prepare("SELECT id FROM users WHERE active = 1 AND role IN ('admin','office')").all().map(u => u.id); }
@@ -3097,10 +3105,10 @@ require('./src/kristy').register({ route, send, readBody, HttpError, ANY: EVERYO
 require('./src/timeclock')({ db, route, send, readBody, HttpError });
 
 // ---------- Security cameras: UniFi Protect snapshots (src/cameras.js, public/cameras.js) ----------
-require('./src/cameras')({ route, send, HttpError, ADMIN });
+require('./src/cameras')({ route: ownerRoute, send, HttpError, ADMIN }); // the owner company's shop cameras (UNIFI_* variables)
 
 // ---------- Computer monitoring: agent activity/screenshots/live view (src/monitor.js, public/monitor.js) ----------
-require('./src/monitor')({ route, send, HttpError, ADMIN, db, readBody });
+require('./src/monitor')({ route: ownerRoute, send, HttpError, ADMIN, db, readBody }); // the owner company's office computers
 
 // ---------- Site health check: nightly GitHub click test + "Run tests now" (src/e2e.js, e2e/crawl.js) ----------
 require('./src/e2e')({ route, send, readBody, HttpError, ADMIN });

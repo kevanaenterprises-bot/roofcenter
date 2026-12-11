@@ -56,10 +56,10 @@ function buildEmail(list) {
   return { subject, html, text };
 }
 
-let running = false;
+const busy = new (require('./tenancy').CompanySet)(); // one check at a time, per company
 async function runReminderCheck() {
-  if (running) return { skipped: true };
-  running = true;
+  if (busy.has('x')) return { skipped: true };
+  busy.add('x');
   try {
     const settings = getSettings();
     const list = collect(settings);
@@ -72,7 +72,7 @@ async function runReminderCheck() {
     for (const { v, item } of list) log.run(v.id, item.kind, item.due_key, item.state, now);
     return { sent: list.length, to: result.to, simulated: !!result.simulated, message: `Emailed ${list.length} reminder(s) to ${result.to.join(', ')}${result.simulated ? ' (simulated — no email provider set up, see server log)' : ''}.` };
   } finally {
-    running = false;
+    busy.delete('x');
   }
 }
 

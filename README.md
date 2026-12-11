@@ -3,6 +3,29 @@
 Software for a roofing company, started from a copy of Dent Center (kevanaenterprises-bot/DentCenter).
 The rest of this file still describes Dent Center and will be rewritten as the roofing pieces go in.
 
+## Many companies, one console
+
+Roof Center is sold to roofing companies. Every company logs in at the same address, and each one has its own data.
+
+- **Companies and IDs:** `DATA_DIR/platform.db` lists the companies (each has an ID) and which company every username
+  belongs to. Each company's data is its own database file, `DATA_DIR/companies/<id>/fleet.db`, with its own backups next
+  to it and its files under `c<id>/` in storage. Usernames are unique across all companies, so the login page needs only
+  a username and password.
+- **How separation works (src/tenancy.js):** the session cookie carries the company ID; every request runs inside that
+  company, and `db` everywhere in the code uses that company's database. A request can't reach another company's file.
+  In-memory lists keyed by user or job number use `TENANCY.CompanyMap` / `CompanySet`.
+- **Tables:** modules create their tables at startup in a fresh template database; every company database is then
+  brought up to it (new tables, columns, indexes, triggers; starting rows copied into empty tables). A one-off data fix
+  written as an `UPDATE` at startup only runs on the template — write it as a per-company step instead.
+- **Background jobs** started at startup (backups, storm alerts, reminders, trash, scheduled checks) run once per company.
+- **The owner company** (`PLATFORM_COMPANY_ID`, default 1) is yours: its admins get **Admin → Companies** to add a
+  roofing company (with its first admin login) and pause or resume one. Server-wide connections — shop cameras
+  (`UNIFI_*`), computer monitoring and the `MAILBOX_*` mailboxes — belong to the owner company only.
+- **Company profile (src/brand.js):** each company sets its name, logo, address, phone, license, tax ID, where insurance
+  checks go and its sign-up form wording under **Settings → Company profile**. Forms, PDFs, letters and emails use it.
+- First start with no companies: company 1 and its `admin` login (password = `APP_PASSWORD`) are created. An older
+  single-company `DATA_DIR/fleet.db` is moved in as company 1.
+
 ## Where the conversion stands
 
 Done (first pass):

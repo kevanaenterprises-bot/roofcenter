@@ -167,7 +167,10 @@ module.exports = function mailInbox({ db, route, send, readBody, HttpError, STAF
       ? { title: `📧 ${one.from_name || one.from_addr} · ${box.label}`, body: `${one.subject}${one.snippet ? ' — ' + one.snippet : ''}`.slice(0, 180), url: `/#/mail/${one.id}`, tag: 'mail-' + one.id }
       : { title: `📧 ${rows.length} new emails · ${box.label}`, body: rows.map(r => r.from_name || r.from_addr).join(', ').slice(0, 180), url: '/#/mail', tag: 'mail-' + box.key }).catch(() => {});
   }
-  const checkAll = opts => Promise.all(Object.values(BOXES).map(b => checkBox(b, opts)));
+  // The mailboxes are set on the server (MAILBOX_* variables), not per company, so only the platform owner's company
+  // reads them. (Each company connecting its own mailbox is still to come.)
+  const ownerCompany = () => { const co = require('./tenancy').companyId(); return co == null || co === (Number(process.env.PLATFORM_COMPANY_ID) || 1); };
+  const checkAll = opts => ownerCompany() ? Promise.all(Object.values(BOXES).map(b => checkBox(b, opts))) : Promise.resolve([]);
   function start(everyMs = 60e3) {
     setTimeout(() => checkAll(), 15e3);
     setInterval(() => checkAll({ quiet: true }), everyMs);

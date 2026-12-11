@@ -6,7 +6,6 @@
 // not needed. Items are document types from the job's Documents, plus three the app works out itself:
 //   insurance_estimate  an Estimate or Supplement on the job's Documents
 //   estimate_read       that estimate was read: its lines are on the job (price-chart and count-sheet checks work)
-//   count_sheet         a dent count sheet
 const ESTIMATE_PDFS = ['estimate', 'preliminary', 'final_bill', 'estimate_of_record', 'supplement'];
 const { cleanChart, DEFAULT_CHART } = require('./pricechart');
 
@@ -73,9 +72,8 @@ module.exports = function paperwork({ db, route, send, readBody, HttpError, load
   const SPECIAL = {
     insurance_estimate: 'Insurance estimate',
     estimate_read: 'Estimate read by the app',
-    count_sheet: 'Dent count sheet',
   };
-  const DEFAULTS = { authorization: 'start', insurance_estimate: 'start', estimate_read: 'start', count_sheet: 'start', repair_agreement: 'start', check: 'close' };
+  const DEFAULTS = { authorization: 'start', insurance_estimate: 'start', estimate_read: 'start', repair_agreement: 'start', check: 'close' };
   const catalog = () => ({ ...SPECIAL, ...Object.fromEntries(Object.entries(DOC_KINDS).filter(([k]) => !['other', 'estimate', 'supplement'].includes(k))) });
   function required() {
     let saved = null; try { saved = JSON.parse(getSetting('paperwork_required') || 'null'); } catch { saved = null; }
@@ -100,9 +98,6 @@ module.exports = function paperwork({ db, route, send, readBody, HttpError, load
         const ok = reads.find(r => ESTIMATE_PDFS.includes(r.doc_kind) && r.used);
         have = !!ok; detail = ok ? `${ok.kind} · ${ok.lines} lines${ok.total ? ` · $${Number(ok.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : ''}` : '';
         if (!have) { const bad = reads.find(r => ESTIMATE_PDFS.includes(r.doc_kind) || r.problems.length); if (bad && bad.problems.length) warn = bad.problems[0]; else if (docs.some(d => ['estimate', 'supplement'].includes(d.kind))) warn = 'An estimate is on file but hasn\'t been read — use 📖 Read on it'; }
-      } else if (it.key === 'count_sheet') {
-        const n = db.prepare('SELECT COUNT(*) AS n FROM count_sheets WHERE job_id = ?').get(j.id).n;
-        have = n > 0; detail = have ? `${n} sheet${n === 1 ? '' : 's'}` : '';
       } else {
         const e = docs.filter(d => d.kind === it.key);
         have = e.length > 0; detail = have ? `${e.length} · ${e[0].filename}` : '';

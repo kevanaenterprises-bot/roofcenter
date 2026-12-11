@@ -74,9 +74,9 @@ function register(deps, { tally, isStaff, STAFF, CANVASS }) {
   const fmtWhen = s => new Date(s).toLocaleString('en-US', { timeZone: process.env.TZ || 'America/Phoenix', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
   // ---- lock in the results when the time runs out, and tell everyone ----
-  let running = false;
+  const busy = new (require('./tenancy').CompanySet)(); // one at a time, per company
   async function finishDue() {
-    if (running) return; running = true;
+    if (busy.has('x')) return; busy.add('x');
     try {
       for (const c of db.prepare('SELECT * FROM canvass_comps WHERE finished_at IS NULL AND ends_at <= ?').all(nowIso())) {
         const rows = standings(c, c.ends_at);
@@ -95,7 +95,7 @@ function register(deps, { tally, isStaff, STAFF, CANVASS }) {
         pushTo(everyone(), 'comp', { id: c.id, ended: true });
       }
     } catch (e) { console.error('[comps]', e.message); }
-    finally { running = false; }
+    finally { busy.delete('x'); }
   }
   setInterval(finishDue, 30 * 1000).unref?.();
   setTimeout(finishDue, 5000).unref?.();

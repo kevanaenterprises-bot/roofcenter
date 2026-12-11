@@ -192,6 +192,8 @@ module.exports = function dealerOrders({ db, route, send, readBody, HttpError, S
   let polling = false, lastCheck = null, lastError = null;
   const STATE_KEY = 'dealer_imap_state';
   async function pollOnce() {
+    // server-wide mailbox (MAILBOX_* variables): only the platform owner's company uses it
+    { const co = require('./tenancy').companyId(); if (co != null && co !== (Number(process.env.PLATFORM_COMPANY_ID) || 1)) return { skipped: true }; }
     if (polling || !MAILBOX.configured() || mode() === 'off') return { skipped: true };
     polling = true;
     try {

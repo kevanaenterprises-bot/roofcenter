@@ -41,10 +41,10 @@ const localDay = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: TZ
 const colorFor = id => db.prepare('SELECT color FROM canvass_track_reps WHERE rep_id = ?').get(id)?.color || PALETTE[(Number(id) - 1 + PALETTE.length) % PALETTE.length];
 const ensureRep = id => db.prepare('INSERT OR IGNORE INTO canvass_track_reps (rep_id) VALUES (?)').run(id);
 
-let lastPrune = 0;
+const lastPrune = new (require('./tenancy').CompanyMap)(); // per company
 function prune() {
-  if (Date.now() - lastPrune < 6 * 3600e3) return;
-  lastPrune = Date.now();
+  if (Date.now() - (lastPrune.get('t') || 0) < 6 * 3600e3) return;
+  lastPrune.set('t', Date.now());
   db.prepare('DELETE FROM canvass_track_points WHERE day < ?').run(addDays(today(), -KEEP_DAYS));
 }
 

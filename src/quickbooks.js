@@ -63,14 +63,14 @@ async function disconnect() {
   saveTokens(null); for (const k of ['qb_realm', 'qb_company', 'qb_connected_at', 'qb_connected_by']) setS(k, null);
 }
 
-let refreshing = null;
+const refreshing = new (require('./tenancy').CompanyMap)(); // one token refresh at a time, per company
 async function accessToken() {
   const t = tokens();
   if (!t) throw new Error('QuickBooks is not connected.');
   if (Date.now() < t.expiresAt - 60e3) return t.access;
   // refresh tokens rotate — always keep the newest one
-  refreshing = refreshing || tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh }).then(n => { saveTokens(n); return n; }).finally(() => { refreshing = null; });
-  try { return (await refreshing).access; }
+  if (!refreshing.get('r')) refreshing.set('r', tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh }).then(n => { saveTokens(n); return n; }).finally(() => { refreshing.delete('r'); }));
+  try { return (await refreshing.get('r')).access; }
   catch (e) { throw new Error('QuickBooks connection expired — an admin needs to click Connect to QuickBooks again. (' + e.message + ')'); }
 }
 async function api(method, path, body) {
@@ -102,17 +102,17 @@ async function findOrCreateCustomer(c) {
   if (c.address) body.BillAddr = { Line1: c.address, City: c.city || undefined, CountrySubDivisionCode: c.st || undefined, PostalCode: c.zip || undefined };
   return (await api('POST', '/customer', body)).Customer;
 }
-let incomeAccountId = null;
+const incomeAccounts = new (require('./tenancy').CompanyMap)(); // QuickBooks income account id, per company
 async function findOrCreateItem(name) {
   const found = (await query(`select * from Item where Name = '${q(name)}'`)).Item;
   if (found && found.length) return found[0];
-  if (!incomeAccountId) {
+  if (!incomeAccounts.get('id')) {
     const accts = (await query("select * from Account where AccountType = 'Income' and Active = true")).Account || [];
     const pick = accts.find(a => /service|sales/i.test(a.Name)) || accts[0];
     if (!pick) throw new Error('QuickBooks has no income account to put this item under. Add one in QuickBooks first.');
-    incomeAccountId = pick.Id;
+    incomeAccounts.set('id', pick.Id);
   }
-  return (await api('POST', '/item', { Name: name, Type: 'Service', IncomeAccountRef: { value: incomeAccountId } })).Item;
+  return (await api('POST', '/item', { Name: name, Type: 'Service', IncomeAccountRef: { value: incomeAccounts.get('id') } })).Item;
 }
 async function createInvoice({ customer, lines, docNumber, txnDate, memo, privateNote, billEmail }) {
   const cust = await findOrCreateCustomer(customer);
