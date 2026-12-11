@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Start your free trial · Roof Center</title>
+  <link rel="icon" href="/icon-192.png">
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body { background: #f4f5f8; }
+    .su { max-width: 620px; margin: 40px auto; padding: 0 16px; }
+    .su .logo { display: block; height: 56px; margin: 0 auto 18px; }
+    .su h1 { text-align: center; margin: 0 0 6px; }
+    .su .lead { text-align: center; color: #555; margin: 0 0 22px; }
+    .su ul.pts { margin: 0 0 18px; padding-left: 20px; color: #333; }
+    .su .hp { position: absolute; left: -9999px; }
+    .su .err { color: #b00020; font-weight: 700; margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <div class="su">
+    <img class="logo" src="/logo.png" alt="Roof Center">
+    <h1>Start your 30-day free trial</h1>
+    <p class="lead">Roof Center for your whole roofing company — <b>$799 a month</b>, unlimited users. Your card is only charged when the trial ends, and you can cancel any time before then.</p>
+    <div class="card">
+      <ul class="pts">
+        <li>Jobs from first knock to final check: roof, insurance claim, supplements, depreciation</li>
+        <li>Canvassing map for your reps with county owner names, storm finder and hail maps</li>
+        <li>Crews, materials, inspections with photos, signed forms, accounting and QuickBooks</li>
+      </ul>
+      <form id="f" autocomplete="on">
+        <div class="row"><div><label>Company name *<input name="company" required placeholder="e.g. Acme Roofing"></label></div>
+          <div><label>Your name *<input name="name" required autocomplete="name"></label></div></div>
+        <div class="row"><div><label>Email *<input name="email" type="email" required autocomplete="email"></label></div>
+          <div><label>Phone<input name="phone" type="tel" autocomplete="tel"></label></div></div>
+        <div class="row"><div><label>Username *<input name="username" required autocapitalize="none" autocomplete="username" placeholder="e.g. john.acmeroofing"></label>
+            <div class="help">You'll log in with this. Your company is the first account; you add your people after.</div></div>
+          <div><label>Password *<input name="password" type="password" required minlength="8" autocomplete="new-password"></label><div class="help">At least 8 characters.</div></div></div>
+        <label class="hp">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <div class="err" id="err" hidden></div>
+        <button class="primary" style="width:100%;font-size:17px;padding:12px">Continue to payment →</button>
+        <p class="help" style="text-align:center">Next you'll enter your card on Stripe's secure page. Roof Center never sees your card number.</p>
+      </form>
+    </div>
+    <p style="text-align:center"><a href="/">Already have an account? Log in</a></p>
+  </div>
+  <script>
+    const f = document.getElementById('f'), err = document.getElementById('err');
+    f.onsubmit = async e => {
+      e.preventDefault(); err.hidden = true;
+      const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Setting up your account…';
+      try {
+        const r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'Something went wrong — please try again.');
+        location.href = d.url || '/#/billing';
+      } catch (x) { err.textContent = x.message; err.hidden = false; btn.disabled = false; btn.textContent = 'Continue to payment →'; }
+    };
+  </script>
+</body>
+</html>

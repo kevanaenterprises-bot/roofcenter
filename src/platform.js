@@ -23,7 +23,8 @@ module.exports = function platformAdmin({ route, send, readBody, HttpError, auth
     } catch (e) { return { error: e.message }; }
   }
   const out = c => ({ id: c.id, name: c.name, status: c.status, contact: c.contact, phone: c.phone, email: c.email, notes: c.notes, created_at: c.created_at,
-    owner: c.id === PLATFORM_CO, ...stats(c) });
+    owner: c.id === PLATFORM_CO, billing_status: c.id === PLATFORM_CO ? 'comped' : c.billing_status, trial_ends_at: c.trial_ends_at,
+    current_period_end: c.current_period_end, has_card: !!c.stripe_customer_id, ...stats(c) });
 
   route('GET', '/api/platform/me', ['admin', 'office', 'valet', 'rep', 'tech'], (req, res, p, me) => {
     const c = tenancy.companyRow(tenancy.companyId());

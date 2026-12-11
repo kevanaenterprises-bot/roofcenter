@@ -102,6 +102,7 @@ route('GET', '/api/me', null, (req, res) => {
   const company = TENANCY.companyRow(TENANCY.companyId());
   send(res, 200, { user: u ? { id: u.id, name: u.name, username: u.username, role: u.role } : null, prefs: u ? prefsOf(u.id) : null,
     company: u ? { id: company.id, name: company.name } : null,
+    billing: u ? { status: company.billing_status, allowed: BILLING.allowed(company) } : null,
     // the platform owner's admins also get the Companies page (src/platform.js)
     platformOwner: !!u && u.role === 'admin' && company.id === (Number(process.env.PLATFORM_COMPANY_ID) || 1),
     statusSplit: getSettings().status_split_done === '1' }); // CAR STATUS + PAPERWORK STATUS in use (the menu shows Paperwork open / Money to collect)
@@ -3034,6 +3035,7 @@ function serveStatic(req, res, url) {
   if (rel === '/') rel = '/index.html';
   if (rel === '/driver' || rel === '/driver/') rel = '/driver.html';
   if (rel === '/canvass' || rel === '/canvass/') rel = '/canvass.html';
+  if (rel === '/signup' || rel === '/signup/') rel = '/signup.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR + path.sep)) return send(res, 403, 'Forbidden');
   fs.readFile(file, (err, data) => {
@@ -3043,10 +3045,18 @@ function serveStatic(req, res, url) {
 }
 
 // Each request runs inside the company its login belongs to (or no company: login page, static files)
+// A company that isn't paid up (src/billing.js) can still log in and reach its billing screen; everything else answers
+// 402 and the console shows Settings → Billing to admins and "account paused" to everyone else.
+const BILLING_OPEN = new Set(['/api/me', '/api/logout', '/api/billing', '/api/billing/checkout', '/api/billing/portal', '/api/meta', '/api/brand', '/api/brand/logo', '/api/prefs']);
 const server = http.createServer((req, res) => {
   const co = auth.companyOf(req);
   if (co == null) return handle(req, res);
-  return TENANCY.runAs(co, () => handle(req, res));
+  return TENANCY.runAs(co, () => {
+    const path = req.url.split('?')[0];
+    if (path.startsWith('/api/') && !BILLING_OPEN.has(path) && !BILLING.allowed(TENANCY.companyRow(co)))
+      return send(res, 402, { error: 'Your company’s Roof Center subscription isn’t active. An admin can fix it under Admin → Billing.', billing: true });
+    return handle(req, res);
+  });
 });
 async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost');
@@ -3145,6 +3155,10 @@ require('./src/sales-stats').register({ route, send, readBody, HttpError, STATUS
 
 // ---------- Company profile: name, logo, address… (src/brand.js) ----------
 BRAND.register({ route, send, readRaw, HttpError, ADMIN, EVERYONE });
+
+// ---------- Billing: Stripe subscriptions, self sign-up (src/billing.js, public/billing.js, public/signup.html) ----------
+const BILLING = require('./src/billing');
+BILLING.register({ route, send, readBody, readRaw, HttpError, ADMIN, EVERYONE, auth });
 
 // ---------- Companies page for the platform owner (src/platform.js, public/companies.js) ----------
 require('./src/platform')({ route, send, readBody, HttpError, auth });

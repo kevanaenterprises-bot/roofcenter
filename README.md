@@ -30,6 +30,26 @@ Roof Center is sold to roofing companies. Every company logs in at the same addr
 - First start with no companies: company 1 and its `admin` login (password = `APP_PASSWORD`) are created. An older
   single-company `DATA_DIR/fleet.db` is moved in as company 1.
 
+## Billing (src/billing.js)
+
+$799 a month per company, unlimited users, 30-day free trial with the card taken up front (Stripe charges on its own
+when the trial ends). Change with `ROOFCENTER_PRICE_CENTS` / `ROOFCENTER_TRIAL_DAYS`.
+
+- Roofers sign themselves up at `/signup` (company + their admin login, then Stripe Checkout), or you add them on
+  **Admin → Companies** and send a **Payment link** (or **Make free**). Each company's admin has **Admin → Billing**
+  (start the trial; Manage billing opens Stripe's own page for the card, invoices and cancelling).
+- A company that isn't paid up keeps its data but can't use the app: admins only get Billing, everyone else sees
+  "account paused". Allowed: trialing, active, past_due (Stripe still retrying), comped (free). The owner company is
+  always free.
+- Stripe setup (Railway variables on the roofcenter service):
+  1. `STRIPE_SECRET_KEY` — Stripe dashboard → Developers → API keys (start with the test key `sk_test_…`).
+  2. Stripe dashboard → Developers → Webhooks → Add endpoint: `https://<your domain>/api/stripe/webhook`, events
+     `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+     `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`,
+     `invoice.payment_failed`. Put its signing secret in `STRIPE_WEBHOOK_SECRET` (`whsec_…`).
+  3. Stripe → Settings → Billing → Customer portal: turn it on (lets customers update cards and cancel).
+  4. Optional `PUBLIC_URL` (e.g. `https://app.roofcenter.com`) for the links Stripe sends people back to.
+
 ## Where the conversion stands
 
 Done (first pass):

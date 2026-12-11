@@ -15,9 +15,12 @@ async function api(method, path, body) {
   const res = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text();
   if (res.status === 401 && path !== '/api/login') { renderLogin(); throw new Error('login'); }
+  // the company's subscription isn't active (src/billing.js): only the Billing page works
+  if (res.status === 402 && data && data.billing) { BILLING_LOCKED = true; if (!location.hash.startsWith('#/billing')) location.hash = '#/billing'; throw new Error('login'); }
   if (!res.ok) throw new Error(data.error || data || 'Request failed');
   return data;
 }
+let BILLING_LOCKED = false;
 
 let toastTimer;
 function toast(msg, isErr) {
@@ -84,6 +87,7 @@ async function route() {
   $app.classList.toggle('roomy', h === '/' || h === '');
   let m;
   try {
+    if (h === '/billing' || BILLING_LOCKED) { if (h !== '/billing') { location.hash = '#/billing'; return; } return await renderBilling($app, { locked: BILLING_LOCKED }); }
     if (!META) META = ME.role === 'rep' ? { today: new Date().toLocaleDateString('en-CA'), categories: {}, inspectionTypes: {}, jobStatuses: {}, stages: {} } : await api('GET', '/api/meta').catch(() => ({ today: new Date().toLocaleDateString('en-CA'), categories: {}, inspectionTypes: {}, jobStatuses: {}, stages: {} }));
     // techs, valets and sales reps only get their own pages
     if (isCrew()) { if ((await crewRoute(h)) === false) location.hash = crewHome(); return; }
@@ -1198,6 +1202,7 @@ async function start() {
     const me = await (await fetch('/api/me')).json();
     ME = me.user;
     if (!ME) return renderLogin();
+    BILLING_LOCKED = !!(me.billing && !me.billing.allowed);
     const was = DCLang.lang; DCLang.init(me.prefs);
     if (DCLang.lang !== was) { location.reload(); return; }
     // Techs, valets and reps get their own desktop console; on a phone they go to their phone app as before

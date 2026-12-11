@@ -27,6 +27,7 @@
     settings:    { href: '#/settings',    label: 'Settings',          hint: 'Emails, switches and connections', admin: true },
     cameras:     { href: '#/cameras',     label: 'Cameras',           hint: 'Your security cameras', admin: true },
     monitor:     { href: '#/monitor',     label: 'Monitoring',        hint: 'Your office computers', admin: true },
+    billing:     { href: '#/billing',     label: 'Billing',           hint: 'Your Roof Center subscription', admin: true },
     companies:   { href: '#/companies',   label: 'Companies',         hint: 'Roofing companies using the app', owner: true },
   };
   const SECTIONS = [
@@ -39,7 +40,7 @@
     { key: 'accounting', icon: '💵', label: 'Accounting', blurb: 'Books, receipts and billing',
       pages: ['accounting', 'receipts', 'money', 'paperopen', 'jobs', 'returns', 'paperwork', 'upload', 'labor', 'timeclock'] },
     { key: 'admin',      icon: '⚙️', label: 'Admin',      blurb: 'Users, settings and cameras',
-      pages: ['users', 'settings', 'cameras', 'monitor', 'companies'] },
+      pages: ['users', 'settings', 'cameras', 'monitor', 'billing', 'companies'] },
   ];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let role = null, split = false, owner = false;

@@ -56,6 +56,15 @@ CREATE TABLE IF NOT EXISTS agent_keys (
   kind        TEXT NOT NULL
 );`);
 
+// Billing (src/billing.js): each company's subscription, kept with the company
+{
+  const have = new Set(platform.prepare('PRAGMA table_info(companies)').all().map(c => c.name));
+  for (const [col, def] of [['billing_status', "TEXT NOT NULL DEFAULT 'none'"], ['stripe_customer_id', 'TEXT'], ['stripe_subscription_id', 'TEXT'],
+    ['trial_ends_at', 'TEXT'], ['current_period_end', 'TEXT'], ['trial_used', 'INTEGER NOT NULL DEFAULT 0'], ['billing_updated_at', 'TEXT'], ['signup_ip', 'TEXT']]) {
+    if (!have.has(col)) platform.exec(`ALTER TABLE companies ADD COLUMN ${col} ${def}`);
+  }
+}
+
 // ---------- the template (schema only) ----------
 for (const f of [TEMPLATE_PATH, TEMPLATE_PATH + '-wal', TEMPLATE_PATH + '-shm']) { try { fs.unlinkSync(f); } catch {} }
 const template = new DatabaseSync(TEMPLATE_PATH);
