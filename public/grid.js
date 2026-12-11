@@ -110,7 +110,7 @@ async function renderGrid() {
   if (G.prefs.sort && colByKey(G.prefs.sort.key)) GV.sort = { ...G.prefs.sort }; // each person's own order (oldest on top or at the bottom)
   $app.innerHTML = `
   <div class="page-head" style="margin-bottom:12px"><div><h1>Customers</h1><div class="sub" id="gsub"></div></div>
-    <div class="actions"><button id="gccc">🧾 Import CCC estimate</button><a class="btn" href="#/lists">Edit dropdown lists</a><a class="btn" href="#/vendors">Vendors</a><a class="btn primary" href="#/jobs/new">+ New customer</a></div></div>
+    <div class="actions"><button id="gccc" title="Xactimate or Symbility estimate PDF">🧾 Import insurance estimate</button><a class="btn" href="#/lists">Edit dropdown lists</a><a class="btn" href="#/vendors">Vendors</a><a class="btn primary" href="#/jobs/new">+ New customer</a></div></div>
   ${!G.statusSplit && typeof ME !== 'undefined' && ME?.role === 'admin' ? `<div class="alert" style="margin:0 0 10px;background:#eef4ff;border:1px solid #b9cdf5;padding:8px 12px;border-radius:8px">New: CURRENT TASK STATUS can be split into <b>CAR STATUS</b> and <b>PAPERWORK STATUS</b>. <a href="#/status-split">See what each job becomes →</a></div>` : ''}
   <div class="grid-toolbar">
     <input id="gsearch" type="search" placeholder="Search name, job #, address, claim, phone…" value="${esc(GV.search)}">

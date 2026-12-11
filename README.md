@@ -59,14 +59,34 @@ Done (first pass):
 - The console menu has no Fleet section; Jobs, Sales, Crews, Accounting and Admin remain. Home is the start page.
 - Labels: RTW is "Ready to build", Parts is "Materials", Pickup calendar is "Calendar".
 
+Done (second pass):
+- **Xactimate and Symbility estimates** (`src/xactpdf.js`): import the carrier's estimate or supplement PDF from Customers
+  (🧾 Import insurance estimate), from a job, or just drop it on the job's Documents. It fills the insured, property,
+  phone, email, carrier, claim #, policy #, date of loss, adjuster (name, phone, email), deductible, RCV, ACV,
+  recoverable depreciation, O&P, squares and pitch, matching an existing job by claim # or property address. RCV, ACV,
+  depreciation and O&P always take the newest estimate; everything else only fills blanks unless "Replace" is ticked.
+  Every estimate is kept on the job under **Insurance estimates** with its line items, and each one shows what
+  changed from the one before (lines added / removed / changed). A newer estimate that pays more marks the oldest
+  supplement still waiting on the carrier as approved with the difference. The printed totals are re-added (lines vs
+  line item total, RCV − depreciation = ACV, ACV − deductible = net claim) and flagged if they don't add up. Another
+  claim's estimate dropped on the wrong job is refused. Xactimate's .ESX file is encrypted by Verisk, so the PDF is
+  what's read. The CCC readers are still there as a fallback for any PDF that isn't Xactimate or Symbility.
+- **Measurement reports** (`src/measurepdf.js`): EagleView, Hover, GAF QuickMeasure, RoofSnap and Roofr PDFs are read
+  into area, squares (with the suggested waste), pitch, stories, facets and the linear feet of ridges/hips, valleys,
+  rakes, eaves and flashing. Fills SQUARES, PITCH and STORIES where blank.
+- **Roofing records** (`src/roofing.js`, `public/roofing.js`): a tabbed card on every job and a page for each across
+  all jobs (Still open / All), each in the menu: Supplements (fill SUPP1–3), Mortgage checks, Measurements, Proposals
+  (good / better / best, branded PDF, accepting one sets the price and CONTRACT SIGNED), Permits (fills PERMIT #),
+  Dumpsters & deliveries, Lien waivers, Warranties (end date worked out), Service tickets (with or without a job),
+  Sub insurance (GL / workers' comp expiry warnings) and Commissions (admin only: plans per rep — % of profit, % of
+  contract or flat — a report of what each rep earned per job from the checks and job costs, and a record of what's
+  owed / paid). Each kind is described once in `KINDS`; the tables, routes and forms come from that description.
+
 Still to do:
 1. Remove the rental fleet and cars for sale from the server and screens (vehicles, rental log, rental agreement, SSNs, oil reminders, VIN scanning).
-2. Rework the job record (`src/grid.js`): roof type, layers, pitch, squares, stories, mortgage company, ACV / RCV / depreciation / O&P,
-   roofing job stages in place of CAR STATUS, roofing QC checklist and finish photos.
-3. Replace the CCC / Mitchell estimate readers with Xactimate / Symbility.
-4. New: supplements log, mortgage check tracking, measurement report import, proposals, permits, dumpsters and deliveries,
-   subcontractor insurance and lien waivers, rep commissions, warranties, service tickets, wind reports in Storm finder.
-5. Rewrite the public website and the sign-up / authorization forms for roofing.
+2. Remove the car repair order / work order card from the job page (the CCC estimate lines), and the CCC readers once no one needs them.
+3. Wind reports in Storm finder.
+4. Rewrite the public website and the sign-up / authorization forms for roofing.
 
 ---
 

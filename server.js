@@ -2119,7 +2119,7 @@ route('POST', '/api/jobs/:id/documents', ANY, async (req, res, p, me, url) => {
   const id = await saveDocument(job.id, buf, q.get('filename'), { kind: q.get('kind') || 'other', note: str(q.get('note'), 300), source: me.role === 'valet' ? 'valet' : 'upload', by: me.name });
   // a CCC printout (estimate, supplement, final bill, self-audit, PDR worksheet) uploaded by the office is read right away
   let read = null;
-  if (isStaff(me) && isPdf(buf) && (['estimate', 'supplement'].includes(q.get('kind')) || /estimate|supp|final.?bill|audit|worksheet|\bins\b|\bccc\b/i.test(q.get('filename') || ''))) {
+  if (isStaff(me) && isPdf(buf) && (['estimate', 'supplement', 'measurement'].includes(q.get('kind')) || /estimate|supp|final.?bill|audit|worksheet|\bins\b|\bccc\b|xact|symbility|eagle|hover|quick.?measure|roofsnap|roofr|measure/i.test(q.get('filename') || ''))) {
     try { read = await readDocumentPdf(db.prepare('SELECT * FROM documents WHERE id = ?').get(id), job, me.name); }
     catch (e) { read = { error: e.message }; }
   }
@@ -2130,6 +2130,35 @@ route('POST', '/api/jobs/:id/documents', ANY, async (req, res, p, me, url) => {
 async function readDocumentPdf(doc, job, who) {
   const buf = await storage.get(doc.storage_key);
   if (!isPdf(buf)) throw new HttpError(400, 'Only PDF files can be read');
+  const xact = await readInsurancePdf(buf);
+  if (xact) {
+    // another claim's estimate filed on this job by mistake must not replace this job's numbers
+    const normC = v => String(v || '').replace(/[^0-9a-z]/gi, '').toUpperCase();
+    if (job.claim_number && xact.fields.claim_number && normC(job.claim_number) !== normC(xact.fields.claim_number)) {
+      PAPERWORK.setOutcome(doc.id, { used: false, why: `Not used: this estimate is for claim ${xact.fields.claim_number}, but the job's claim # is ${job.claim_number}. If the job's claim # is wrong, fix it and read the PDF again.` });
+      return { ...xactSummary(xact), error: `Claim # ${xact.fields.claim_number} on the estimate doesn't match the job's claim # ${job.claim_number} — nothing was changed` };
+    }
+    const ocrBad = xact.ocr && (!xact.checks.length || xact.checks.some(c => !c.ok));
+    if (!ocrBad && (xact.totals.rcv || xact.lines.length)) {
+      const f = { ...xact.fields, job_type: 'INSURANCE' }; delete f.type_of_loss;
+      const out = await applyImport(f, job.id, { who: `${who} (read PDF)`, pdf: buf, xact, docId: doc.id, source: xact.source });
+      PAPERWORK.setOutcome(doc.id, { used: true, how: out.estimate?.duplicate ? 'Same as the estimate already on the job' : `Became the job's ${xact.doc_label.toLowerCase()}${out.estimate?.change ? ` (RCV ${out.estimate.change > 0 ? '+' : ''}$${out.estimate.change.toLocaleString('en-US')})` : ''}`, changes: out.changes.length });
+      return { ...out.pdf, changes: out.changes, estimate: out.estimate };
+    }
+    PAPERWORK.setOutcome(doc.id, { used: false, why: ocrBad ? 'Read from a scan, but the printed totals don\'t add up — not used. Get the original PDF from the adjuster.' : 'No totals or line items could be read' });
+    applyAdjuster(job.id, xact.fields, `${who} (read PDF)`);
+    return xactSummary(xact);
+  }
+  if (doc.kind === 'measurement') {
+    const m = await require('./src/measurepdf').readMeasurePdf(buf);
+    if (m.found) {
+      const SRC = { eagleview: 'EagleView', hover: 'Hover', gaf: 'GAF QuickMeasure', roofsnap: 'RoofSnap', roofr: 'Roofr', pictometry: 'Aerial report', other: 'Other' };
+      const body = { ...m, source: SRC[m.source] || 'Other' }; for (const k of ['no_text', 'found', 'source_label']) delete body[k];
+      ROOFING.add('measurements', job.id, body, `${who} (read ${m.source_label})`);
+      PAPERWORK.setOutcome(doc.id, { used: true, how: `Measurements read (${m.squares ?? '?'} squares${m.pitch ? ', ' + m.pitch : ''})` });
+      return { doc_kind: 'measurement', doc_label: m.source_label, total: null, lines: 0, checks: [], squares: m.squares, pitch: m.pitch };
+    }
+  }
   const r = await readPdf(buf);
   // only a real read replaces the estimate on the job: a printout from other estimating software (Mitchell,
   // Audatex) can come out as a stray line or two with no total, which must never wipe a good estimate
@@ -2180,6 +2209,8 @@ function applyAdjuster(jobId, f, who) {
 async function fillAdjusterFromPdf(jobId, buf, who) {
   try {
     if (!isPdf(buf)) return [];
+    const x = await readInsurancePdf(buf);
+    if (x) return applyAdjuster(jobId, x.fields, who);
     const r = await CCCPDF.readCccPdf(buf);
     return applyAdjuster(jobId, r.fields, who);
   } catch (e) { console.error('[adjuster from pdf]', e.message); return []; }
@@ -2268,11 +2299,22 @@ route('POST', '/api/jobs/:id/send', STAFF, async (req, res, p, me) => {
   send(res, 200, { message: status === 'simulated' ? 'Email is not set up yet — recorded, but nothing was actually sent.' : `Sent to ${[...to, ...cc].join(', ')} with ${attachments.length} attachment(s).` });
 });
 
-// ---------- CCC estimate import (BMS XML) ----------
+// ---------- Insurance estimate import: Xactimate / Symbility PDFs (src/xactpdf.js), and the older CCC (BMS XML / PDF) ----------
 const { parseEstimate } = require('./src/bms');
+const XACT = require('./src/xactpdf');
 const IMPORT_FIELDS = ['first_name', 'last_name', 'customer_phone', 'customer_email', 'address', 'city', 'st', 'zip', 'vehicle', 'cust_year', 'cust_make', 'cust_model',
-  'cust_color', 'cust_vin', 'cust_plate', 'insurance', 'policy_no', 'claim_number', 'deductible', 'dol', 'adj_name', 'adj_phone', 'adj_email', 'ro_number', 'estimate_total'];
-const ALWAYS_UPDATE = ['estimate_total', 'ro_number']; // a newer estimate/supplement always wins for these
+  'cust_color', 'cust_vin', 'cust_plate', 'insurance', 'policy_no', 'claim_number', 'deductible', 'dol', 'adj_name', 'adj_phone', 'adj_email', 'ro_number', 'estimate_total',
+  'rcv', 'acv', 'depreciation', 'op_amount', 'roof_squares', 'roof_pitch', 'job_type'];
+// a newer estimate/supplement always wins for these
+const ALWAYS_UPDATE = ['estimate_total', 'ro_number', 'rcv', 'acv', 'depreciation', 'op_amount'];
+// An Xactimate / Symbility estimate (null when the PDF is something else). Never throws.
+async function readInsurancePdf(buf) {
+  try { const r = await XACT.readEstimatePdf(buf); return r.source ? r : null; } catch (e) { console.error('[xactimate pdf]', e.message); return null; }
+}
+// what was read, in the shape the console's "📖" line shows (like pdfSummary for CCC printouts)
+const xactSummary = r => ({ doc_kind: r.doc_kind, doc_label: `${r.source_label} ${r.doc_label.toLowerCase()}${r.ocr ? ' · read from a scan' : ''}`, source: r.source, ocr: !!r.ocr,
+  version: r.doc_label, lines: (r.lines || []).length, pdr_lines: 0, total: r.totals?.rcv ?? null, acv: r.totals?.acv ?? null, net_claim: r.totals?.net_claim ?? null,
+  depreciation: r.totals?.rec_dep ?? null, squares: r.roof?.squares ?? null, checks: r.checks || [], bad: (r.checks || []).filter(c => !c.ok).length, rate_changes: [], dent_counts: [] });
 const pendingImports = new TENANCY.CompanyMap(); // id -> { fields, xml | pdf+parsed, filename, at }
 // CCC printouts (PDF): until CCC approves the XML export / Secure Share, the shop's own PDFs are read instead
 const CCCPDF = require('./src/cccpdf');
@@ -2294,12 +2336,16 @@ function findMatches(f) {
   // Compare ignoring dashes, spaces, dots and case: "SF 88231" = "SF-88231"
   const norm = v => String(v || '').replace(/[^0-9a-z]/gi, '').toUpperCase();
   const claim = norm(f.claim_number), vin = norm(f.cust_vin), ro = norm(f.ro_number);
-  const rows = db.prepare('SELECT id, job_no, customer_name, claim_number, cust_vin, ro_number, vehicle, status FROM jobs WHERE claim_number IS NOT NULL OR cust_vin IS NOT NULL OR ro_number IS NOT NULL ORDER BY id DESC').all();
+  // "4521 E Cactus Rd" = "4521 East Cactus Road": house number + the first letters of the street
+  const addrKey = a => { const m = String(a || '').toUpperCase().replace(/\b(EAST|WEST|NORTH|SOUTH)\b/g, w => w[0]).match(/^(\d+)\s+(?:[NSEW]\.?\s+)?([A-Z0-9]+)/); return m ? m[1] + ' ' + m[2] : ''; };
+  const addr = addrKey(f.address);
+  const rows = db.prepare('SELECT id, job_no, customer_name, claim_number, cust_vin, ro_number, vehicle, status, address, zip FROM jobs WHERE claim_number IS NOT NULL OR cust_vin IS NOT NULL OR ro_number IS NOT NULL OR address IS NOT NULL ORDER BY id DESC').all();
   return rows.map(r => ({ ...r, number: r.job_no || String(1000 + r.id),
-    matchedOn: [claim && norm(r.claim_number) === claim && 'claim #', vin && norm(r.cust_vin) === vin && 'VIN', ro && norm(r.ro_number) === ro && 'RO #'].filter(Boolean) }))
+    matchedOn: [claim && norm(r.claim_number) === claim && 'claim #', vin && norm(r.cust_vin) === vin && 'VIN', ro && norm(r.ro_number) === ro && 'RO #',
+      addr && addrKey(r.address) === addr && (!f.zip || !r.zip || String(r.zip).slice(0, 5) === String(f.zip).slice(0, 5)) && 'address'].filter(Boolean) }))
     .filter(r => r.matchedOn.length).sort((a, b) => b.matchedOn.length - a.matchedOn.length).slice(0, 10);
 }
-async function applyImport(f, jobId, { overwrite = false, who = 'CCC import', xml = null, pdf = null, parsed = null, docId = null, filename = 'ccc-estimate.xml', source = 'ccc-file' } = {}) {
+async function applyImport(f, jobId, { overwrite = false, who = 'CCC import', xml = null, pdf = null, parsed = null, xact = null, docId = null, filename = 'ccc-estimate.xml', source = 'ccc-file' } = {}) {
   let created = false;
   if (!jobId) {
     const name = [f.first_name, f.last_name].filter(Boolean).join(' ') || 'Unknown customer';
@@ -2318,6 +2364,7 @@ async function applyImport(f, jobId, { overwrite = false, who = 'CCC import', xm
   for (const k of IMPORT_FIELDS) {
     let v = f[k]; if (v === null || v === undefined || v === '') continue;
     if (k === 'cust_year') v = Number(v) || null;
+    if (k === 'roof_squares' || k === 'roof_pitch') { if (job[k] !== null && job[k] !== '' && job[k] !== undefined) continue; } // a measurement report is better: only fill a blank
     const cur = job[k];
     if (cur !== null && cur !== '' && !overwrite && !ALWAYS_UPDATE.includes(k)) continue;
     if (String(cur ?? '') === String(v)) continue;
@@ -2331,8 +2378,19 @@ async function applyImport(f, jobId, { overwrite = false, who = 'CCC import', xm
   if (full && full !== j2.customer_name) db.prepare('UPDATE jobs SET customer_name = ? WHERE id = ?').run(full, jobId);
   // new insurers join the vendor list
   if (f.insurance && !db.prepare("SELECT 1 FROM vendors WHERE type = 'insurance' AND name = ? COLLATE NOCASE AND active = 1").get(f.insurance))
-    db.prepare("INSERT INTO vendors (name, type, notes) VALUES (?, 'insurance', 'Added from a CCC estimate')").run(f.insurance);
-  const dollars = f.estimate_total ? ' — $' + Number(f.estimate_total).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '';
+    db.prepare("INSERT INTO vendors (name, type, notes) VALUES (?, 'insurance', ?)").run(f.insurance, `Added from ${xact ? 'an ' + xact.source_label : 'a CCC'} estimate`);
+  const dollars = (xact ? f.rcv : f.estimate_total) ? ' — $' + Number(xact ? f.rcv : f.estimate_total).toLocaleString('en-US', { minimumFractionDigits: 2 }) + (xact ? ' RCV' : '') : '';
+  // Xactimate / Symbility: the PDF goes to Documents, the estimate to the job's estimate history (src/roofing.js)
+  let est = null;
+  if (xact) {
+    if (pdf && !docId) docId = await saveDocument(jobId, pdf, filename, { kind: xact.doc_kind === 'supplement' ? 'supplement' : 'estimate', note: `${xact.source_label} ${xact.doc_label.toLowerCase()}${dollars}`, source: xact.source, by: who });
+    db.prepare('INSERT INTO pdf_reads (job_id, document_id, doc_kind, summary, created_by) VALUES (?, ?, ?, ?, ?)').run(jobId, docId || null, xact.doc_kind, JSON.stringify(xactSummary(xact)), who || null);
+    try { est = ROOFING.recordEstimate(jobId, docId, xact, who); } catch (e) { console.error('[ins estimate]', e.message); }
+    db.prepare('INSERT INTO import_log (source, job_id, action, summary) VALUES (?, ?, ?, ?)').run(xact.source, jobId, created ? 'created' : 'updated',
+      `${xact.doc_label}: ${changes.length} field(s): ${changes.join(', ')}${est?.change ? ` — RCV ${est.change > 0 ? '+' : ''}$${est.change}` : ''}`);
+    pushGrid(jobId);
+    return { jobId, created, changes, ro: est, estimate: est, vin_mismatch: null, pdf: xactSummary(xact) };
+  }
   if (xml) await saveDocument(jobId, Buffer.from(xml), filename, { kind: 'estimate', note: `CCC estimate${dollars}`, source: 'ccc', by: who });
   if (pdf && !docId) docId = await saveDocument(jobId, pdf, filename, { kind: parsed?.version?.num ? 'supplement' : 'estimate', note: `CCC ${(parsed?.doc_label || 'estimate').toLowerCase()} (PDF)${dollars}`, source: 'ccc', by: who });
   if (parsed) logPdfRead(jobId, docId, parsed, who);
@@ -2349,11 +2407,16 @@ async function applyImport(f, jobId, { overwrite = false, who = 'CCC import', xm
 route('POST', '/api/import/estimate', STAFF, async (req, res, p, me, url) => {
   const buf = await readRaw(req, 30e6);
   let fields, pend;
-  if (isPdf(buf)) {
+  const xact = isPdf(buf) ? await readInsurancePdf(buf) : null;
+  if (xact) {
+    fields = { ...xact.fields, job_type: 'INSURANCE' }; delete fields.type_of_loss;
+    if (!fields.claim_number && !fields.last_name && !fields.address) throw new HttpError(400, `Read this ${xact.source_label} estimate, but couldn't find a claim number, insured or property address in it.`);
+    pend = { fields, pdf: buf, xact, filename: safeName(url.searchParams.get('filename') || 'insurance-estimate.pdf') };
+  } else if (isPdf(buf)) {
     const r = await readPdf(buf);
-    if (r.no_text) throw new HttpError(400, "This PDF has no text in it (it's a scan or photos), so it can't be read. In CCC ONE, print the estimate to PDF and import that file.");
+    if (r.no_text) throw new HttpError(400, "This PDF has no text in it (it's a scan or photos), so it can't be read. Download the estimate PDF from Xactimate / XactAnalysis or Symbility (or ask the adjuster to email it) and import that file.");
     if (!CCCPDF.ESTIMATE_PDFS.includes(r.doc_kind)) throw new HttpError(400, r.doc_kind === 'unknown'
-      ? "This doesn't look like a CCC ONE estimate printout. Import the Estimate, Preliminary Estimate, Final Bill or the insurer's Estimate of Record."
+      ? "This doesn't look like an insurance estimate. Import the Xactimate or Symbility estimate PDF the adjuster sent (the one with RCV, depreciation and ACV on it)."
       : `This is the ${r.doc_label.toLowerCase()} — import the estimate itself here. (Upload this one to the job's Documents and it's read there.)`);
     fields = r.fields;
     if (!fields.claim_number && !fields.cust_vin && !fields.last_name) throw new HttpError(400, 'Could not find a claim number, VIN or owner name in this PDF.');
@@ -2371,13 +2434,14 @@ route('POST', '/api/import/estimate', STAFF, async (req, res, p, me, url) => {
   // importing from a job's own page: send that job's values too, so the preview can compare (and check the VIN)
   const into = Number(url.searchParams.get('job')) || null;
   const intoJob = into && !matches.some(m => m.id === into) && db.prepare('SELECT id, job_no, customer_name FROM jobs WHERE id = ?').get(into);
-  send(res, 200, { importId: id, fields, pdf: pend.parsed ? pdfSummary(pend.parsed) : null, matches, into: intoJob ? { id: intoJob.id, number: intoJob.job_no || jobNumber(intoJob.id), customer_name: intoJob.customer_name, matchedOn: [], current: current(intoJob.id) } : null });
+  send(res, 200, { importId: id, fields, source: pend.xact ? pend.xact.source_label : 'CCC', pdf: pend.xact ? xactSummary(pend.xact) : pend.parsed ? pdfSummary(pend.parsed) : null,
+    estimate: pend.xact ? { totals: pend.xact.totals, roof: pend.xact.roof, lines: pend.xact.lines.length, label: pend.xact.doc_label, coverages: pend.xact.coverages } : null, matches, into: intoJob ? { id: intoJob.id, number: intoJob.job_no || jobNumber(intoJob.id), customer_name: intoJob.customer_name, matchedOn: [], current: current(intoJob.id) } : null });
 });
 route('POST', '/api/import/estimate/apply', STAFF, async (req, res, p, me) => {
   const b = await readBody(req), pend = pendingImports.get(String(b.importId));
   if (!pend) throw new HttpError(400, 'That import expired — upload the file again');
   if (b.jobId) loadJob(Number(b.jobId), me);
-  const r = await applyImport(pend.fields, b.jobId ? Number(b.jobId) : null, { overwrite: !!b.overwrite, who: `${me.name} (CCC import)`, xml: pend.xml || null, pdf: pend.pdf || null, parsed: pend.parsed || null, filename: pend.filename, source: pend.pdf ? 'ccc-pdf' : 'ccc-file' });
+  const r = await applyImport(pend.fields, b.jobId ? Number(b.jobId) : null, { overwrite: !!b.overwrite, who: `${me.name} (${pend.xact ? pend.xact.source_label : 'CCC'} import)`, xml: pend.xml || null, pdf: pend.pdf || null, parsed: pend.parsed || null, xact: pend.xact || null, filename: pend.filename, source: pend.xact ? pend.xact.source : pend.pdf ? 'ccc-pdf' : 'ccc-file' });
   pendingImports.delete(String(b.importId));
   send(res, 200, { ...r, number: jobNumber(r.jobId) });
 });
@@ -3162,6 +3226,10 @@ BILLING.register({ route, send, readBody, readRaw, HttpError, ADMIN, EVERYONE, a
 
 // ---------- Companies page for the platform owner (src/platform.js, public/companies.js) ----------
 require('./src/platform')({ route, send, readBody, HttpError, auth });
+
+// ---------- Roofing records: supplements, mortgage checks, measurements, proposals, permits, dumpsters, lien waivers,
+// commissions, warranties, service tickets, sub insurance, insurance estimate history (src/roofing.js, public/roofing.js) ----------
+const ROOFING = require('./src/roofing')({ db, route, send, readBody, readRaw, HttpError, STAFF, ADMIN, loadJob, pushGrid, jobNumber, saveDocument, storage, BRAND, getSettings });
 
 // ---------- One-time upgrades for each company (src/tenancy.js upgrade) ----------
 // Roofing lists: add any starting list a company doesn't have yet, and swap the car-shop starting lists (job status,
