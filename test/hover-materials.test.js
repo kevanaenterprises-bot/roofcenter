@@ -159,6 +159,7 @@ test('canvassing app: the rep who signed up a door measures it with Hover', asyn
     const job = await call('POST', '/api/jobs', { customer_name: 'Ann Lee', address: '12 Oak St', city: 'Mesa', st: 'AZ', zip: '85201' });
     const { DatabaseSync } = require('node:sqlite');
     const dbf = new DatabaseSync(path.join(s.dir, 'companies', '1', 'fleet.db'));
+    dbf.exec('PRAGMA busy_timeout = 10000'); // the running server has the file open too: wait for it rather than fail
     dbf.prepare('UPDATE jobs SET created_by = ? WHERE id = ?').run(mike.id, job.id);
     const door = Number(dbf.prepare("INSERT INTO canvass_doors (lat, lng, address, status, job_id) VALUES (33.4, -111.8, '12 Oak St', 'signed', ?)").run(job.id).lastInsertRowid);
     const unsigned = Number(dbf.prepare("INSERT INTO canvass_doors (lat, lng, address, status) VALUES (33.4, -111.81, '14 Oak St', 'interested')").run().lastInsertRowid);
