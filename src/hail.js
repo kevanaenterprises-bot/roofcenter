@@ -69,7 +69,7 @@ async function fetchSwath(end, box) {
 async function fetchReports(start, end, box) {
   const [s, w, n, e] = box;
   const q = new URLSearchParams({ sts: iso(start), ets: iso(end), west: w, east: e, north: n, south: s });
-  const res = await fetch(`${LSR_URL}?${q}`, { headers: { 'User-Agent': 'DentCenter/1.0' }, signal: AbortSignal.timeout(30e3) });
+  const res = await fetch(`${LSR_URL}?${q}`, { headers: { 'User-Agent': 'RoofCenter/1.0' }, signal: AbortSignal.timeout(30e3) });
   if (!res.ok) throw new Error(`Storm reports: ${res.status}`);
   const gj = await res.json();
   return (gj.features || []).map(f => ({ p: f.properties || {}, c: f.geometry?.coordinates || [] }))

@@ -89,7 +89,7 @@ function parseFeed(gj) {
 }
 async function fetchRange(start, end, fetcher = fetch) {
   const q = new URLSearchParams({ sts: iso(start), ets: iso(end), ...CONUS });
-  const res = await fetcher(`${LSR_URL}?${q}`, { headers: { 'User-Agent': 'DentCenter/1.0' }, signal: AbortSignal.timeout(90e3) });
+  const res = await fetcher(`${LSR_URL}?${q}`, { headers: { 'User-Agent': 'RoofCenter/1.0' }, signal: AbortSignal.timeout(90e3) });
   if (!res.ok) throw new Error(`NWS storm reports: ${res.status}`);
   return parseFeed(await res.json());
 }

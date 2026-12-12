@@ -493,6 +493,7 @@ async function renderSettings() {
   const prov = META.emailProvider;
   const integ = await integrationsSettings();
   const dm = await api('GET', '/api/dealer-mail/status').catch(() => null);
+  const ws = await api('GET', '/api/website/status').catch(() => null);
   $app.innerHTML = `
   <div class="page-head"><div><h1>Settings</h1><div class="sub">Your company profile, emails and connections.</div></div>
     <div class="actions"><a class="btn" href="/api/export/records.csv">Download all records (CSV)</a></div></div>
@@ -520,6 +521,22 @@ async function renderSettings() {
       </details>
       <div style="margin-top:10px"><button class="primary">Save</button></div>
     </div>
+    ${ws ? `<div class="card" id="website-card"><h2>Your website</h2>
+      <p class="muted">A website for homeowners comes with Roof Center: your name, logo and phone from the Company profile above, your services, how an insurance claim works, roofing articles, and a <b>free inspection</b> form. Each request goes on your Customers list as a LEAD and the office gets a notification and an email.${ws.leads ? ` <b>${ws.leads}</b> request${ws.leads === 1 ? '' : 's'} in the last 30 days.` : ''}</p>
+      <p><a class="btn" href="${esc(ws.domain_url || ws.url)}" target="_blank" rel="noopener">View your website ↗</a> <span class="muted small">${esc(ws.url)}</span></p>
+      <div class="row">
+        <div><label>Website<select name="website_enabled"><option value="1" ${ws.enabled ? 'selected' : ''}>On</option><option value="0" ${!ws.enabled ? 'selected' : ''}>Off — the pages show "not found"</option></select></label></div>
+        ${f('website_area', 'Area you serve', 'placeholder="e.g. Dallas, Plano, Frisco and McKinney"', 'Shown at the top of every page.')}
+        ${f('website_years', 'Years in business', 'inputmode="numeric" placeholder="e.g. 12"', 'Optional.')}
+      </div>
+      <div class="row">${f('website_headline', 'Headline', `placeholder="Storm damage? We'll handle the roof — and the insurance claim."`, 'The big line on the home page. Blank = the one shown.')}${f('website_warranty', 'Warranty line', 'placeholder="Workmanship warranty on every roof"', 'e.g. "10-year workmanship warranty".')}</div>
+      <label>Intro<textarea name="website_intro" rows="2" placeholder="A sentence or two under the headline. Blank = a standard one with your company name.">${esc(s.website_intro || '')}</textarea></label>
+      <div class="row" style="align-items:center">
+        <div><label>Home page photo<input type="file" id="ws-hero-file" accept="image/png,image/jpeg"></label><div class="help">A wide photo of one of your roofs or crews (landscape, at least 1600 pixels wide). ${ws.hero ? '<a href="#" id="ws-hero-del">Remove the photo</a>' : 'Until you add one, a plain dark background is used.'}</div></div>
+        ${f('website_domain', 'Your own domain (optional)', 'placeholder="acmeroofing.com"', 'To use your own address: point the domain at Roof Center (ask us to add it on our side), then enter it here. Until then, use the link above.')}
+      </div>
+      <div style="margin-top:10px"><button class="primary">Save</button></div>
+    </div>` : ''}
     <div class="card"><h2>Email</h2>
       ${prov === 'console' ? `<div class="alert amber">Email sending isn't set up on the server yet, so reminders are written to the server log instead of emailed. See the README ("Email setup") — it takes about 5 minutes with a free Resend account.</div>` : `<p class="muted">Sending through <b>${esc(prov)}</b>.</p>`}
       <div class="row">${f('manager_emails', 'Office email(s)', 'placeholder="office@yourroofing.com, owner@yourroofing.com"', 'Where office notices go. Separate several addresses with commas.')}</div>
@@ -554,6 +571,19 @@ async function renderSettings() {
       const hb = document.querySelector('header .brand img'); if (hb) hb.src = '/api/brand/logo?t=' + t;
     } catch (err) { fail(err); }
   };
+  // Website home page photo (src/website.js)
+  const wsf = document.getElementById('ws-hero-file');
+  if (wsf) wsf.onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    if (file.size > 8e6) return toast('That photo is too big — keep it under 8 MB.', true);
+    try {
+      const r = await fetch('/api/website/hero', { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Upload failed');
+      toast('Photo saved'); renderSettings();
+    } catch (err) { fail(err); }
+  };
+  const wsd = document.getElementById('ws-hero-del');
+  if (wsd) wsd.onclick = async e => { e.preventDefault(); try { await api('DELETE', '/api/website/hero'); toast('Photo removed'); renderSettings(); } catch (err) { fail(err); } };
   const del = document.getElementById('cp-logo-del');
   if (del) del.onclick = async e => { e.preventDefault(); try { await api('DELETE', '/api/brand/logo'); toast('Logo removed'); renderSettings(); } catch (err) { fail(err); } };
   const saveThen = async (path) => { try { await api('PUT', '/api/settings', formData(sf)); const r = await api('POST', path); toast(r.message); } catch (err) { fail(err); } };

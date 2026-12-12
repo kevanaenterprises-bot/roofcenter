@@ -53,7 +53,7 @@ when the trial ends). Change with `ROOFCENTER_PRICE_CENTS` / `ROOFCENTER_TRIAL_D
 ## Where the conversion stands
 
 Done (first pass):
-- Name changed to Roof Center in the console, phone apps, PDFs and emails (the public website in `public/site/` is not done yet).
+- Name changed to Roof Center in the console, phone apps, PDFs, emails and the websites (see **Websites** below).
 - Removed: Google Sheet two-way sync, Google Drive folder sync, the sync watchdog, dent count sheets, the PDR price chart
   and dent matrix pages, the replace-cost check, and the CCC EMS estimate writer.
 - The console menu has no Fleet section; Jobs, Sales, Crews, Accounting and Admin remain. Home is the start page.
@@ -116,8 +116,36 @@ Done (second pass):
 Still to do:
 1. Delete the server code behind the hidden car screens (vehicles, rentals, condition reports, VIN, CCC/Mitchell readers, dealer parts orders).
 2. Wind reports in Storm finder.
-3. Rewrite the public website and the sign-up / authorization forms for roofing.
-4. Crew pay per square (the usual way roofing crews are paid).
+
+Done since: the websites (Roof Center's own and each company's), roofing sign-up / authorization wording and the final
+authorization, crew pay per square (**Labor**), and the Dent Center hiring pages removed.
+
+## Websites (src/website.js)
+
+The same server runs two kinds of public website. Both use `public/site/site.css`; pages are built in `src/website.js`.
+
+**Roof Center's own site** sells the software to roofing companies: features, how a job flows, the price, FAQ and a
+**Get a demo** form. Demo requests are emailed to `ROOFCENTER_SALES_EMAIL` (or the platform company's office emails)
+and listed at `GET /api/website/demo-requests`.
+- Preview on any address at **`/site/`** (marked noindex). To put it on a domain: add the domain to this Railway service
+  (Settings → Networking → Custom domain), create the DNS records Railway shows, and set `ROOFCENTER_SITE_HOSTS`
+  (e.g. `roofcenter.com,www.roofcenter.com`). On those domains the site is at `/`.
+
+**Each roofing company's site** is for its homeowners, filled in from **Settings → Company profile** (name, logo, phone,
+address, license) and **Settings → Your website** (on/off, area served, headline, intro, warranty line, years in
+business, home page photo, own domain).
+- At **`/w/<company id>/`** on the console's address; the link is on the Website card.
+- Pages: home (services, how a job goes, free inspection form, latest articles), **Insurance claims** (`insurance`),
+  **Roofing tips** (`blog`, each article at `blog/<name>`), plus `sitemap.xml` and `robots.txt` on the company's domain.
+- **Free inspection form:** each request becomes a job on the Customers list (first task status, LEAD) with the
+  homeowner's message in the notes, and the office gets a phone notification and an email (office emails in Settings).
+  Spam protection: a hidden field, a minimum time on the page, and a limit per IP address.
+- **Own domain:** the platform owner adds the company's domain to the Railway service and the company points its DNS
+  there; the company enters the domain on the Website card. Pages are then at the domain's top level, and the apps
+  (`/canvass`, `/driver`) still open there.
+- **Articles** are Markdown files in `public/site/blog/` shared by every company: `{{company}}`, `{{phone}}`, `{{area}}`
+  and `{{city}}` are filled in for each one. Front matter: `title`, `description`, `tag`, `order`. To add an article,
+  copy one, rename it (lowercase words with dashes become its address) and edit it.
 
 ---
 
@@ -413,9 +441,13 @@ The shop's paper hail count sheet, on screen and saved with the job. Office staf
 - Labor time is separate from the GPS **Time clock** (which is for valets and office staff and drives the payroll timesheet).
 
 **Labor** in the top menu (admins only):
-- **Working right now:** who's clocked on which car.
-- **Tech report** for any dates: hours clocked, estimate hours finished, efficiency, labor $ finished, lines and jobs, and what each tech earned. **CSV for payroll** downloads it.
-- **Pay plans:** set how each tech is paid. **Hourly** pays $ per clocked hour. **Flat rate** pays $ per estimate hour on the lines they finished. **PDR commission** pays a % of the PDR $ on the lines they finished (the usual plan for PDR techs). **Commission** pays a % of all labor $ (PDR plus R&I) on the lines they finished. A line shared by two techs is split between them. PDR lines usually have dollars but no hours, so they count toward commission, not flat rate.
+- **Working right now:** who's clocked in on which job.
+- **Crew report** for any dates: hours clocked, jobs completed, squares and what each crew member earned. **CSV for payroll** downloads it.
+- **Pay plans:** **Per square** (the usual way roofing crews are paid) pays $ per square on each completed job the person
+  is on, plus the steep-roof (8/12 and up, 10/12 and up), 2- and 3-story and extra-layer tear-off charges set in
+  **Material prices → Labor**, split evenly between the crew on the job. Jobs count on their completed date; a job with no
+  squares is flagged ⚠ in the report and pays nothing until squares are entered. **Job split** shares a job's labor $ and
+  **Hourly** pays $ per clocked hour. Flat rate and commission plans from Dent Center only show for someone already on one.
 - Each job's Repair order card also shows its **labor cost** under the techs' pay plans (admins only).
 
 ## Google Sheet (two-way sync)
@@ -587,21 +619,9 @@ The **Parts** page → **Parts catalog** lists every part the shop has bought, r
 - **The numbers:** what you paid + maintenance and repairs − rental income from insurance = net cost; profit = sale price − net cost.
 - **List on website (one click):** on the car's sales page, **🌐 List on website** puts it on the **Fleet Sales** page of the public website with its photos (main photo first), asking price, mileage, color, title, condition, VIN, features and description. It needs an asking price and at least one photo. Edits you save show up on the website right away. **Take off website** removes it. Cars marked **Sold** (or moved back to the rental fleet) come off automatically; **Sale pending** cars stay up with a *Sale pending* tag. Costs, plate, unit number and internal notes are never shown. Listed cars have a **🌐 Online** tag on the Sales fleet page.
 
-## Public website (dentcenterphoenix.com)
+## Public website (Dent Center)
 
-The same server also runs the company website. Pages are plain files in `public/site/` (`src/website.js` serves them):
-
-- **Home** (`/`), **Insurance** (`/insurance`), **Fleet Sales** (`/fleet-sales`, one car: `/fleet-sales?car=<id>`) and **Staff login** (`/staff`).
-- **Two cities, one set of pages:** dentcenterphoenix.com and dentcenterokc.com show the same pages with each city's name, phone and address filled in (`{{phone}}`, `<!--if okc-->…<!--endif-->` in `public/site/`; the shared header, footer and hiring band are in `src/website.js`). The Phoenix search pages (`public/site/pages/`) only show on the Phoenix site. Preview OKC at `/site/?city=okc`.
-- **🌩️ Storm radar** on the home page: live NWS radar over the city, or any date since 2012 replayed frame by frame (`public/site/radar.js`, `/api/public/radar`).
-- On the website's own domain (`SITE_HOSTS`) these are at the top level. On any other address (like the Railway one) they're under **`/site/`** — e.g. `/site/fleet-sales` — so you can preview them without the domain.
-- **Staff login** explains where each role's login takes them and links to the console (`CONSOLE_URL`): Techs, Office and Admins → the console; Valets → `/driver`; Reps → `/canvass`.
-- To put it on the domain: in Railway, add `dentcenterphoenix.com` and `www.dentcenterphoenix.com` as custom domains on this service, then create the DNS records Railway shows at the domain registrar.
-- **Blog** (`/blog`, each post at `/blog/<name>`): one Markdown file per post in `public/site/blog/`. To add a post, copy one of the files, rename it (lowercase words with dashes — that becomes the address) and change the top lines (`title`, `description`, `date`, `tag`, optional `pinned: yes` to show it first). A post dated in the future stays hidden until that day. Body text supports `##` headings, `-` and `1.` lists, `>` quotes, `**bold**`, `*italic*` and `[links](url)`.
-- **Search pages** (`/hail-damage-repair-phoenix`, `/paintless-dent-repair-phoenix`, `/door-ding-repair-phoenix`, `/areas-we-serve`): one Markdown file each in `public/site/pages/`. Top lines: `title` (the heading), `seo_title` (what Google shows), `description`, `eyebrow`, `lead`, `nav` (link label) and `order`. A new file there becomes a new page at `/<file name>` and is added to the sitemap.
-- **For Google:** `/sitemap.xml` (every page, post and listed car, built live), `/robots.txt`, a canonical address and share preview on every page, and business details (address, phone, area served) as structured data. The Railway address and `/site/` previews are marked *noindex* so Google only indexes dentcenterphoenix.com. `SITE_URL` (default `https://dentcenterphoenix.com`) sets the address used in all of these.
-- **Website visitors** (admin only: **Users → 🌐 Website visitors**, `#/visitors`): visitors and page views for today, 7 days, 30 days and 12 months; the **last 30 visitors** with their IP address, every page they opened and how long each was on screen, where they came from (Google, Facebook… or typed in) and their device; the top pages and sources for the last 30 days. `public/site/site.js` reports a page once it has been on screen for 1 second, every 15 seconds while it stays on screen, and when the visitor leaves (`POST /api/public/visit`, no cookies). **Bots aren't counted:** anything that doesn't run JavaScript, automated browsers (`navigator.webdriver`), and any browser whose name looks like a crawler, monitor, link preview or script (Googlebot, Bing, Ahrefs, Semrush, GPTBot, uptime checkers, curl…) is ignored (`src/visitors.js`). Add the office's IP address under **Don't count these IP addresses** so staff browsing stays out. The `/site/` previews are never counted, and visits older than 12 months are deleted. Because IP addresses are personal data, the website's privacy notice should say they're collected.
-- Public data comes from `GET /api/public/fleet-sales` and `/api/public/fleet-sales/:id` (no login). Photos are served through `/api/public/fleet-sales/photos/:id`, only while the car is listed — the storage bucket stays private.
+Replaced by **Websites** at the top of this file. Dent Center's own site runs from its own repository.
 
 ## Rental income (paid by insurance)
 
@@ -755,11 +775,10 @@ Every night at 2:17 AM (Arizona) a GitHub workflow (`.github/workflows/e2e.yml`)
 | `UNIFI_TZ` | Time zone for camera times. Defaults to `America/Chicago` (Dallas). |
 | `UNIFI_SITE_NAME` | Name shown on the Cameras page. Defaults to "Dallas shop". |
 | `GITHUB_TOKEN` | Optional. Fine-grained GitHub token with **Actions: Read and write** on the DentCenter repo, for **Run tests now** on Settings (see Site health check) |
-| `SITE_HOSTS` | Optional. Domains that show the public website instead of the console. Defaults to `dentcenterphoenix.com,www.dentcenterphoenix.com` |
-| `OKC_HOSTS` | Optional. Domains that show the Oklahoma City website. Defaults to `dentcenterokc.com,www.dentcenterokc.com`. Its address, phone and wording are in `CITIES` in `src/website.js` (OKC has no street address yet, so the site says "opening soon" — add `street`, `postal` and `open: true` there when it does) |
 | `OKC_SITE_URL` | Optional. The OKC site's address for links and Google. Defaults to `https://dentcenterokc.com` |
-| `SITE_URL` | Optional. The website's public address for the sitemap and canonical links. Defaults to `https://dentcenterphoenix.com` |
-| `CONSOLE_URL` | Optional. The console address the website's Staff login page links to. Defaults to `APP_URL`, or the Railway address |
+| `ROOFCENTER_SITE_HOSTS` | Optional. Domains that show Roof Center's own website at `/` (e.g. `roofcenter.com,www.roofcenter.com`). Without it, the site is only at `/site/` |
+| `ROOFCENTER_SALES_EMAIL` | Optional. Where Roof Center website demo requests are emailed. Defaults to the platform company's office emails |
+| `CONSOLE_URL` | Optional. The console address the websites' login links go to. Defaults to `APP_URL`, or the Railway address |
 | `GITHUB_REPO` | Optional. Defaults to `kevanaenterprises-bot/DentCenter` |
 
 Photos, signatures and PDFs are stored in Supabase Storage. The bucket stays private: every file is served through the app, which checks who is logged in. Without the Supabase variables, files are saved to the server disk under `DATA_DIR/files`. That's fine for testing.
@@ -807,7 +826,7 @@ src/cccpdf.js       CCC ONE PDF printouts (estimate, final bill, insurer estimat
 src/cameras.js      Security cameras: UniFi Protect snapshots (public/cameras.js page)
 src/e2e.js          Site health check: starts the GitHub click test and lists its runs (Settings card in public/app.js)
 e2e/crawl.js        The click test itself (Playwright): every page, every button
-src/website.js      Public website (public/site/): Fleet Sales API, one-click listing, staff login page
+src/website.js      Websites: Roof Center's own (/site/), each company's (/w/<id>/ or its domain), inspection and demo forms
 src/kristy.js       Ask Penny help assistant (OmniRoute; answers from this README)
 public/kristy.*     Ask Penny button + chat panel (both apps)
 ```

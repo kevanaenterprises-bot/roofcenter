@@ -1,4 +1,4 @@
-/* The Roof Center websites (Phoenix and Oklahoma City): one stylesheet, colors from the logo's amber swoosh */
+/* Roof Center's website and every roofing company's website (src/website.js): one stylesheet, colors from the logo's amber roof line */
 :root {
   --ink: #17191C; --ink-2: #22262B; --ink-3: #101214;
   --sand: #FFFFFF; --sand-2: #EEF1F4; --line: #DCE1E7; --field: #B9C2CC;
@@ -38,7 +38,7 @@ img { max-width: 100%; display: block; }
 .brand:hover { color: var(--ink); }
 .brand .logo { height: 46px; width: auto; }
 .brand .loc { border-left: 2px solid var(--amber); padding-left: 12px; font-family: var(--display); font-size: 20px; font-weight: 700; line-height: 1; color: var(--ink); max-width: 7em; }
-.foot-logo { height: 40px; width: auto; }
+.foot-logo { height: 40px; width: auto; align-self: flex-start; }
 .nav { display: flex; flex-wrap: wrap; gap: 2px 22px; font-size: 16px; font-weight: 600; }
 .nav a { color: var(--ink); text-decoration: none; padding: 10px 0; border-bottom: 2px solid transparent; }
 .nav a:hover { border-bottom-color: var(--amber); color: var(--ink); }
@@ -338,3 +338,43 @@ img { max-width: 100%; display: block; }
 .checks li { display: flex; gap: 12px; align-items: flex-start; }
 .checks li::before { content: ''; flex: 0 0 20px; height: 20px; margin-top: 2px; background: no-repeat center/20px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A5D00' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E"); }
 .rd-live[hidden] { display: none; }
+
+/* ---------- Roof Center site and company sites (src/website.js) ---------- */
+.form-msg:empty { display: none; }
+.form-box { display: flex; flex-direction: column; gap: 14px; color: var(--ink); }
+.fld label { font-size: 15px; font-weight: 600; color: var(--ink); }
+.fld-row { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.brand-name { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1; color: var(--ink); }
+.foot-name { font-family: var(--display); font-weight: 800; font-size: 24px; color: #fff; }
+.muted-dark { color: var(--muted-dark); }
+.rc-hero { position: relative; overflow: hidden; }
+.rc-hero-inner { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 22px; padding-top: 96px; padding-bottom: 64px; }
+.rc-hero .h1 { max-width: 11em; }
+.rc-hero .lead { color: #D9DEE3; max-width: 34em; }
+.rc-hero.has-photo { min-height: min(80vh, 720px); display: flex; align-items: flex-end; }
+.rc-hero.has-photo .hero-img { z-index: 0; }
+.rc-hero.has-photo::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(16,18,20,.9) 0%, rgba(16,18,20,.7) 45%, rgba(16,18,20,.2) 85%), linear-gradient(0deg, rgba(16,18,20,.8) 0%, rgba(16,18,20,0) 45%); }
+/* no photo: rows of shingles drawn in the corner */
+.rc-roofline { position: absolute; right: -6%; bottom: -12%; width: 62%; height: 120%; z-index: 0; opacity: .5;
+  background: repeating-linear-gradient(0deg, transparent 0 34px, rgba(242,169,0,.16) 34px 36px), repeating-linear-gradient(90deg, transparent 0 58px, rgba(255,255,255,.05) 58px 60px);
+  clip-path: polygon(50% 0, 100% 42%, 100% 100%, 0 100%, 0 42%); }
+.rc-roofline::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(23,25,28,0) 30%, var(--ink) 95%); }
+.rc-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 20px; }
+.rc-services { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.rc-feature { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; display: flex; flex-direction: column; gap: 10px; }
+.rc-feature .h3 { font-size: 24px; }
+.rc-feature p { color: var(--text-2); font-size: 16px; line-height: 1.6; }
+.rc-ic { font-size: 30px; line-height: 1; }
+.rc-steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.rc-steps li { counter-increment: s; background: #fff; border-radius: var(--radius); border: 1px solid var(--line); padding: 22px; display: flex; flex-direction: column; gap: 8px; }
+.rc-steps li::before { content: counter(s); font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; color: var(--accent); }
+.rc-steps li b { font-family: var(--display); font-size: 23px; line-height: 1.1; }
+.rc-steps li span { color: var(--text-2); font-size: 16px; line-height: 1.55; }
+.rc-steps-long { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.rc-pricing { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; }
+.rc-price-card { background: #fff; border: 2px solid var(--ink); border-radius: 18px; padding: clamp(24px, 4vw, 40px); display: flex; flex-direction: column; gap: 20px; box-shadow: 0 18px 40px rgba(18,22,28,.10); }
+.rc-price { display: flex; align-items: baseline; gap: 8px; }
+.rc-amt { font-family: var(--display); font-weight: 800; font-size: 72px; line-height: 1; }
+.rc-per { font-size: 20px; color: var(--muted); font-weight: 600; }
+.rc-demo { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: start; }
+@media (max-width: 860px) { .rc-pricing, .rc-demo { grid-template-columns: 1fr; } .rc-hero-inner { padding-top: 64px; } .fld-row { grid-template-columns: 1fr; } .rc-roofline { width: 100%; opacity: .3; } }
