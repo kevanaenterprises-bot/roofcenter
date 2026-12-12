@@ -24,7 +24,7 @@ const DocsCheck = (() => {
       ${r.job_no !== undefined && DocsCheck._showJob ? `<td><a href="#/jobs/${r.job_id}">${esc(r.job_no || '')}</a><div class="muted" style="font-size:12px">${esc(r.customer || '')}</div></td>` : ''}
       <td>${r.document_id ? `<a href="/api/documents/${r.document_id}/file" target="_blank">${esc(r.filename || 'file')}</a>` : esc(r.filename || '—')}</td>
       <td>${esc(r.kind || '')}</td>
-      <td>${r.lines ? `${r.lines} lines${r.pdr_lines ? ` (${r.pdr_lines} PDR)` : ''}` : r.rates && r.rates.length ? rateText(r.rates) : r.dent_counts ? `${r.dent_counts} dent counts` : '—'}${r.total ? `<div>${usd(r.total)}</div>` : ''}${r.checks ? `<div class="muted" style="font-size:12px">totals ${r.bad ? `<b style="color:var(--red)">${r.bad} of ${r.checks} off</b>` : 'add up'}</div>` : ''}</td>
+      <td>${r.lines ? `${r.lines} lines${r.squares ? ` · ${r.squares} squares` : ''}` : r.rates && r.rates.length ? rateText(r.rates) : '—'}${r.total ? `<div>${usd(r.total)}</div>` : ''}${r.checks ? `<div class="muted" style="font-size:12px">totals ${r.bad ? `<b style="color:var(--red)">${r.bad} of ${r.checks} off</b>` : 'add up'}</div>` : ''}</td>
       <td>${badge(state, r.replaced ? 'Replaced' : r.problems.length ? 'Problem' : r.used ? 'Used' : 'Not used')}<div style="font-size:13px;margin-top:3px">${esc(r.how || '')}${r.changes ? ` · ${r.changes} job field${r.changes === 1 ? '' : 's'} filled in` : ''}</div>
         ${r.problems.map(p => `<div style="font-size:13px;color:var(--red)">⚠ ${esc(p)}</div>`).join('')}</td>
       <td class="r"><button class="small danger" data-delread="${r.id}" title="Delete this read from the log (the file and the job's estimate stay as they are)">Delete</button></td>
@@ -80,7 +80,7 @@ const DocsCheck = (() => {
         <label style="display:inline-flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="dc-aud" style="width:auto;margin:0"> Show Self-Audit reports</label>
         <div id="dc-reads"></div></div>
       <div class="card" id="dc-trash"></div>
-      <div class="card"><h2>What a job needs</h2><div class="help">"To start" is checked on every open job. "To close" is checked once the car has gone back (a GONE date, or the job is returned or completed).</div>
+      <div class="card"><h2>What a job needs</h2><div class="help">"To start" is checked on every open job. "To close" is checked once the job is finished (a COMPLETED date, or the job is closed).</div>
         <div class="table-wrap"><table style="max-width:640px">${cfg.items.map(i => `<tr><td>${esc(i.label)}</td><td style="width:200px">${admin ? `<select data-req="${i.key}" style="margin:0">${[['start', 'Needed to start'], ['close', 'Needed to close'], ['off', 'Not needed']].map(([v, t]) => `<option value="${v}" ${i.when === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` : esc({ start: 'Needed to start', close: 'Needed to close', off: 'Not needed' }[i.when])}</td></tr>`).join('')}</table></div>
         ${admin ? '<div class="actions" style="margin-top:8px"><button class="primary" id="dc-save">Save</button></div>' : ''}</div>`;
     const counts = () => {
@@ -113,11 +113,11 @@ const DocsCheck = (() => {
     const box = document.getElementById('dc-trash'); if (!box) return;
     const t = await api('GET', '/api/trash');
     box.innerHTML = `<h2>Trash <span class="muted" style="font-weight:400">(${t.items.length})</span></h2>
-      <div class="help" style="margin-bottom:8px">Deleted job documents and car paperwork stay here for ${t.days} days, then they're removed for good. Putting one back also puts it back in Google Drive.</div>
-      ${t.items.length ? `<div class="table-wrap"><table><tr><th>Deleted</th><th>Job / car</th><th>File</th><th>Left</th><th></th></tr>${t.items.map(x => `<tr>
+      <div class="help" style="margin-bottom:8px">Deleted job documents stay here for ${t.days} days, then they're removed for good. Putting one back also puts it back in Google Drive.</div>
+      ${t.items.length ? `<div class="table-wrap"><table><tr><th>Deleted</th><th>Job</th><th>File</th><th>Left</th><th></th></tr>${t.items.map(x => `<tr>
         <td style="white-space:nowrap">${fmtStamp(x.deleted_at)}<div class="help">${x.reason === 'drive' ? 'Deleted in Google Drive' : esc(x.deleted_by || '')}</div></td>
         <td>${x.kind === 'doc' ? (x.job_no ? `<a href="#/jobs/${x.parent_id}"><b>${esc(x.job_no)}</b></a><div class="muted" style="font-size:12px">${esc(x.customer_name || '')}</div>` : '<span class="muted">Job deleted</span>')
-          : (x.unit ? `<a href="#/v/${x.parent_id}"><b>${esc(x.unit)}</b></a><div class="muted" style="font-size:12px">Car paperwork</div>` : '<span class="muted">Car deleted</span>')}</td>
+          : '<span class="muted">—</span>'}</td>
         <td>${esc(x.filename || '')}<div class="help">${esc(((x.kind === 'doc' ? META.docKinds : META.vehicleDocKinds) || {})[x.doc_kind] || x.doc_kind || '')}</div></td>
         <td class="muted" style="white-space:nowrap">${x.days_left} day${x.days_left === 1 ? '' : 's'}</td>
         <td class="r">${(x.kind === 'doc' ? x.job_no : x.unit) ? `<button class="small" data-restore="${x.id}">Put back</button>` : ''}</td></tr>`).join('')}</table></div>`

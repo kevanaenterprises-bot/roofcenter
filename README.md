@@ -101,11 +101,23 @@ Done (second pass):
   priced three ways (good / better / best shingles) at the company's margin, and makes the proposal in one click.
   Each company puts in its own supplier prices, labor rates, margin and rules on **Material prices** (Sales / Admin).
 
+- **Car leftovers cleaned up** (third pass): the job page no longer shows the car work order or the parts / body shop
+  requests; Settings lost oil changes, "when to get rid of a car", rental billing, valet notifications, body-shop and
+  dealer forms, the condition-report sign-off and new-vehicle defaults; the Rental fleet, Cars for sale and car-parts
+  Materials pages are gone from the menu and their addresses go Home; Upload is job-only with roofing folders.
+  Users: roles are Crew, Sales rep, Office and Admin, and "Does inspections" replaces "Also a valet" (it still uses the
+  `valet` fields underneath, so appointments assigned before keep working). The phone app at `/driver` is the crew app:
+  crews see "My jobs" with the address, roof details and directions instead of a car; office staff and inspectors see
+  their appointments and the time clock (the valet condition reports, walk-ins and Cars board are gone). Returns are
+  material returns to the supplier. Sales stats say SIGNED instead of CARS. A new company's starting chart of accounts
+  is roofing (Trucks – … instead of Fleet – …). Database columns and tables from Dent Center are kept, so no data was
+  removed; the server code behind the hidden car screens is still there and can be deleted later.
+
 Still to do:
-1. Remove the rental fleet and cars for sale from the server and screens (vehicles, rental log, rental agreement, SSNs, oil reminders, VIN scanning).
-2. Remove the car repair order / work order card from the job page (the CCC estimate lines), and the CCC readers once no one needs them.
-3. Wind reports in Storm finder.
-4. Rewrite the public website and the sign-up / authorization forms for roofing.
+1. Delete the server code behind the hidden car screens (vehicles, rentals, condition reports, VIN, CCC/Mitchell readers, dealer parts orders).
+2. Wind reports in Storm finder.
+3. Rewrite the public website and the sign-up / authorization forms for roofing.
+4. Crew pay per square (the usual way roofing crews are paid).
 
 ---
 

@@ -51,7 +51,7 @@ async function renderTimeclock() {
           <td class="help" style="max-width:280px">${esc(s.flags.join(' · '))}</td></tr>`).join('')}</table>` : '<p class="muted" style="margin:6px 0">No punches this week.</p>'}
       <button class="small" data-add="${w.user.id}" data-name="${esc(w.user.name)}">＋ Add a missed punch</button></td></tr>`;
   $app.innerHTML = `
-  <div class="page-head"><div><h1>Time clock</h1><div class="sub">Clock-ins from the valet app and the office console, with GPS. Overtime is anything over 40 hours Monday–Sunday.</div></div>
+  <div class="page-head"><div><h1>Time clock</h1><div class="sub">Clock-ins from the crew app and the office console, with GPS. Overtime is anything over 40 hours Monday–Sunday.</div></div>
     <div class="actions"><a class="btn primary" href="/api/clock/export.csv?week=${d.week}">Download CSV for payroll</a></div></div>
   <div class="card">
     <div class="toolbar"><button class="small" id="tc-prev">‹ Prev</button><b style="margin:0 8px">Week of ${new Date(d.week + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</b><button class="small" id="tc-next">Next ›</button>
@@ -63,7 +63,7 @@ async function renderTimeclock() {
         ${d.days.map(x => `<td class="r num">${w.days[x] ? hrs(w.days[x]) : ''}</td>`).join('')}
         <td class="r num"><b>${hrs(w.total_min)}</b></td><td class="r num">${w.overtime_min ? `<b class="tc-flag">${hrs(w.overtime_min)}</b>` : ''}</td>
         <td>${w.flags ? `<span class="tc-flag">⚑ ${w.flags}</span>` : ''}</td></tr>
-        ${TC.open.has(w.user.id) ? shiftsTable(w) : ''}`).join('') || `<tr><td colspan="${d.days.length + 4}" class="muted">No valets or office staff yet.</td></tr>`}
+        ${TC.open.has(w.user.id) ? shiftsTable(w) : ''}`).join('') || `<tr><td colspan="${d.days.length + 4}" class="muted">No crew or office staff yet.</td></tr>`}
     </table></div>
     <p class="help">Click a person to see each punch. 📍 opens where the punch happened. ⚑ = flagged (far from a shop, no location, or a missed punch). Fixes need a reason and are kept in the change log.</p>
   </div>

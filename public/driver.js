@@ -14,7 +14,7 @@ const FUEL = ['E', '1/4', '1/2', '3/4', 'F'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString(DCLang.locale, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
 const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
-const custCar = j => j.vehicle || [j.cust_year, j.cust_make, j.cust_model, j.cust_color].filter(Boolean).join(' ') || t('Customer car');
+const custCar = j => j.address || j.customer_name || t('Job'); // the job's name on crew screens (was the customer's car in Dent Center)
 const rentalCar = j => j.rental_unit ? `${j.rental_unit} · ${[j.rental_year, j.rental_make, j.rental_model, j.rental_color].filter(Boolean).join(' ')}` : null;
 
 async function api(method, path, body, raw) {
@@ -85,7 +85,6 @@ function sheet(html) {
 const langToggleShown = () => ME && (ME.role === 'tech' || DCLang.es());
 $menu.onclick = () => {
   const s = sheet(`<div style="font-weight:700;margin-bottom:4px">${esc(ME.name)}</div><div class="muted" style="margin-bottom:14px">${esc(ME.username)}</div>
-    ${ME.role === 'tech' ? '' : '<button class="big" id="m-receipt" style="margin-bottom:8px">🧾 Add a receipt</button>'}
     ${langToggleShown() ? `<button class="big" id="m-lang" style="margin-bottom:8px">${DCLang.toggleLabel()}</button>` : ''}
     <button class="big" id="m-push" style="margin-bottom:8px">${t('🔔 Notifications…')}</button>
     <button class="big" id="m-refresh" style="margin-bottom:8px">${t('Refresh')}</button>
@@ -94,7 +93,6 @@ $menu.onclick = () => {
   s.querySelector('#m-lang')?.addEventListener('click', () => DCLang.toggle());
   s.querySelector('#m-refresh').onclick = () => location.reload();
   s.querySelector('#m-push').onclick = () => { s.remove(); pushSheet(); };
-  if (s.querySelector('#m-receipt')) s.querySelector('#m-receipt').onclick = () => { s.remove(); location.hash = '#/receipt'; };
   s.querySelector('#m-out').onclick = async () => { await DCPush.disable().catch(() => {}); await api('POST', '/api/logout'); DCChat.stop(); location.reload(); };
 };
 
@@ -381,7 +379,7 @@ async function renderPushCard() {
   if (!el) return;
   const st = await DCPush.state().catch(() => 'unsupported');
   if (st === 'on' || st === 'unsupported' || localStorage.getItem('dc_push_later') === new Date().toDateString()) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="card pushcard"><div style="font-weight:700">${ME.role === 'tech' ? t('🔔 Get alerts on this phone') : '🔔 Get pickup alerts on this phone'}</div>
+  el.innerHTML = `<div class="card pushcard"><div style="font-weight:700">${t('🔔 Get alerts on this phone')}</div>
     <div class="sub" style="margin:4px 0 10px">${esc(t(DCPush.help(st)))}</div>
     ${st === 'off' ? `<button class="big primary" id="pc-on">${t('Turn on notifications')}</button>` : ''}
     <button class="linkbtn" id="pc-later" style="margin-top:8px">${t('Not now')}</button></div>`;
@@ -435,18 +433,9 @@ async function route() {
   try {
     if (!META) META = await api('GET', '/api/meta');
     if (ME?.role === 'tech' && h !== '/returns') { const r = await techRoute(h); if (r !== false) return r; }
-    if ((m = h.match(/^\/job\/(\d+)$/))) return await renderJob(Number(m[1]));
-    if ((m = h.match(/^\/insp\/(\d+)\/sign$/))) return await renderSign(Number(m[1]));
-    if ((m = h.match(/^\/insp\/(\d+)\/agreement$/))) return await renderAgreement(Number(m[1]));
-    if ((m = h.match(/^\/insp\/(\d+)\/coverage$/))) return await renderCoverage(Number(m[1]));
-    if ((m = h.match(/^\/insp\/(\d+)$/))) return await renderCapture(Number(m[1]));
+    // Dent Center's valet screens (car condition reports, walk-ins, rental cars, the Cars board) are gone; office staff
+    // and inspectors get their appointments, the time clock, returns and messages.
     if (h === '/inbox') return await renderInbox();
-    if (h === '/walkin') return renderWalkinMenu();
-    if (h === '/walkin/car') return await renderWalkinCar();
-    if (h === '/walkin/rental') return await renderWalkinRental();
-    if (h === '/intake') return await renderIntake();
-    if (h === '/receipt') return await renderReceipt();
-    if (h === '/cars') return await renderCars();
     if (h === '/returns') return await renderDriverReturns();
     if ((m = h.match(/^\/chat\/(job:\d+|dm:\d+-\d+)$/))) return await renderChat(m[1]);
     return await renderJobs();
@@ -458,7 +447,7 @@ window.addEventListener('hashchange', route);
 function renderLogin() {
   header('Roof Center');
   $menu.classList.add('hidden');
-  $app.innerHTML = `<div class="card" style="margin-top:24px;border-top:4px solid var(--gold)"><img class="login-logo" src="/logo.png" alt="The Roof Center"><div style="font-size:21px;font-weight:800;margin-bottom:4px;text-align:center">${esc(t('Valet & tech log in'))}</div><p class="muted" style="margin-top:0;text-align:center">${t('Use the username and password the office gave you.')}</p>
+  $app.innerHTML = `<div class="card" style="margin-top:24px;border-top:4px solid var(--gold)"><img class="login-logo" src="/logo.png" alt="The Roof Center"><div style="font-size:21px;font-weight:800;margin-bottom:4px;text-align:center">${esc(t('Crew log in'))}</div><p class="muted" style="margin-top:0;text-align:center">${t('Use the username and password the office gave you.')}</p>
     <form id="lf"><label>${t('Username')}<input name="username" autocomplete="username" autocapitalize="none" autocorrect="off"></label>
     <label>${t('Password')}<input type="password" name="password" autocomplete="current-password"></label>
     <button class="primary big">${t('Log in')}</button></form>
@@ -473,19 +462,14 @@ function renderLogin() {
 
 // ---------- my jobs ----------
 async function renderJobs() {
-  header('My jobs');
+  header('My appointments');
   const jobs = await api('GET', '/api/my/jobs');
   const today = META.today;
-  const nextStep = j => {
-    const done = new Set(j.inspections.filter(i => i.status === 'signed').map(i => i.type));
-    const next = Object.entries(META.inspectionTypes).find(([k]) => !done.has(k));
-    return j.status === 'completed' ? 'All done' : next ? 'Next: ' + next[1].label : 'All reports signed';
-  };
-  const card = j => `<a class="card" href="#/job/${j.id}">
+  const card = j => `<a class="card" href="/?desktop#/jobs/${j.id}">
     <div class="top"><div class="name">${esc(j.customer_name)}</div><span class="badge ${j.status === 'completed' ? 'b-ok' : j.status === 'scheduled' ? 'b-gray' : 'b-soon'}">${esc(META.jobStatuses[j.status])}</span></div>
     <div class="sub">${j.scheduled_date ? (j.scheduled_date === today ? 'Today' : fmtDate(j.scheduled_date)) : ''} ${esc(whenOf(j))} · ${esc(j.number)}</div>
-    ${j.address ? `<div class="sub">${esc(j.address)}</div>` : ''}
-    <div class="sub" style="color:var(--navy);font-weight:600;margin-top:6px">${esc(nextStep(j))}</div></a>`;
+    ${j.address ? `<div class="sub">${esc([j.address, j.city].filter(Boolean).join(', '))}</div>` : ''}</a>
+    ${j.address && j.status !== 'completed' ? `<a class="btn" style="margin:-6px 0 12px" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([j.address, j.city, j.st, j.zip].filter(Boolean).join(', '))}">🧭 Directions to ${esc(j.address)}</a>` : ''}`;
   const open = jobs.filter(j => !['completed', 'canceled'].includes(j.status));
   const todays = open.filter(j => !j.scheduled_date || j.scheduled_date <= today);
   const later = open.filter(j => j.scheduled_date && j.scheduled_date > today);
@@ -494,10 +478,8 @@ async function renderJobs() {
     <div id="pushcard"></div>
     <div class="muted" style="margin:4px 4px 0">Hi ${esc(ME.name.split(' ')[0])} 👋</div>
     <div class="card" id="clockcard"></div>
-    <a class="btn big walkin-btn" href="#/walkin">＋ Walk-in / check a car in</a>
-    <a class="btn big" href="#/cars" style="margin-bottom:10px">🚗 Cars board — what's ready, dirty or out</a>
     <div id="returns-btn"></div>
-    <h2>Today${todays.length ? ` (${todays.length})` : ''}</h2>${todays.map(card).join('') || '<div class="card muted">No jobs for today.</div>'}
+    <h2>Today's appointments${todays.length ? ` (${todays.length})` : ''}</h2>${todays.map(card).join('') || '<div class="card muted">No appointments for today. The office assigns inspections and appointments on the calendar.</div>'}
     ${later.length ? `<h2>Coming up</h2>${later.map(card).join('')}` : ''}
     ${done.length ? `<h2>Finished</h2>${done.map(card).join('')}` : ''}
     <button class="big" style="margin-top:12px" onclick="location.reload()">↻ Refresh</button>`;
@@ -507,17 +489,17 @@ async function renderJobs() {
   if (['admin', 'office', 'valet'].includes(ME.role)) DCClock.mount(cc, { source: 'phone', toast, big: true }); else cc.remove();
 }
 
-// ---------- Parts going back to the dealer: whoever's headed there takes them and marks them dropped off ----------
+// ---------- Materials going back to the supplier: whoever's headed there takes them and marks them dropped off ----------
 async function returnsButton() {
   const box = document.getElementById('returns-btn');
   if (!box) return;
   const d = await api('GET', '/api/returns?status=to_return').catch(() => null);
   if (!d || !d.rows.length) { box.remove(); return; }
   const dealers = [...new Set(d.rows.map(r => r.vendor || 'dealer'))];
-  box.innerHTML = `<a class="btn big" href="#/returns" style="margin-bottom:10px">↩ Parts to take back (${d.rows.length}) — ${esc(dealers.slice(0, 2).join(', '))}${dealers.length > 2 ? '…' : ''}</a>`;
+  box.innerHTML = `<a class="btn big" href="#/returns" style="margin-bottom:10px">↩ Materials to take back (${d.rows.length}) — ${esc(dealers.slice(0, 2).join(', '))}${dealers.length > 2 ? '…' : ''}</a>`;
 }
 async function renderDriverReturns() {
-  header('Parts to take back', '#/');
+  header('Materials to take back', '#/');
   const d = await api('GET', '/api/returns?status=to_return');
   const by = {}; for (const r of d.rows) (by[r.vendor || 'Dealer not known'] ||= []).push(r);
   const what = r => [r.part_number, r.description].filter(Boolean).join(' · ') || 'Part';

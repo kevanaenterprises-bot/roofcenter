@@ -572,7 +572,7 @@ function openDoor(d) {
     if (!d.id) return;
     try {
       const ls = await api('GET', `/api/canvass/doors/${d.id}/letters`);
-      $('d-letters').innerHTML = ls.filter(l => l.status !== 'canceled').map(l => `<div class="hint" style="margin-bottom:8px">✉️ Letter about the ${esc(l.car || 'car')} sent by ${esc(l.rep_name || '')} ${esc(fmtStamp(l.created_at))} · <b>${l.status === 'mailed' ? 'mailed' : l.status === 'printed' ? 'printed' : 'waiting to print'}</b></div>`).join('');
+      $('d-letters').innerHTML = ls.filter(l => l.status !== 'canceled').map(l => `<div class="hint" style="margin-bottom:8px">✉️ Letter about the ${esc(l.car || 'roof')} sent by ${esc(l.rep_name || '')} ${esc(fmtStamp(l.created_at))} · <b>${l.status === 'mailed' ? 'mailed' : l.status === 'printed' ? 'printed' : 'waiting to print'}</b></div>`).join('');
     } catch {}
   };
   drawLetters();
@@ -921,9 +921,9 @@ async function drawHistory() {
         ${h.buckets.map(b => `<tr class="${b.knocks || b.scouts || b.signed ? '' : 'zero'}"><td>${esc(b.label)}</td><td>${b.knocks}</td><td>${b.scouts}</td><td>${b.leads}</td><td><b>${b.signed}</b></td></tr>`).join('')}</table></div>`;
   } catch (e) { el.innerHTML = '<div class="card muted">Could not load your numbers.</div>'; }
 }
-// ---- Sales stats (DRS / HOME / N/N / CARS — the old sales stats sheet) ----
-// DRS, HOME and CARS count themselves from the doors you knock; N/N you tap in. Any day in the last 30 can be corrected.
-const SSL = { doors: 'DRS', home: 'HOME', nn: 'N/N', cars: 'CARS' };
+// ---- Sales stats (DRS / HOME / N/N / SIGNED — the old sales stats sheet) ----
+// DRS, HOME and SIGNED count themselves from the doors you knock; N/N you tap in. Any day in the last 30 can be corrected.
+const SSL = { doors: 'DRS', home: 'HOME', nn: 'N/N', cars: 'SIGNED' };
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 async function drawSalesMe() {
   const el = document.getElementById('ss-me'); if (!el) return;
@@ -937,10 +937,10 @@ async function drawSalesMe() {
     el.innerHTML = `
       <div class="cv-stats" style="grid-template-columns:repeat(4,1fr)">${box('doors')}${box('home')}
         ${box('nn', `<div style="display:flex;gap:6px;justify-content:center;margin-top:6px"><button class="small" id="nn-minus" style="min-width:38px">−</button><button class="small primary" id="nn-plus" style="min-width:38px">＋</button></div>`)}${box('cars')}</div>
-      <div class="card cv-hist-tbl"><table><tr><th>This week</th><th>DRS</th><th>HOME</th><th>N/N</th><th>CARS</th></tr>
+      <div class="card cv-hist-tbl"><table><tr><th>This week</th><th>DRS</th><th>HOME</th><th>N/N</th><th>SIGNED</th></tr>
         ${list.slice().reverse().map(d => { const x = days[d] || {}; return `<tr data-ssday="${d}" style="cursor:pointer"><td>${esc(fmtDate(d))}</td>${['doors', 'home', 'nn', 'cars'].map(f => `<td${x.typed && x.typed[f] ? ' style="color:#1d4ed8;font-style:italic"' : ''}>${x[f] || 0}</td>`).join('')}</tr>`; }).join('')}
         <tr><td><b>Week</b></td><td><b>${wk.doors}</b></td><td><b>${wk.home}</b></td><td><b>${wk.nn}</b></td><td><b>${wk.cars}</b></td></tr></table>
-        <div class="muted" style="font-size:12px;margin-top:6px">DRS, HOME and CARS count themselves from the doors you knock. Tap ＋ for each N/N. Tap a day to fix its numbers.</div></div>`;
+        <div class="muted" style="font-size:12px;margin-top:6px">DRS, HOME and SIGNED count themselves from the doors you knock. Tap ＋ for each N/N. Tap a day to fix its numbers.</div></div>`;
     const bump = async delta => { try { await api('POST', '/api/sales-stats/nn', { delta, day: t }); drawSalesMe(); } catch (e) { fail(e); } };
     document.getElementById('nn-plus').onclick = () => bump(1);
     document.getElementById('nn-minus').onclick = () => { if ((c.nn || 0) > 0) bump(-1); };
@@ -1019,7 +1019,7 @@ async function start() {
     ME = (await (await fetch('/api/me')).json()).user;
     if (ME) { const hl = document.getElementById('hlogo'); if (hl) hl.src = '/api/brand/logo'; } // the company's own logo
     if (!ME) return renderLogin();
-    if (ME.role === 'valet') { location.href = '/driver'; return; }
+    if (ME.role === 'valet' || ME.role === 'tech') { location.href = '/driver'; return; }
     CFG = await api('GET', '/api/canvass/config');
     CVMap.setStatuses(CFG.statuses);
     startLive(); route(); DCPush.refresh?.(); Track.init();

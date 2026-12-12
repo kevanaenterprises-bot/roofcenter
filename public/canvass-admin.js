@@ -543,12 +543,12 @@ async function renderLetters() {
   const tab = (k, l) => `<button class="${LET.status === k ? 'primary' : ''}" data-tab="${k}">${esc(l)}${k !== 'all' && counts[k] ? ` (${counts[k]})` : ''}</button>`;
   $app.innerHTML = `
   <div class="page-head"><div><div class="muted"><a href="#/canvass">← Canvassing</a></div><h1>✉️ Letters to mail</h1>
-    <div class="sub">Reps send these while scouting: a car with hail damage in front of a house. The name is the house's owner of record from public property records. Print them, fold them into #10 window envelopes, and mark them mailed.</div></div></div>
+    <div class="sub">Reps send these while scouting: a house with storm damage where nobody was home. The name is the house's owner of record from public property records. Print them, fold them into #10 window envelopes, and mark them mailed.</div></div></div>
   <div class="card">
     <div class="cv-toolbar">${tab('queued', 'To print')}${tab('printed', 'Printed')}${tab('mailed', 'Mailed')}${tab('canceled', 'Canceled')}${tab('all', 'All')}
       <span style="flex:1"></span>
       <button id="l-print" class="primary">🖨️ Print selected</button><button id="l-mailed">✓ Mark mailed</button><button id="l-cancel" class="danger">Cancel letter</button></div>
-    ${rows.length ? `<div class="table-wrap"><table><tr><th><input type="checkbox" id="l-all"></th><th>Sent</th><th>To</th><th>Address</th><th>Car</th><th>Damage</th><th>Rep</th><th>Status</th><th>Note</th></tr>
+    ${rows.length ? `<div class="table-wrap"><table><tr><th><input type="checkbox" id="l-all"></th><th>Sent</th><th>To</th><th>Address</th><th>What they saw</th><th>Damage</th><th>Rep</th><th>Status</th><th>Note</th></tr>
       ${rows.map(r => `<tr><td><input type="checkbox" data-pick="${r.id}" ${LET.picked.has(r.id) ? 'checked' : ''}></td>
         <td style="white-space:nowrap">${esc(new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</td>
         <td><b>${esc(r.owner_name || 'Current Resident')}</b></td>

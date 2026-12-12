@@ -1,4 +1,4 @@
-// Parts returns — parts going back to the dealer and the credit coming back for them (src/returns.js).
+// Material returns — materials going back to the supplier and the credit coming back for them (src/returns.js).
 //  - Job page: a "Parts returns" card. ↩ Return parts picks lines off the job's parts receipts.
 //  - Returns page (#/returns): everything to take back and everything waiting on a credit, by dealer, with days waiting.
 //    Mark returned, enter the credit memo (and scan it — saved on the job as "F311 Parts Credit.pdf").
@@ -17,15 +17,15 @@ async function jobReturnsCard(j) {
   const canReturn = d.parts.some(p => p.left > 0);
   const open = d.returns.filter(r => r.status !== 'credited');
   return `<div class="card" id="returns-card">
-    <div class="toolbar" style="margin-bottom:8px"><h2 style="margin:0;flex:1">Parts returns${d.returns.length ? ` · ${d.returns.length}` : ''}</h2>
-      ${canReturn ? '<button class="small primary" id="ret-new">↩ Return parts</button>' : ''}<a class="small" href="#/returns" style="margin-left:8px">All returns →</a></div>
-    ${d.returns.length ? `<div class="table-wrap"><table><tr><th>Part</th><th class="r">Qty</th><th class="r">Credit expected</th><th>Dealer</th><th>Reason</th><th>RA #</th><th>Status</th><th class="r">Credited</th></tr>
+    <div class="toolbar" style="margin-bottom:8px"><h2 style="margin:0;flex:1">Material returns${d.returns.length ? ` · ${d.returns.length}` : ''}</h2>
+      ${canReturn ? '<button class="small primary" id="ret-new">↩ Return materials</button>' : ''}<a class="small" href="#/returns" style="margin-left:8px">All returns →</a></div>
+    ${d.returns.length ? `<div class="table-wrap"><table><tr><th>Material</th><th class="r">Qty</th><th class="r">Credit expected</th><th>Supplier</th><th>Reason</th><th>RA #</th><th>Status</th><th class="r">Credited</th></tr>
       ${d.returns.map(r => `<tr><td>${esc(retWhat(r))}</td><td class="r">${retQty(r.qty)}</td><td class="r num">${money(r.amount, true)}</td><td>${esc(r.vendor || '')}</td>
         <td>${esc(r.reason || '')}</td><td>${esc(r.ra_number || '')}</td>
         <td><span class="badge ${RET_BADGE[r.status]}">${esc(r.status_label)}</span>${r.status !== 'credited' && r.days != null ? ` <span class="help">${r.days}d</span>` : ''}</td>
         <td class="r num">${r.status === 'credited' ? money(r.credit_amount, true) + (r.short ? ` <span class="help" style="color:#b45309" title="Less than expected (restocking fee?)">−${money(r.short, true)}</span>` : '') : ''}</td></tr>`).join('')}
-      </table></div>${open.length ? '<p class="help" style="margin:8px 0 0">Mark them returned and enter the credit memo on the <a href="#/returns">Returns</a> page. The credit comes off this job\'s parts cost.</p>' : ''}`
-    : `<p class="muted" style="margin:0">${d.parts.length ? 'Nothing going back. If a part goes back to the dealer, click ↩ Return parts and pick it off the receipt.' : 'Parts returns are picked from the parts receipts on this job — add the parts receipt first.'}</p>`}
+      </table></div>${open.length ? '<p class="help" style="margin:8px 0 0">Mark them returned and enter the credit memo on the <a href="#/returns">Returns</a> page. The credit comes off this job\'s material cost.</p>' : ''}`
+    : `<p class="muted" style="margin:0">${d.parts.length ? 'Nothing going back. If leftover material goes back to the supplier, click ↩ Return materials and pick it off the receipt.' : 'Returns are picked from the material receipts on this job — add the material receipt first.'}</p>`}
   </div>`;
 }
 function bindJobReturns(j, rerender) {
@@ -35,15 +35,15 @@ function bindJobReturns(j, rerender) {
 async function returnPartsDialog(j, rerender) {
   const d = await api('GET', `/api/jobs/${j.id}/returns`);
   const parts = d.parts.filter(p => p.left > 0);
-  const m = modal(`<h2 style="margin-top:0">↩ Return parts · ${esc(j.job_no || j.number || '')}</h2>
-    <p class="help" style="margin-top:0">Tick what's going back to the dealer. The dealer, part # and price come from the receipt.</p>
-    <div class="table-wrap"><table><tr><th></th><th>Part</th><th>Dealer · invoice</th><th class="r">Price</th><th class="r">Qty back</th></tr>
+  const m = modal(`<h2 style="margin-top:0">↩ Return materials · ${esc(j.job_no || j.number || '')}</h2>
+    <p class="help" style="margin-top:0">Tick what's going back to the supplier. The supplier, item and price come from the receipt.</p>
+    <div class="table-wrap"><table><tr><th></th><th>Material</th><th>Supplier · invoice</th><th class="r">Price</th><th class="r">Qty back</th></tr>
       ${parts.map(p => `<tr><td><input type="checkbox" data-pick="${p.id}" style="width:auto;margin:0"></td><td>${esc(retWhat(p))}</td>
         <td class="help">${esc([p.vendor, p.invoice_no && '#' + p.invoice_no].filter(Boolean).join(' · '))}</td><td class="r num">${money(p.unit_price, true)}</td>
         <td class="r"><input data-qty="${p.id}" type="number" min="0" step="any" max="${p.left}" value="${p.left}" style="width:70px;margin:0;text-align:right">${p.left < p.qty ? `<span class="help" style="display:block">${retQty(p.on_returns)} already going back</span>` : ''}</td></tr>`).join('')}
     </table></div>
     <div class="row"><div><label>Reason<select id="ret-reason">${d.reasons.map(r => `<option>${esc(r)}</option>`).join('')}</select></label></div>
-      <div><label>RA # <span class="help">(if the dealer gave one)</span><input id="ret-ra"></label></div></div>
+      <div><label>RA # <span class="help">(if the supplier gave one)</span><input id="ret-ra"></label></div></div>
     <label>Note<input id="ret-note" placeholder="e.g. left side came instead of right"></label>
     <div class="help" id="ret-sum" style="margin:6px 0 12px"></div>
     <div class="actions"><button class="primary" id="ret-go" disabled>Add to returns</button></div>`, true);
@@ -74,12 +74,12 @@ async function renderReturnsPage() {
     returned: ['Returned · waiting on credit', r => r.status === 'returned'], credited: ['Credited', r => r.status === 'credited'], all: ['All', () => true] };
   if (!views[RET_VIEW]) RET_VIEW = 'open';
   const list = d.rows.filter(views[RET_VIEW][1]);
-  const byDealer = {}; for (const r of list) (byDealer[r.vendor || 'Dealer not known'] ||= []).push(r);
+  const byDealer = {}; for (const r of list) (byDealer[r.vendor || 'Supplier not known'] ||= []).push(r);
   const waiting = d.rows.filter(r => r.status !== 'credited').reduce((t, r) => t + (r.amount || 0), 0);
   const late = r => r.status === 'returned' && r.days >= 14;
   $app.innerHTML = `
-  <div class="page-head"><div><h1>Parts returns</h1>
-    <div class="sub">Parts going back to the dealer and the credit coming back. <b>${money(waiting, true)}</b> not credited yet${d.rows.some(late) ? ` · <span style="color:#b45309">${d.rows.filter(late).length} waiting 14+ days on a credit</span>` : ''}. To start a return, open the job and click <b>↩ Return parts</b> on its Parts returns card.</div></div></div>
+  <div class="page-head"><div><h1>Material returns</h1>
+    <div class="sub">Materials going back to the supplier and the credit coming back. <b>${money(waiting, true)}</b> not credited yet${d.rows.some(late) ? ` · <span style="color:#b45309">${d.rows.filter(late).length} waiting 14+ days on a credit</span>` : ''}. To start a return, open the job and click <b>↩ Return parts</b> on its Parts returns card.</div></div></div>
   <div class="card">
     <div class="rtw-tabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${Object.entries(views).map(([k, [l, f]]) => `<button class="small ${k === RET_VIEW ? 'primary' : ''}" data-view="${k}">${l} <b>${d.rows.filter(f).length}</b></button>`).join('')}</div>
     ${list.length ? Object.entries(byDealer).map(([dealer, rows]) => `
@@ -96,7 +96,7 @@ async function renderReturnsPage() {
           <td class="r num">${r.status === 'credited' ? `${money(r.credit_amount, true)}${r.credit_memo ? `<span class="help" style="display:block">memo #${esc(r.credit_memo)}</span>` : ''}${r.short ? `<span class="help" style="display:block;color:#b45309">${money(r.short, true)} less than expected</span>` : ''}` : ''}</td>
           <td class="r nowrap">${staff ? (r.status === 'to_return' ? '<button class="link small" data-cancel>Cancel</button>' : '<button class="link small" data-undo>Undo</button>') : ''}</td></tr>`).join('')}
         </table></div></div>`).join('')
-      : `<div class="empty">${RET_VIEW === 'credited' ? 'No credits yet.' : 'Nothing here. Returns start from a job: open it and click ↩ Return parts on its Parts returns card.'}</div>`}
+      : `<div class="empty">${RET_VIEW === 'credited' ? 'No credits yet.' : 'Nothing here. Returns start from a job: open it and click ↩ Return materials on its Material returns card.'}</div>`}
     <div id="ret-bar" class="ret-bar" hidden>
       <span id="ret-bar-n"></span>
       <button class="primary" id="ret-mark">📦 Mark returned</button>
@@ -142,7 +142,7 @@ function creditDialog(rows, rerender) {
   const dealers = [...new Set(rows.map(r => r.vendor || ''))];
   const expected = rows.reduce((t, r) => t + (r.amount || 0), 0);
   const m = modal(`<h2 style="margin-top:0">💳 Credit memo${dealers.length === 1 && dealers[0] ? ' · ' + esc(dealers[0]) : ''}</h2>
-    ${dealers.length > 1 ? '<p class="help" style="color:#b45309;margin-top:0">These are from more than one dealer — a credit memo usually covers one dealer.</p>' : ''}
+    ${dealers.length > 1 ? '<p class="help" style="color:#b45309;margin-top:0">These are from more than one supplier — a credit memo usually covers one supplier.</p>' : ''}
     <div class="help" style="margin:0 0 10px">${rows.map(r => `${esc(r.job_no || '')} · ${esc(retWhat(r))} · ${money(r.amount, true)}`).join('<br>')}</div>
     <div class="row"><div><label>Credit memo #<input id="cr-memo"></label></div>
       <div><label>Credit amount ($)<input id="cr-amt" inputmode="decimal" value="${expected.toFixed(2)}"></label><div class="help">Expected ${money(expected, true)}. Less if they kept a restocking fee.</div></div>

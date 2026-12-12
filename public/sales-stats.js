@@ -1,10 +1,10 @@
-// Office console: Sales stats — the sales team's daily DRS / HOME / N/N / CARS, laid out like the old SALES STATS sheet:
+// Office console: Sales stats — the sales team's daily DRS / HOME / N/N / SIGNED, laid out like the old SALES STATS sheet:
 // one rep at a time, weeks down the page with Monday–Sunday across, weekly totals and a MONTHLY line after each month,
 // plus a team summary with the same ratios as the sheet's SALES TEAM SUMMARY tab.
 // Uses helpers from app.js (api, esc, toast, fail, $app, ME, META).
 const SS = { view: 'team', months: 3, end: null, period: 'year', from: '', to: '', data: null, rep: null };
 const SS_F = ['doors', 'home', 'nn', 'cars'];
-const SS_L = { doors: 'DRS', home: 'HOME', nn: 'N/N', cars: 'CARS' };
+const SS_L = { doors: 'DRS', home: 'HOME', nn: 'N/N', cars: 'SIGNED' };
 const SS_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ssD = s => new Date(s + 'T12:00:00Z');
 const ssS = d => d.toISOString().slice(0, 10);
@@ -39,7 +39,7 @@ async function renderSalesStats() {
   if (SS.view !== 'team' && !d.reps.some(r => r.key === SS.view)) d.reps.push({ key: SS.view, name: SS.view.slice(2) });
   const g = d.goals;
   $app.innerHTML = `
-  <div class="page-head"><div><h1>Sales stats</h1><div class="sub">Doors, home, N/N and cars per rep per day: the same columns as the sales stats sheet. <b>DRS</b>, <b>HOME</b> and <b>CARS</b> count themselves from the <a href="#/canvass">canvassing app</a>; <b>N/N</b> is tapped in by the rep on their phone. ${staff ? 'Click any number to change it; clear it to go back to the count.' : ''}</div></div>
+  <div class="page-head"><div><h1>Sales stats</h1><div class="sub">Doors, home, N/N and sign-ups per rep per day: the same columns as the sales stats sheet. <b>DRS</b>, <b>HOME</b> and <b>SIGNED</b> count themselves from the <a href="#/canvass">canvassing app</a>; <b>N/N</b> is tapped in by the rep on their phone. ${staff ? 'Click any number to change it; clear it to go back to the count.' : ''}</div></div>
     <div class="actions"><a class="btn" href="#/canvass">Canvassing</a></div></div>
   <div class="card" style="padding:10px 14px"><div class="seg" id="ss-reps" style="flex-wrap:wrap">
     <button data-v="team" class="${SS.view === 'team' ? 'on' : ''}">Team summary</button>
@@ -64,13 +64,13 @@ function ssTeam(d, from, to, staff) {
       <h2 style="margin:0">Team summary · ${SS.period === 'all' ? 'all time' : `${fmtDate(from)} – ${fmtDate(to)}`}</h2>
       <div class="seg" id="ss-per">${periods.map(([k, l]) => `<button data-p="${k}" class="${SS.period === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     ${SS.period === 'custom' ? `<div class="row" style="max-width:420px"><div><label>From<input type="date" id="ss-from" value="${from}"></label></div><div><label>To<input type="date" id="ss-to" value="${to}"></label></div></div>` : ''}
-    <div class="table-wrap"><table><tr><th>Rep</th><th class="r">DOORS</th><th class="r">HOME</th><th class="r">N/N</th><th class="r">CARS</th><th class="r">Days out</th>
-      <th class="r">HOME/ DR</th><th class="r">NN/ HOME</th><th class="r">CARS/NN</th><th class="r">CARS/ HOME</th><th class="r">CARS/ DRS</th><th class="r">NN/DOOR</th></tr>
+    <div class="table-wrap"><table><tr><th>Rep</th><th class="r">DOORS</th><th class="r">HOME</th><th class="r">N/N</th><th class="r">SIGNED</th><th class="r">Days out</th>
+      <th class="r">HOME/ DR</th><th class="r">NN/ HOME</th><th class="r">SIGNED/NN</th><th class="r">SIGNED/ HOME</th><th class="r">SIGNED/ DRS</th><th class="r">NN/DOOR</th></tr>
       ${rows.map(r => `<tr><td><a href="#" data-rep="${esc(r.key)}">${esc(r.name)}</a>${r.key.startsWith('n:') ? ' <span class="muted">*</span>' : ''}</td>
         <td class="r num">${ssNum(r.doors)}</td><td class="r num">${ssNum(r.home)}</td><td class="r num">${ssNum(r.nn)}</td><td class="r num"><b>${ssNum(r.cars)}</b></td><td class="r muted">${r.days}</td>${ratios(r)}</tr>`).join('')}
       <tr style="border-top:2px solid var(--line, #ddd)"><td><b>Team</b></td><td class="r num"><b>${ssNum(tot.doors)}</b></td><td class="r num"><b>${ssNum(tot.home)}</b></td><td class="r num"><b>${ssNum(tot.nn)}</b></td><td class="r num"><b>${ssNum(tot.cars)}</b></td><td></td>${ratios(tot)}</tr>
     </table></div>
-    <p class="help">HOME/DR = home ÷ doors · NN/HOME = N/N ÷ home · CARS/NN = cars ÷ N/N · CARS/HOME = cars ÷ home · CARS/DRS = cars ÷ doors · NN/DOOR = N/N ÷ doors.${named.length ? ' * = from the old sheet, with no login yet.' : ''}</p>
+    <p class="help">HOME/DR = home ÷ doors · NN/HOME = N/N ÷ home · SIGNED/NN = sign-ups ÷ N/N · SIGNED/HOME = sign-ups ÷ home · SIGNED/DRS = sign-ups ÷ doors · NN/DOOR = N/N ÷ doors.${named.length ? ' * = from the old sheet, with no login yet.' : ''}</p>
   </div>
   ${ME.role === 'admin' ? `<div class="grid two" style="align-items:start">
     <div class="card"><h2>Daily goals</h2>
@@ -115,7 +115,7 @@ function ssRep(d, from, to, staff) {
     const next = ssAdd(mon, 7);
     if (next.slice(0, 7) !== mon.slice(0, 7) || next > to) {
       const ym = mon.slice(0, 7), mt = ssSum(days, ym + '-01', ssMonthEnd(ym));
-      body += `<tr class="ss-month"><td><b>MONTHLY · ${ssMonthName(ym)}</b></td>${tcells(mt)}<td colspan="28" class="muted" style="font-size:12px">${mt.days} day${mt.days === 1 ? '' : 's'} out${mt.days ? ` · per day out: ${ssNum(Math.round(mt.doors / mt.days))} doors, ${ssNum(Math.round(mt.home / mt.days))} home, ${(mt.nn / mt.days).toFixed(1)} N/N` : ''} · HOME/DR ${ssPct(mt.home, mt.doors)} · CARS/DRS ${ssPct(mt.cars, mt.doors)}</td></tr>`;
+      body += `<tr class="ss-month"><td><b>MONTHLY · ${ssMonthName(ym)}</b></td>${tcells(mt)}<td colspan="28" class="muted" style="font-size:12px">${mt.days} day${mt.days === 1 ? '' : 's'} out${mt.days ? ` · per day out: ${ssNum(Math.round(mt.doors / mt.days))} doors, ${ssNum(Math.round(mt.home / mt.days))} home, ${(mt.nn / mt.days).toFixed(1)} N/N` : ''} · HOME/DR ${ssPct(mt.home, mt.doors)} · SIGNED/DRS ${ssPct(mt.cars, mt.doors)}</td></tr>`;
     }
     mon = next;
   }
@@ -138,7 +138,7 @@ function ssRep(d, from, to, staff) {
     <div class="tile"><div class="label">Doors</div><div class="value">${ssNum(all.doors)}</div><div class="hint">${all.days} days out</div></div>
     <div class="tile"><div class="label">Home</div><div class="value">${ssNum(all.home)}</div><div class="hint">HOME/DR ${ssPct(all.home, all.doors)}</div></div>
     <div class="tile"><div class="label">N/N</div><div class="value">${ssNum(all.nn)}</div><div class="hint">NN/HOME ${ssPct(all.nn, all.home)}</div></div>
-    <div class="tile"><div class="label">Cars</div><div class="value">${ssNum(all.cars)}</div><div class="hint">CARS/DRS ${ssPct(all.cars, all.doors)} · CARS/NN ${ssPct(all.cars, all.nn)}</div></div>
+    <div class="tile"><div class="label">Signed</div><div class="value">${ssNum(all.cars)}</div><div class="hint">SIGNED/DRS ${ssPct(all.cars, all.doors)} · SIGNED/NN ${ssPct(all.cars, all.nn)}</div></div>
   </div>
   <div class="card">
     <div class="toolbar" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">

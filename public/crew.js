@@ -7,6 +7,8 @@
 // integrations.js (modal) and repair.js (hrsFmt, timeShort, dayShort).
 
 const CREW_ROLES = ['tech', 'valet', 'rep'];
+// what the crew needs to know about the roof before they go (same as tech.js in the phone app)
+const roofLine = j => [j.roof_type, j.roof_squares && `${j.roof_squares} sq`, j.roof_pitch, j.roof_layers && `${j.roof_layers} layer${j.roof_layers === '1' ? '' : 's'}`, j.stories && `${j.stories} story`].filter(Boolean).join(' · ');
 const isCrew = () => ME && CREW_ROLES.includes(ME.role);
 const crewHome = () => '#/my';
 
@@ -30,13 +32,13 @@ const phoneNote = what => `<p class="help">${what} <a href="${ME.role === 'rep' 
 // ================= TECHS =================
 async function renderDeskTechCars() {
   const [jobs, running] = await Promise.all([api('GET', '/api/tech/jobs'), api('GET', '/api/tech/labor/current')]);
-  $app.innerHTML = `<div class="page-head"><div><h1>${t('My cars')}</h1><div class="sub">${t('The cars where your name ({name}) is in the TECH column. The office assigns them.', { name: esc(ME.name) })}</div></div></div>
+  $app.innerHTML = `<div class="page-head"><div><h1>${t('My jobs')}</h1><div class="sub">${t('The jobs where your name ({name}) is in the CREW column. The office assigns them.', { name: esc(ME.name) })}</div></div></div>
     ${running ? deskTimerCard(running, true) : ''}
-    <div class="card">${jobs.length ? `<div class="table-wrap"><table><tr><th>${t('Job')}</th><th>${t('Car')}</th><th>${t('Customer')}</th><th>${t('In')}</th><th>${t('Status')}</th><th class="r">${t('Photos')}</th></tr>
-      ${jobs.map(j => `<tr class="click" data-go="#/jobs/${j.id}"><td><b>${esc(j.number)}</b></td><td>${esc(custCar(j))}${j.cust_plate ? `<div class="help">${esc(j.cust_plate)}</div>` : ''}</td><td>${esc(j.customer_name || '')}</td>
-        <td class="nowrap">${j.date_in ? fmtDate(j.date_in) : '—'}</td>
-        <td>${j.started ? `<span class="badge b-ok">${t('🔧 In progress')}</span> ` : ''}${j.dnp === 'Yes' ? '<span class="badge b-overdue">DNP</span> ' : ''}${deskStatusBadges(j.task_status)}</td><td class="r">${j.photo_count || ''}</td></tr>`).join('')}</table></div>`
-      : `<p class="muted" style="margin:0">${t('No cars assigned to you right now.')}</p>`}</div>`;
+    <div class="card">${jobs.length ? `<div class="table-wrap"><table><tr><th>${t('Job')}</th><th>${t('Address')}</th><th>${t('Customer')}</th><th>${t('Roof')}</th><th>${t('Status')}</th></tr>
+      ${jobs.map(j => `<tr class="click" data-go="#/jobs/${j.id}"><td><b>${esc(j.number)}</b></td><td>${esc(custCar(j))}${j.city ? `<div class="help">${esc(j.city)}</div>` : ''}</td><td>${esc(j.customer_name || '')}</td>
+        <td>${esc(roofLine(j) || '—')}</td>
+        <td>${j.started ? `<span class="badge b-ok">${t('🔧 In progress')}</span> ` : ''}${j.dnp === 'Yes' ? '<span class="badge b-overdue">DNP</span> ' : ''}${deskStatusBadges(j.task_status)}</td></tr>`).join('')}</table></div>`
+      : `<p class="muted" style="margin:0">${t('No jobs assigned to you right now.')}</p>`}</div>`;
   bindGo(); bindDeskTimer(running, () => renderDeskTechCars().catch(fail));
 }
 const deskStatusBadges = s => String(s || '').split(/\s*;\s*/).filter(Boolean).map(v => `<span class="badge b-missing" style="margin:0 4px 4px 0;white-space:normal">${esc(tv(v))}</span>`).join('');
@@ -46,7 +48,7 @@ let deskTick = null;
 const deskClock = h => { const mm = Math.max(0, Math.round(h * 60)); return `${Math.floor(mm / 60)}:${String(mm % 60).padStart(2, '0')}`; };
 function deskTimerCard(s, showJob) {
   return `<div class="card desk-timer"><div class="toolbar" style="margin:0">
-    <div style="flex:1"><b>${showJob ? `${t('⏱ You\'re working on')} <a href="#/jobs/${s.job_id}">${esc(s.job_no || '')} ${esc(s.vehicle || '')}</a>` : t('⏱ You\'re working on this car')}</b>
+    <div style="flex:1"><b>${showJob ? `${t('⏱ You\'re working on')} <a href="#/jobs/${s.job_id}">${esc(s.job_no || '')} ${esc(s.vehicle || '')}</a>` : t('⏱ You\'re working on this job')}</b>
       <div class="help">${s.line ? esc(s.line) : t('Whole job')} · ${t('since {time}', { time: timeShort(s.started_at) })}${s.long ? ` · <b class="neg">${t('over 12 hours — forgot to stop?')}</b>` : ''}</div></div>
     <div class="desk-clock" data-clock>${deskClock(s.hours)}</div><button class="danger" data-timer-stop="${s.id}">${t('■ Stop')}</button></div></div>`;
 }
@@ -60,7 +62,7 @@ function bindDeskTimer(running, after) {
 async function renderDeskTechCar(id) {
   const [j, ro, prs] = await Promise.all([api('GET', '/api/tech/jobs/' + id), api('GET', `/api/tech/jobs/${id}/ro`), api('GET', `/api/jobs/${id}/part-requests`).catch(() => [])]);
   const picked = new Set(String(j.task_status || '').split(/\s*;\s*/).filter(Boolean));
-  const dates = [['Date in', j.date_in], ['Started', j.started], ['Trim out', j.trim_out], ['B/S', j.bs], ['Wash / inspect', j.wash_inspect], ['Completed', j.completed], ['Ready to deliver', j.rtd]].filter(([, v]) => v).map(([k, v]) => [t(k), v]);
+  const dates = [['Started', j.started], ['Completed', j.completed]].filter(([, v]) => v).map(([k, v]) => [t(k), v]);
   const r = ro.running, here = r && r.job_id === j.id;
   const left = ro.lines.filter(l => l.work && l.status !== 'done').length;
   const lineRow = l => l.kind === 'section' ? `<tr class="ro-sect"><td colspan="6">${esc(l.description)}</td></tr>` : `<tr><td><b>${esc(l.description)}</b><div class="help">${esc(tv(l.kind_label))}${l.operation && l.operation !== l.kind_label ? ' · ' + esc(l.operation) : ''}${l.part_num ? ` · ${t('part #{num}', { num: esc(l.part_num) })}` : ''}${l.has_part && l.part_status_label ? ` · <b>${esc(tv(l.part_status_label))}</b>` : ''}${l.note ? `<br><span class="ro-note">📏 ${esc(l.note)}</span>` : ''}${l.notes ? `<br>📝 ${esc(l.notes)}` : ''}</div></td>
@@ -68,36 +70,28 @@ async function renderDeskTechCar(id) {
       <td><span class="badge ${l.status === 'done' ? 'b-ok' : l.status === 'doing' ? 'b-soon' : 'b-missing'}">${esc(tv(ro.statuses[l.status] || l.status))}</span></td>
       <td class="r num">${l.actual_hours ? deskClock(l.actual_hours) : ''}</td>
       <td class="r nowrap">${!l.tech || l.mine ? `${l.status !== 'done' && !(r && r.line_id === l.id) ? `<button class="small" data-work="${l.id}">${t('▶ Work on this')}</button> ` : ''}${l.status !== 'done' ? `<button class="small primary" data-done="${l.id}">${t('✓ Done')}</button>` : `<button class="small" data-undo="${l.id}">${t('Not done yet')}</button>`}` : ''}</td></tr>`;
-  $app.innerHTML = `<div class="page-head"><div><div class="muted"><a href="#/my">${t('← My cars')}</a></div><h1>${esc(j.number)} · ${esc(custCar(j))}</h1>
-      <div class="sub">${esc(j.customer_name || '')}${j.cust_plate ? ' · ' + t('Plate {plate}', { plate: esc(j.cust_plate) }) : ''}${j.cust_vin ? ' · ' + t('VIN {vin}', { vin: esc(j.cust_vin) }) : ''}</div>
+  $app.innerHTML = `<div class="page-head"><div><div class="muted"><a href="#/my">${t('← My jobs')}</a></div><h1>${esc(j.number)} · ${esc(custCar(j))}</h1>
+      <div class="sub">${esc(j.customer_name || '')}${j.city ? ' · ' + esc(j.city) : ''}${roofLine(j) ? ' · ' + esc(roofLine(j)) : ''}${j.address ? ` · <a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([j.address, j.city, j.st, j.zip].filter(Boolean).join(', '))}">${t('🧭 Directions')}</a>` : ''}</div>
       ${dates.length ? `<div class="sub">${dates.map(([k, v]) => `${k}: <b>${fmtDate(v)}</b>`).join(' · ')}</div>` : ''}</div></div>
-    ${j.dnp === 'Yes' ? `<div class="alert red">${t('<b>DNP — Do Not Proceed.</b> Check with the office before working on this car.')}</div>` : ''}
+    ${j.dnp === 'Yes' ? `<div class="alert red">${t('<b>DNP — Do Not Proceed.</b> Check with the office before working on this job.')}</div>` : ''}
     ${j.notes ? `<div class="alert amber">${t('<b>Office notes:</b>')} <span style="white-space:pre-wrap">${esc(j.notes)}</span></div>` : ''}
-    ${here ? deskTimerCard(r, false) : `<div class="card"><div class="toolbar" style="margin:0"><div style="flex:1">${r ? t('Your timer is running on {job}. Starting here stops that one.', { job: `<a href="#/jobs/${r.job_id}">${esc(r.job_no || t('another car'))}</a>` }) : t('Not clocked on this car.')}${ro.my_hours ? ` <span class="muted">${t('You\'ve clocked {time} here so far.', { time: deskClock(ro.my_hours) })}</span>` : ''}</div>
-      <button class="primary" id="dk-start">${t('▶ Start working on this car')}</button></div></div>`}
+    ${here ? deskTimerCard(r, false) : `<div class="card"><div class="toolbar" style="margin:0"><div style="flex:1">${r ? t('Your timer is running on {job}. Starting here stops that one.', { job: `<a href="#/jobs/${r.job_id}">${esc(r.job_no || t('another job'))}</a>` }) : t('Not clocked on this job.')}${ro.my_hours ? ` <span class="muted">${t('You\'ve clocked {time} here so far.', { time: deskClock(ro.my_hours) })}</span>` : ''}</div>
+      <button class="primary" id="dk-start">${t('▶ Start working on this job')}</button></div></div>`}
     <div class="grid two-one">
       <div>
-        <div class="card"><h2>${t('Repair order')}${ro.lines.length ? ` · ${left ? t('{n} to go', { n: left }) : t('all done ✓')}` : ''}</h2>
-          ${ro.lines.length ? `<div class="table-wrap"><table><tr><th>${t('Work')}</th><th class="r">${t('Hours')}</th><th>${t('Tech')}</th><th>${t('Status')}</th><th class="r">${t('Clocked')}</th><th></th></tr>${ro.lines.map(lineRow).join('')}</table></div>`
-            : `<p class="muted" style="margin:0">${t('No repair order lines yet. The office creates them from the CCC estimate.')}</p>`}</div>
-        <div class="card"><h2>${t('Check-in photos')}</h2>
-          ${j.photos.length ? `<div class="desk-photos">${j.photos.map(p => `<a href="/api/files/photo/${p.id}" target="_blank" class="${p.is_damage ? 'dmg' : ''}"><img loading="lazy" src="/api/files/photo/${p.id}" alt=""><span>${esc(tv(p.label || ''))}${p.is_damage ? ' · ' + t('damage') : ''}</span></a>`).join('')}</div>`
-            : `<p class="muted" style="margin:0">${t('No check-in photos yet. They appear once the valet signs the customer car pickup report.')}</p>`}</div>
-        <div class="card"><h2>${t('Messages about this car')}</h2><div class="job-chat" id="job-chat"></div></div>
+        ${ro.lines.length ? `<div class="card"><h2>${t('Work list')} · ${left ? t('{n} to go', { n: left }) : t('all done ✓')}</h2>
+          <div class="table-wrap"><table><tr><th>${t('Work')}</th><th class="r">${t('Hours')}</th><th>${t('Crew')}</th><th>${t('Status')}</th><th class="r">${t('Clocked')}</th><th></th></tr>${ro.lines.map(lineRow).join('')}</table></div></div>` : ''}
+        <div class="card"><h2>${t('Messages about this job')}</h2><div class="job-chat" id="job-chat"></div></div>
       </div>
       <div>
-        <div class="card"><h2>${t('Current task status')}</h2>
+        <div class="card"><h2>${t('Job status')}</h2>
           <div id="dk-ts">${j.statuses.map(s => `<label class="desk-chk" style="border-left:5px solid ${esc(s.color || '#eef1f4')}"><input type="checkbox" value="${esc(s.value)}" ${picked.has(s.value) ? 'checked' : ''}> ${esc(tv(s.value))}</label>`).join('')}</div>
           <button class="primary" id="dk-ts-save" style="margin-top:8px">${t('Save status')}</button></div>
-        <div class="card"><h2>${esc(t('Parts & body shop'))}</h2>
-          <div class="actions" style="margin-bottom:10px"><button id="dk-parts">${t('📦 Order parts')}</button><button id="dk-body">${t('🛠 Body shop request')}</button></div>
-          ${prs.map(p => `<div class="desk-pr"><b>${esc(tv(p.kind_label))}</b> <span class="badge ${['received', 'done'].includes(p.status) ? 'b-ok' : p.status === 'canceled' ? 'b-missing' : 'b-soon'}">${esc(tv(p.status_label || p.status))}</span>
-            <div class="help">${esc(p.kind === 'parts' ? [...(p.parts || []).map(tv), p.other_part, p.misc_parts].filter(Boolean).join(', ') : p.reason || '')} · ${fmtStamp(p.created_at)}</div>${DCPartPhotos.thumbs(p)}${p.kind === 'parts' ? `<button class="link small" data-prphoto="${p.id}">${t('📷 Add photos')}</button>` : ''}</div>`).join('') || `<p class="muted" style="margin:0">${t('None yet.')}</p>`}</div>
       </div>
     </div>`;
   const again = () => renderDeskTechCar(id).catch(fail);
   bindDeskTimer(here ? r : null, again);
-  const start = async lineId => { try { const x = await api('POST', `/api/tech/jobs/${id}/labor/start`, lineId ? { line_id: lineId } : {}); toast(t(x.stopped?.length ? 'Timer moved to this car' : 'Timer started')); again(); } catch (e) { fail(e); } };
+  const start = async lineId => { try { const x = await api('POST', `/api/tech/jobs/${id}/labor/start`, lineId ? { line_id: lineId } : {}); toast(t(x.stopped?.length ? 'Timer moved to this job' : 'Timer started')); again(); } catch (e) { fail(e); } };
   document.getElementById('dk-start')?.addEventListener('click', e => { e.currentTarget.disabled = true; start(null); });
   $app.querySelectorAll('[data-work]').forEach(b => b.onclick = () => { b.disabled = true; start(Number(b.dataset.work)); });
   const setStatus = async (lid, status) => { try { await api('PATCH', `/api/tech/ro-lines/${lid}`, { status }); toast(t(status === 'done' ? 'Marked done ✓' : 'Saved')); again(); } catch (e) { fail(e); } };
@@ -108,10 +102,8 @@ async function renderDeskTechCar(id) {
     try { await api('PATCH', `/api/tech/jobs/${id}/status`, { values: [...$app.querySelectorAll('#dk-ts input:checked')].map(i => i.value) }); toast(t('Status saved')); } catch (err) { fail(err); }
     e.currentTarget.disabled = false;
   };
-  document.getElementById('dk-parts').onclick = () => deskPartRequest(j, 'parts', again);
   $app.querySelectorAll('[data-prphoto]').forEach(b => b.onclick = () => DCPartPhotos.addLater(b.dataset.prphoto, again));
-  document.getElementById('dk-body').onclick = () => deskPartRequest(j, 'bodyshop', again);
-  DCChat.mount(document.getElementById('job-chat'), { key: 'job:' + id, meId: ME.id, placeholder: t('Message the office about this car…'), emptyText: t('No messages on this car yet.'), onError: m => toast(m, true) });
+  DCChat.mount(document.getElementById('job-chat'), { key: 'job:' + id, meId: ME.id, placeholder: t('Message the office about this job…'), emptyText: t('No messages on this job yet.'), onError: m => toast(m, true) });
 }
 
 // Parts order / body shop request — same form as the phone app

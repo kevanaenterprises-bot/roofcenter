@@ -49,7 +49,7 @@ function cellHtml(row, col) {
   let inner = esc(text), style = '', cls = `c-${col.type}`;
   if (col.key === 'job_no') inner = `<a href="#/jobs/${row.id}" class="jobno">${esc(row.number)}</a>`;
   else if (col.type === 'multi' && text) { inner = statusChips(text, listKeyOf(col)); cls += ' status multi'; }
-  else if (col.key === 'started' && !text) inner = isDelivered(row) ? '' : `<button type="button" class="startbtn" data-start="${row.id}" title="Work on this car has started — it moves to In progress until it's delivered">▶ Start</button>`;
+  else if (col.key === 'started' && !text) inner = isDelivered(row) ? '' : `<button type="button" class="startbtn" data-start="${row.id}" title="The crew has started this job — it moves to In progress until it's completed">▶ Start</button>`;
   else if (col.key === 'gone' && !text && readyForGone(row)) inner = `<button type="button" class="gonebtn" data-gone="${row.id}" title="Fill in today's date as GONE — the job moves off Active and into the Gone tab">✓ Mark gone</button>`;
   else if (col.type === 'yesno' && text) inner = `<span class="yn ${text === 'Yes' ? (col.key === 'dnp' ? 'yes-bad' : 'yes') : 'no'}">${esc(text)}</span>`;
   else if (col.key === 'customer_phone' && text) inner = `<a href="tel:${esc(text)}" onclick="event.stopPropagation()">${esc(text)}</a>`;
@@ -111,7 +111,7 @@ async function renderGrid() {
   $app.innerHTML = `
   <div class="page-head" style="margin-bottom:12px"><div><h1>Customers</h1><div class="sub" id="gsub"></div></div>
     <div class="actions"><button id="gccc" title="Xactimate or Symbility estimate PDF">🧾 Import insurance estimate</button><a class="btn" href="#/lists">Edit dropdown lists</a><a class="btn" href="#/vendors">Vendors</a><a class="btn primary" href="#/jobs/new">+ New customer</a></div></div>
-  ${!G.statusSplit && typeof ME !== 'undefined' && ME?.role === 'admin' ? `<div class="alert" style="margin:0 0 10px;background:#eef4ff;border:1px solid #b9cdf5;padding:8px 12px;border-radius:8px">New: CURRENT TASK STATUS can be split into <b>CAR STATUS</b> and <b>PAPERWORK STATUS</b>. <a href="#/status-split">See what each job becomes →</a></div>` : ''}
+  ${!G.statusSplit && typeof ME !== 'undefined' && ME?.role === 'admin' ? `<div class="alert" style="margin:0 0 10px;background:#eef4ff;border:1px solid #b9cdf5;padding:8px 12px;border-radius:8px">New: CURRENT TASK STATUS can be split into <b>JOB STATUS</b> and <b>PAPERWORK STATUS</b>. <a href="#/status-split">See what each job becomes →</a></div>` : ''}
   <div class="grid-toolbar">
     <input id="gsearch" type="search" placeholder="Search name, job #, address, claim, phone…" value="${esc(GV.search)}">
     <div class="seg" id="gshow">${showsHere().map(([k, l]) => `<button data-s="${k}" class="${GV.show === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -344,8 +344,8 @@ function toggleStatusPanel() {
   if (!panel.classList.contains('hidden')) { panel.classList.add('hidden'); return; }
   const picked = new Set(GV.statuses);
   panel.innerHTML = `<div class="chips-row" style="margin-bottom:8px"><button data-a="all" class="small">Select all</button><button data-a="none" class="small">Clear filter (show all)</button></div>
-    <div class="gfilter-note"><b>This only filters the list.</b> It doesn't change any job. Tick the statuses you want to <i>see</i>. To change a job's status, click its <b>${G.statusSplit ? 'CAR STATUS or PAPERWORK STATUS' : 'CURRENT TASK STATUS'}</b> cell.</div>
-    ${[['task_status', G.statusSplit ? '🚗 Car status' : ''], ...(G.statusSplit ? [['paperwork_status', '📄 Paperwork status']] : [])].map(([lk, title]) => `${title ? `<div class="ms-group">${title}</div>` : ''}
+    <div class="gfilter-note"><b>This only filters the list.</b> It doesn't change any job. Tick the statuses you want to <i>see</i>. To change a job's status, click its <b>${G.statusSplit ? 'JOB STATUS or PAPERWORK STATUS' : 'CURRENT TASK STATUS'}</b> cell.</div>
+    ${[['task_status', G.statusSplit ? '🏠 Job status' : ''], ...(G.statusSplit ? [['paperwork_status', '📄 Paperwork status']] : [])].map(([lk, title]) => `${title ? `<div class="ms-group">${title}</div>` : ''}
     <div class="colchecks" style="grid-template-columns:1fr">${listOf(lk).map(s => `<label><input type="checkbox" data-v="${esc(s.value)}" ${picked.has(s.value) ? 'checked' : ''}>${s.color ? `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${s.color}"></span>` : ''} ${esc(s.value)}</label>`).join('')}</div>`).join('')}`;
   panel.classList.remove('hidden');
   panel.onclick = e => e.stopPropagation();

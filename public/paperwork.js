@@ -1,13 +1,11 @@
-// Upload — file paperwork by job number (into the job's Documents) or by fleet number (a car expense with its
-// receipt, or paperwork kept with the car). Replaces the shared Drive folders (DIRECTION TO PAY, ESTIMATES, FUEL RECEIPTS…).
+// Upload — file paperwork by job number (into the job's Documents). Replaces the shared Drive folders (DIRECTION TO PAY, ESTIMATES, FUEL RECEIPTS…).
 // Uses helpers from app.js (api, esc, toast, fail, money, fmtDate, formData, $app, META) and receipts.js (uploadReceiptFiles, receiptInput).
 
 // Which Drive folder goes where — shown as a hint and used to preselect the type
 const FILE_FOLDERS = [
-  ['job', 'authorization', 'Direction to pay'], ['job', 'estimate', 'Estimates'], ['job', 'scope_sheet', 'Scope sheets'],
-  ['job', 'repair_agreement', 'Repair agreements'], ['job', 'parts_invoice', 'Parts invoices'], ['job', 'parts_credit', 'Parts credit'],
-  ['job', 'check', 'Payments / check copies'], ['job', 'pop', 'POP'], ['job', 'rental_agreement', 'Rental agreements'], ['job', 'rental_pop', 'Rental POP'],
-  ['fleet', 'exp:fuel', 'Fuel receipts'], ['fleet', 'doc:invoice', 'Rental invoices & parts'], ['fleet', 'doc:other', 'DC rental cars'],
+  ['job', 'contract', 'Contracts'], ['job', 'authorization', 'Direction to pay'], ['job', 'estimate', 'Insurance estimates'], ['job', 'supplement', 'Supplements'],
+  ['job', 'measurement', 'Measurement reports'], ['job', 'scope_sheet', 'Inspection reports'], ['job', 'permit', 'Permits'], ['job', 'parts_invoice', 'Material invoices'],
+  ['job', 'check', 'Payments / check copies'], ['job', 'coc', 'Certificates of completion'], ['job', 'lien_waiver', 'Lien waivers'], ['job', 'warranty', 'Warranties'],
 ];
 
 async function renderFilePaperwork(mode = 'job') {
@@ -20,14 +18,14 @@ async function renderFilePaperwork(mode = 'job') {
         <optgroup label="Paperwork — no amount">${Object.entries(vKinds).filter(([k]) => k !== 'fuel_receipt').map(([k, l]) => `<option value="doc:${k}">${esc(l)}</option>`).join('')}</optgroup>
       </select>`;
   $app.innerHTML = `
-  <div class="page-head"><div><h1>Upload</h1><div class="sub">Upload paperwork, type the job or fleet number, and it's saved there.</div></div></div>
+  <div class="page-head"><div><h1>Upload</h1><div class="sub">Upload paperwork, type the job number, and it's saved on that job.</div></div></div>
   <div class="card" style="max-width:760px">
-    <div class="seg" style="margin-bottom:14px"><a href="#/file" class="${isJob ? 'on' : ''}" style="${isJob ? 'background:var(--navy);color:#fff' : ''}">Customer job (Job #)</a><a href="#/file/fleet" class="${isJob ? '' : 'on'}" style="${isJob ? '' : 'background:var(--navy);color:#fff'}">Rental car (Fleet #)</a>${ME.role === 'admin' ? '<a href="#/accounting/expenses" title="Rent, utilities, supplies and other office costs">DC office</a>' : ''}</div>
+    <div class="seg" style="margin-bottom:14px"><a href="#/file" class="${isJob ? 'on' : ''}" style="${isJob ? 'background:var(--navy);color:#fff' : ''}">Customer job (Job #)</a>${ME.role === 'admin' ? '<a href="#/accounting/expenses" title="Rent, utilities, supplies and other office costs">Office expenses</a>' : ''}</div>
     <form id="fp">
       <div class="row">
         <div><label>Type${typeSelect}</label>
           <div class="help">${FILE_FOLDERS.filter(f => f[0] === mode).map(f => `<a href="#" class="link" data-folder="${f[1]}">${esc(f[2])}</a>`).join(' · ')}</div></div>
-        <div id="fp-no-wrap"><label>${isJob ? 'Job #' : 'Fleet #'} *<input name="no" id="fp-no" autocomplete="off" placeholder="${isJob ? 'e.g. F301' : 'e.g. 12'}"></label>
+        <div id="fp-no-wrap"><label>${isJob ? 'Job #' : 'Fleet #'} *<input name="no" id="fp-no" autocomplete="off" placeholder="${isJob ? 'e.g. 1001' : 'e.g. 12'}"></label>
           <div class="help" id="fp-match">&nbsp;</div></div>
       </div>
       <div id="fp-exp" hidden>
@@ -38,13 +36,13 @@ async function renderFilePaperwork(mode = 'job') {
       </div>
       <div class="row"><div><label>Note<input name="note" placeholder="Optional"></label></div></div>
       <div class="row"><div><button type="button" class="primary" id="fp-camscan" style="width:100%;padding:14px;font-size:16px">📷 Scan with camera</button>
-        <div class="help">Crops, straightens and cleans up each page and saves one PDF named with the number and type (e.g. <code>${isJob ? 'F310 Rental Agreement.pdf' : '12 Invoice.pdf'}</code>).</div></div></div>
+        <div class="help">Crops, straightens and cleans up each page and saves one PDF named with the number and type (e.g. <code>${isJob ? '1001 Insurance Estimate.pdf' : '12 Invoice.pdf'}</code>).</div></div></div>
       <div class="row"><div><label><span id="fp-file-lbl">Or upload file(s)</span><input type="file" name="files" multiple id="fp-files"></label>
         <div class="help" id="fp-file-help"></div></div></div>
       <label id="fp-scan-wrap" style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0 4px"><input type="checkbox" id="fp-scan" style="width:auto;margin:0">
         <span>Scan photos into one clean PDF <span class="muted">— sharper, white paper, black text; several photos become the pages of one PDF</span></span></label>
       <label id="fp-byname-wrap" style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0 12px"><input type="checkbox" id="fp-byname" style="width:auto;margin:0">
-        <span>Each file is named with its ${isJob ? 'job' : 'fleet'} number (e.g. <code>${isJob ? 'F301.pdf' : '12.pdf'}</code>) — file them all at once</span></label>
+        <span>Each file is named with its ${isJob ? 'job' : 'fleet'} number (e.g. <code>${isJob ? '1001.pdf' : '12.pdf'}</code>) — file them all at once</span></label>
       <div class="actions"><button class="primary" id="fp-go">Upload</button></div>
     </form>
     <div id="fp-out" style="margin-top:14px"></div>

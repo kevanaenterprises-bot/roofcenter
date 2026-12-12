@@ -74,7 +74,7 @@ const jobStatusBadge = s => {
   const cls = { scheduled: 'b-missing', out: 'b-soon', in_shop: 'b-shop', returning: 'b-soon', completed: 'b-ok', canceled: 'b-retired' }[s] || 'b-missing';
   return `<span class="badge ${cls}">${esc(META.jobStatuses[s] || s)}</span>`;
 };
-const custCar = j => j.vehicle || [j.cust_year, j.cust_make, j.cust_model, j.cust_color].filter(Boolean).join(' ') || '—';
+const custCar = j => j.address || j.customer_name || '—'; // the job's name on crew screens (was the customer's car in Dent Center)
 const rentalCar = j => j.rental_unit ? `${j.rental_unit} · ${[j.rental_year, j.rental_make, j.rental_model].filter(Boolean).join(' ')}` : '—';
 const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const fmtStamp = s => s ? new Date(s).toLocaleString(DCLang.locale, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
@@ -93,7 +93,6 @@ async function route() {
     if (isCrew()) { if ((await crewRoute(h)) === false) location.hash = crewHome(); return; }
     if (h === '/home') return await Sections.renderHome($app, ME);
     if (h === '/') { location.hash = '#/home'; return; } // no rental fleet in Roof Center: Home is the start page
-    if (h === '/new') return renderVehicleForm();
     if (h === '/settings') return await renderSettings();
     if (h === '/status-split') return await renderStatusSplit();
     if (h === '/users') return await renderUsers();
@@ -103,14 +102,12 @@ async function route() {
     if (h === '/account') return renderAccount();
     if (h === '/jobs') return await renderGrid();
     if (h === '/calendar') return await renderCalendar();
-    if (h === '/sales') return await renderSales();
     if (h === '/canvass') return await renderCanvassAdmin();
     if (h === '/storms') return await renderStorms();
     if (h === '/canvass-letters') return await renderLetters();
     if (h === '/sales-stats') return await renderSalesStats();
     if (h === '/receipts') return await renderReceipts();
-    if (h === '/file' || h === '/file/fleet') return await renderFilePaperwork(h === '/file/fleet' ? 'fleet' : 'job');
-    if (h === '/parts') return await renderPartsPage();
+    if (h === '/file' || h === '/file/fleet') return await renderFilePaperwork('job');
     if (h === '/rtw') return await renderRtwPage();
     if (h === '/returns') return await renderReturnsPage();
     if (h === '/timeclock') return await renderTimeclock();
@@ -119,7 +116,6 @@ async function route() {
     if (h === '/labor') return await renderLabor();
     if (h === '/paperwork') return await DocsCheck.page();
     if (h === '/accounting' || h.startsWith('/accounting/')) return await renderAccounting(h);
-    if ((m = h.match(/^\/sales\/(\d+)$/))) return await renderSaleCar(Number(m[1]));
     if (h === '/commissions') return await Roofing.commissionsPage($app);
     if (h === '/materials-setup') return await Roofing.setupPage($app);
     if ((m = h.match(/^\/r\/([a-z_]+)$/))) return await Roofing.page($app, m[1]);
@@ -134,9 +130,7 @@ async function route() {
     if ((m = h.match(/^\/mail\/(\d+)$/))) return await DCMail.page(Number(m[1]));
     if (h === '/messages') return await renderMessages();
     if ((m = h.match(/^\/messages\/(job:\d+|dm:\d+-\d+)(?:\/m\/(\d+))?$/))) return await renderMessages(m[1], m[2] ? Number(m[2]) : null);
-    if ((m = h.match(/^\/v\/(\d+)\/edit$/))) return await renderVehicleForm(Number(m[1]));
-    if ((m = h.match(/^\/v\/(\d+)$/))) return await renderVehicle(Number(m[1]));
-    location.hash = '#/';
+    location.hash = '#/home';
   } catch (e) { fail(e); }
 }
 window.addEventListener('hashchange', route);
@@ -500,10 +494,10 @@ async function renderSettings() {
   const integ = await integrationsSettings();
   const dm = await api('GET', '/api/dealer-mail/status').catch(() => null);
   $app.innerHTML = `
-  <div class="page-head"><div><h1>Settings</h1><div class="sub">Who gets reminders, when, and when a car costs too much to keep.</div></div>
+  <div class="page-head"><div><h1>Settings</h1><div class="sub">Your company profile, emails and connections.</div></div>
     <div class="actions"><a class="btn" href="/api/export/records.csv">Download all records (CSV)</a></div></div>
-  ${META.storage === 'local' ? `<div class="alert amber"><b>Photo storage:</b> Supabase isn't connected, so inspection photos and PDFs are being saved on the server's disk. Set <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_KEY</code> in Railway to store them in Supabase.</div>`
-    : `<p class="muted">Inspection photos and PDFs are stored in Supabase.</p>`}
+  ${META.storage === 'local' ? `<div class="alert amber"><b>Photo storage:</b> Supabase isn't connected, so photos and PDFs are being saved on the server's disk (fine as long as Railway has a volume and <code>DATA_DIR</code> points to it). Set <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_KEY</code> in Railway to store them in Supabase.</div>`
+    : `<p class="muted">Photos and PDFs are stored in Supabase.</p>`}
   ${integ}
   <form id="sf">
     <div class="card" id="company-profile"><h2>Company profile</h2>
@@ -526,66 +520,22 @@ async function renderSettings() {
       </details>
       <div style="margin-top:10px"><button class="primary">Save</button></div>
     </div>
-    <div class="card"><h2>Reminder emails</h2>
+    <div class="card"><h2>Email</h2>
       ${prov === 'console' ? `<div class="alert amber">Email sending isn't set up on the server yet, so reminders are written to the server log instead of emailed. See the README ("Email setup") — it takes about 5 minutes with a free Resend account.</div>` : `<p class="muted">Sending through <b>${esc(prov)}</b>.</p>`}
-      <div class="row">${f('manager_emails', 'Fleet manager email(s)', 'placeholder="fleet@dentcenter.com, owner@dentcenter.com"', 'Separate multiple addresses with commas.')}</div>
-      <div class="row">${f('oil_lead_days', 'Oil change: warn days ahead', 'type="number" min="0"')}${f('oil_lead_miles', 'Oil change: warn miles ahead', 'type="number" min="0"')}
-        ${f('doc_lead_days', 'Registration & insurance: warn days ahead', 'type="number" min="0"')}${f('overdue_repeat_days', 'Repeat overdue reminders every (days)', 'type="number" min="1"')}</div>
-      <div class="actions"><button type="button" id="test">Send test email</button><button type="button" id="run">Check for reminders now</button></div>
-      <div class="help" style="margin-top:8px">The server checks automatically every hour. Each item is emailed once when it comes due, once when it goes overdue, then on the repeat schedule until it's logged.</div>
-    </div>
-    <div class="card"><h2>When to get rid of a car</h2>
-      <p class="muted" style="margin-top:0">A vehicle is flagged "Review" when it crosses any of these.</p>
-      <div class="row">${f('cpm_limit', 'Max cost per mile ($)', 'inputmode="decimal"', 'Lifetime expenses ÷ miles driven. Checked after 1,000 miles.')}
-        ${f('repair_12mo_limit', 'Max repairs/damage in 12 months ($)', 'inputmode="decimal"', 'Repairs, damage, tires and brakes.')}
-        ${f('max_mileage', 'Max odometer (miles)', 'type="number" min="0"')}</div>
-    </div>
-    <div class="card"><h2>Parts &amp; body shop forms</h2>
-      <p class="muted" style="margin-top:0">When someone sends a parts order or body shop request from a job, it's saved to the job, posted in the job chat, and emailed here. Separate several addresses with commas.</p>
-      <div class="row">${f('parts_email', 'Send parts orders to', 'type="text" placeholder="parts@thedentcenter.com"', 'Parts orders come here only when they can\'t go straight to a dealer (below).')}${f('bodyshop_email', 'Send body shop requests to', 'type="text" placeholder="bodyshop@thedentcenter.com"')}</div>
-    </div>
-    ${dm ? `<div class="card" id="dm-card"><h2>Parts orders to dealers</h2>
-      ${dm.configured ? `<p class="muted" style="margin-top:0">Sent from <b>${esc(dm.mailbox)}</b>. Dealer replies are read from its inbox every 2 minutes and put on the order and in the job chat${dm.last_check ? ` (last checked ${fmtStamp(dm.last_check)})` : ''}.</p>
-        ${dm.last_error ? `<div class="alert amber">Couldn't read the inbox: ${esc(dm.last_error)}</div>` : ''}`
-        : `<div class="alert amber">The service@ mailbox isn't connected. An admin adds <code>MAILBOX_USER</code> (service@dentcenterphoenix.com) and <code>MAILBOX_PASS</code> (its password) in Railway. Hostinger's servers are used by default.</div>`}
-      <div class="row"><div><label>When a tech sends a parts order<select name="parts_dealer_mode">
-        <option value="auto" ${s.parts_dealer_mode !== 'review' && s.parts_dealer_mode !== 'off' ? 'selected' : ''}>Email it straight to the dealer for that make</option>
-        <option value="review" ${s.parts_dealer_mode === 'review' ? 'selected' : ''}>Send it to the office first — someone clicks "Send to dealer"</option>
-        <option value="off" ${s.parts_dealer_mode === 'off' ? 'selected' : ''}>Off — only email the office, like before</option></select></label>
-        <div class="help">An order also goes to the office instead when the VIN doesn't check out or no dealer is set up for the make.</div></div></div>
-      <div class="help" style="margin-bottom:8px"><b>Dealers</b> (<a href="#/vendors">edit in Vendors</a>): ${dm.dealers.length ? dm.dealers.map(v => `${esc(v.name)} ${v.ready ? '✓' : '<span style="color:#9a6700">(needs ' + [!v.makes && 'makes', !v.email && 'email'].filter(Boolean).join(' & ') + ')</span>'}`).join(' · ') : 'none yet — add each dealership as a Parts supplier with its makes and parts counter email.'}</div>
-      ${dm.configured ? `<div class="actions"><input id="dm-to" type="email" placeholder="Send a test to…" style="max-width:240px;margin:0"><button type="button" id="dm-test">Send test</button><button type="button" id="dm-check">Check for replies now</button></div>` : ''}
-    </div>` : ''}
-    <div class="card"><h2>Rental billing</h2>
-      <div class="row">${f('rental_daily_rate', 'Standard daily rental rate ($)', 'inputmode="decimal" placeholder="e.g. 40"', 'What insurance companies usually pay per rental day. Used to estimate rental income for each car until the actual payment is entered.')}
-        ${f('fuel_service_fee', 'Refueling service fee ($)', 'inputmode="decimal" placeholder="e.g. 25"', 'Printed in the rental agreement\'s fuel clause the renter initials: if the car comes back with less fuel, they pay for the fuel plus this fee. Leave blank to just say “a refueling service fee”.')}</div>
-    </div>
-    <div class="card"><h2>Valet phone notifications</h2>
-      <p class="muted" style="margin-top:0">Valets get a phone alert when a pickup is assigned, moved or canceled, when someone messages them, and a reminder before each pickup window. Each valet turns notifications on once from the valet app (iPhone: add it to the Home Screen first).</p>
-      <div class="row">${f('pickup_reminder_minutes', 'Remind the valet this many minutes before a pickup window', 'type="number" min="0" step="5"', '0 turns the reminder off.')}</div>
-    </div>
-    <div class="card"><h2>Car status &amp; paperwork status</h2>
-      <p class="help" style="margin-top:0">${s.status_split_done === '1' ? '✓ CURRENT TASK STATUS has been split into CAR STATUS and PAPERWORK STATUS.' : 'Split CURRENT TASK STATUS into CAR STATUS (where the car is) and PAPERWORK STATUS (insurance paperwork and accounting). You see every job before and after, then apply it.'}</p>
-      <a class="btn" href="#/status-split">${s.status_split_done === '1' ? 'View or undo the split' : 'Split task status…'}</a>
+      <div class="row">${f('manager_emails', 'Office email(s)', 'placeholder="office@yourroofing.com, owner@yourroofing.com"', 'Where office notices go. Separate several addresses with commas.')}</div>
+      <div class="actions"><button type="button" id="test">Send test email</button></div>
     </div>
     <div class="card"><h2>Finish photos &amp; final authorization</h2>
       <div class="row">
-        <div><label>Require the tech's finish photos<select name="finish_photos_required">
-          <option value="1" ${s.finish_photos_required !== '0' ? 'selected' : ''}>On — a car can't be marked done, ready to deliver, delivered or gone until they're in</option>
+        <div><label>Require the crew's finish photos<select name="finish_photos_required">
+          <option value="1" ${s.finish_photos_required !== '0' ? 'selected' : ''}>On — a job can't be marked done or completed until they're in</option>
           <option value="0" ${s.finish_photos_required === '0' ? 'selected' : ''}>Off — dates and statuses can be filled in without them</option></select></label>
-          <div class="help">Turn off while catching up on dates or before the team is trained. You can still waive them for one car on its job page.</div></div>
-        <div><label>Email the final repair authorization when a car is delivered<select name="final_auth_auto">
-          <option value="1" ${s.final_auth_auto === '1' ? 'selected' : ''}>On — automatically, when GONE or DELIVERED is filled in</option>
+          <div class="help">Turn off while catching up on dates or before the team is trained. You can still waive them for one job on its job page.</div></div>
+        <div><label>Email the final authorization when a job is completed<select name="final_auth_auto">
+          <option value="1" ${s.final_auth_auto === '1' ? 'selected' : ''}>On — automatically, when the job's completed date is filled in</option>
           <option value="0" ${s.final_auth_auto !== '1' ? 'selected' : ''}>Off — only when someone clicks "Send final authorization" on the job</option></select></label>
-          <div class="help">Stamps the AMOUNT APPROVED on the signed authorization, saves it to the job (DIRECTION TO PAY folder) and emails the customer. Keep this off while back-filling delivered dates, or customers get emailed.</div></div>
+          <div class="help">Stamps the AMOUNT APPROVED on the signed authorization, saves it to the job (DIRECTION TO PAY folder) and emails the customer. Keep this off while back-filling completed dates, or customers get emailed.</div></div>
       </div>
-    </div>
-    <div class="card"><h2>Condition report sign-off statement</h2>
-      <p class="muted" style="margin-top:0">The customer and valet agree to this when they sign a drop-off or pickup report. It's printed on every PDF. Have your attorney review the wording.</p>
-      <textarea name="signoff_text" style="min-height:90px">${esc(s.signoff_text)}</textarea>
-    </div>
-    <div class="card"><h2>Defaults for new vehicles</h2>
-      <div class="row">${f('default_oil_miles', 'Oil change every (miles)', 'type="number" min="0"')}${f('default_oil_days', 'Oil change every (days)', 'type="number" min="0"')}</div>
     </div>
     <button class="primary">Save settings</button>
   </form>`;
@@ -608,7 +558,7 @@ async function renderSettings() {
   if (del) del.onclick = async e => { e.preventDefault(); try { await api('DELETE', '/api/brand/logo'); toast('Logo removed'); renderSettings(); } catch (err) { fail(err); } };
   const saveThen = async (path) => { try { await api('PUT', '/api/settings', formData(sf)); const r = await api('POST', path); toast(r.message); } catch (err) { fail(err); } };
   document.getElementById('test').onclick = () => saveThen('/api/reminders/test');
-  document.getElementById('run').onclick = () => saveThen('/api/reminders/run');
+  document.getElementById('run')?.addEventListener('click', () => saveThen('/api/reminders/run'));
   const dmt = document.getElementById('dm-test'); if (dmt) dmt.onclick = async () => { try { await api('POST', '/api/dealer-mail/test', { to: document.getElementById('dm-to').value }); toast('Test sent'); } catch (err) { fail(err); } };
   const dmc = document.getElementById('dm-check'); if (dmc) dmc.onclick = async () => { try { const r = await api('POST', '/api/dealer-mail/check'); toast(r.error ? 'Error: ' + r.error : `Checked ${r.checked || 0} new email${r.checked === 1 ? '' : 's'}, ${r.matched || 0} dealer repl${r.matched === 1 ? 'y' : 'ies'}`); } catch (err) { fail(err); } };
   sampleCard().then(e2eCard).catch(fail);
@@ -628,7 +578,7 @@ async function e2eCard() {
       : r.conclusion === 'cancelled' ? '<span class="badge b-missing">Canceled</span>' : '<span class="badge b-overdue">Failed</span>';
     const busy = d.runs.some(r => r.status !== 'completed');
     card.innerHTML = `<h2>Site health check (E2E tests)</h2>
-      <p class="muted" style="margin-top:0">Every night at 2:17 AM a robot opens every page of the console, the valet app and the canvassing app and clicks every button, looking for buttons that can't be clicked, JavaScript errors and server errors. It runs on GitHub against a fresh test copy with sample data, so it never touches real customers. Delete and log-out buttons are skipped.</p>
+      <p class="muted" style="margin-top:0">Every night at 2:17 AM a robot opens every page of the console, the crew app and the canvassing app and clicks every button, looking for buttons that can't be clicked, JavaScript errors and server errors. It runs on GitHub against a fresh test copy with sample data, so it never touches real customers. Delete and log-out buttons are skipped.</p>
       ${!d.configured ? `<div class="alert amber">To start the test from here and see results, set <code>GITHUB_TOKEN</code> in Railway: a fine-grained GitHub token for <b>${esc(d.repo)}</b> with <b>Actions: Read and write</b>. The nightly run works without it — see results on <a href="${esc(d.actionsUrl)}" target="_blank" rel="noopener">GitHub</a>.</div>` : ''}
       ${d.error ? `<div class="alert amber">${esc(d.error)}</div>` : ''}
       ${d.runs.length ? `<div class="table-wrap"><table><tr><th>Result</th><th>Started</th><th>How</th><th></th></tr>
@@ -809,16 +759,13 @@ async function renderJob(id) {
       <dt>Deductible</dt><dd>${esc(j.deductible || '—')}</dd>
       ${j.mortgage_company ? `<dt>Mortgage</dt><dd>${esc(j.mortgage_company)}${j.loan_no ? ' · #' + esc(j.loan_no) : ''}</dd>` : ''}</dl></div>
   </div>
-  ${j.vin_warning ? `<div class="alert red"><b>⚠ VIN doesn't match the CCC estimate.</b> This job has <b>${esc(j.vin_warning.job)}</b>, but the estimate imported ${j.vin_warning.at ? fmtStamp(j.vin_warning.at) : ''} has <b>${esc(j.vin_warning.estimate)}</b>. Check the VIN on the car: if the job's is wrong, fix it on the Customers sheet; if the estimate belongs to another car, it was imported into the wrong job. This goes away once they match.</div>` : ''}
   ${j.notes ? `<div class="alert amber"><b>Notes:</b> <span style="white-space:pre-wrap">${esc(j.notes)}</span></div>` : ''}
   ${await customerFileCard(j.id)}
   ${ME && ['admin', 'office'].includes(ME.role) ? await DocsCheck.card(j) : ''}
   ${await documentsCard(j)}
   ${await Roofing.jobCards(j)}
   ${await DCMail.jobCard(j)}
-  ${await repairOrderCard(j)}
   ${await finishPhotosCard(j)}
-  ${await partsCard(j)}
   ${ME && ['admin', 'office'].includes(ME.role) ? await paymentsCard(j) : ''}
   ${await jobCostsCard(j)}
   ${await jobReturnsCard(j)}
@@ -830,14 +777,12 @@ async function renderJob(id) {
   bindCustomerFile(j.id);
   bindDocumentsCard(j, () => renderJob(j.id));
   Roofing.bindJob(j, () => renderJob(j.id));
-  bindRepairOrder(j, () => renderJob(j.id));
   bindFinishCard(j, () => renderJob(j.id));
   bindPayments(j, () => renderJob(j.id));
   bindJobCosts(j, () => renderJob(j.id));
   bindJobReturns(j, () => renderJob(j.id));
-  bindPartsCard(j, () => renderJob(j.id));
   bindQuickbooksCard(j, () => renderJob(j.id));
-  DCChat.mount(document.getElementById('job-chat'), { key: 'job:' + j.id, meId: ME.id, placeholder: j.valet_name ? `Message ${j.valet_name.split(' ')[0]} and the office about this job…` : 'Leave a note about this job…', emptyText: 'No messages on this job yet.', onError: m => toast(m, true) });
+  DCChat.mount(document.getElementById('job-chat'), { key: 'job:' + j.id, meId: ME.id, placeholder: 'Leave a note about this job…', emptyText: 'No messages on this job yet.', onError: m => toast(m, true) });
 }
 
 // ---------- tech finish photos (taken live in the phone app's camera when the repair is done) ----------
@@ -1124,15 +1069,15 @@ async function renderVisitors() {
 }
 async function renderUsers() {
   const users = await api('GET', '/api/users');
-  const roleLabel = { admin: 'Admin', office: 'Office', valet: 'Valet', tech: 'Tech', rep: 'Rep' };
+  const roleLabel = { admin: 'Admin', office: 'Office', valet: 'Inspector', tech: 'Crew', rep: 'Sales rep' };
   $app.innerHTML = `
-  <div class="page-head"><div><h1>Users</h1><div class="sub">Everyone who logs in. Valets and techs use the phone app at <b>${esc(location.origin)}/driver</b> (techs only see cars where their name is in the TECH column); sales reps use <b>${esc(location.origin)}/canvass</b>.</div></div>
+  <div class="page-head"><div><h1>Users</h1><div class="sub">Everyone who logs in. Crews use the crew phone app at <b>${esc(location.origin)}/driver</b> (they only see jobs where their name is in the CREW column); sales reps use <b>${esc(location.origin)}/canvass</b>.</div></div>
     <div class="actions"><a class="btn" href="#/activity">📊 Activity log</a> <a class="btn" href="#/visitors">🌐 Website visitors</a></div></div>
   <div class="card"><div class="table-wrap"><table>
     <tr><th>Name</th><th>Username</th><th>Role</th><th>Phone</th><th>Status</th><th></th></tr>
     ${users.map(u => `<tr class="${u.active ? '' : 'retired'}"><td><b>${esc(u.name)}</b></td><td>${esc(u.username)}</td>
       <td><select data-role-for="${u.id}" style="width:auto;margin:0">${Object.entries(roleLabel).map(([k, l]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        ${['admin', 'office'].includes(u.role) ? `<label style="display:inline-flex;align-items:center;gap:4px;margin:0 0 0 8px;font-weight:normal;white-space:nowrap" title="Shows them in the valet list on the pickup calendar and Customers sheet. They keep their ${roleLabel[u.role]} access and see their pickups in the phone app at /driver."><input type="checkbox" data-valet-for="${u.id}" ${u.also_valet ? 'checked' : ''} style="width:auto;margin:0"> Also a valet</label>` : ''}</td>
+        ${['admin', 'office'].includes(u.role) ? `<label style="display:inline-flex;align-items:center;gap:4px;margin:0 0 0 8px;font-weight:normal;white-space:nowrap" title="Lets the office assign them inspections and appointments on the calendar. They keep their ${roleLabel[u.role]} access."><input type="checkbox" data-valet-for="${u.id}" ${u.also_valet ? 'checked' : ''} style="width:auto;margin:0"> Does inspections</label>` : ''}</td>
       <td>${esc(u.phone || '—')}</td><td>${u.active ? badge('ok', 'Active') : badge('retired', 'Deactivated')}</td>
       <td class="r"><button class="small" data-pw="${u.id}">Reset password</button> <button class="small ${u.active ? 'danger' : ''}" data-toggle="${u.id}" data-active="${u.active ? 1 : 0}">${u.active ? 'Deactivate' : 'Reactivate'}</button>${u.id !== ME.id ? ` <button class="small danger" data-del="${u.id}" data-name="${esc(u.name)}">Delete</button>` : ''}</td></tr>`).join('')}
   </table></div></div>
@@ -1140,8 +1085,8 @@ async function renderUsers() {
     <form id="uf"><div class="row">
       <div><label>Full name *<input name="name" required></label></div>
       <div><label>Username *<input name="username" required autocapitalize="none" placeholder="e.g. mike"></label></div>
-      <div><label>Role<select name="role"><option value="valet">Valet — phone app only</option><option value="tech">Tech — repairs, phone app, only their own jobs</option><option value="rep">Rep — door-knocking app only</option><option value="office">Office — jobs &amp; fleet</option><option value="admin">Admin — everything</option></select></label>
-        <label id="uf-valet" class="hidden" style="display:flex;align-items:center;gap:6px;font-weight:normal"><input type="checkbox" name="also_valet" value="1" style="width:auto;margin:0"> Also a valet (can be assigned pickups)</label></div>
+      <div><label>Role<select name="role"><option value="tech">Crew — crew phone app, only their own jobs</option><option value="rep">Sales rep — door-knocking app only</option><option value="office" selected>Office — jobs, sales and paperwork</option><option value="admin">Admin — everything</option></select></label>
+        <label id="uf-valet" class="hidden" style="display:flex;align-items:center;gap:6px;font-weight:normal"><input type="checkbox" name="also_valet" value="1" style="width:auto;margin:0"> Does inspections (can be assigned appointments)</label></div>
     </div><div class="row">
       <div><label>Phone<input name="phone" type="tel"></label></div>
       <div><label>Email<input name="email" type="email"></label></div>
@@ -1150,12 +1095,13 @@ async function renderUsers() {
   </div>`;
   const uf = document.getElementById('uf'), ufValet = document.getElementById('uf-valet');
   uf.role.onchange = () => ufValet.classList.toggle('hidden', !['admin', 'office'].includes(uf.role.value));
+  ufValet.classList.toggle('hidden', !['admin', 'office'].includes(uf.role.value));
   uf.onsubmit = async e => {
     e.preventDefault();
     try { await api('POST', '/api/users', { ...formData(e.target), also_valet: uf.also_valet.checked }); toast('User added'); renderUsers(); } catch (err) { fail(err); }
   };
   $app.querySelectorAll('[data-valet-for]').forEach(c => c.onchange = async () => {
-    try { await api('PUT', '/api/users/' + c.dataset.valetFor, { also_valet: c.checked }); toast(c.checked ? 'Can now be assigned pickups' : 'Removed from the valet list'); } catch (err) { fail(err); renderUsers(); }
+    try { await api('PUT', '/api/users/' + c.dataset.valetFor, { also_valet: c.checked }); toast(c.checked ? 'Can now be assigned inspections' : 'No longer assigned inspections'); } catch (err) { fail(err); renderUsers(); }
   });
   $app.querySelectorAll('[data-role-for]').forEach(s => s.onchange = async () => {
     try { await api('PUT', '/api/users/' + s.dataset.roleFor, { role: s.value }); toast('Role updated'); renderUsers(); } catch (err) { fail(err); renderUsers(); }
@@ -1166,8 +1112,8 @@ async function renderUsers() {
     try { await api('PUT', '/api/users/' + b.dataset.pw, { password: pw }); toast('Password changed'); } catch (err) { fail(err); }
   });
   $app.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    if (!confirm(`Delete ${b.dataset.name} for good?\n\nThey can't log in again and their login can't be brought back. Jobs, reports, messages and door knocks they made stay, under their name. Any open jobs assigned to them as valet become unassigned.\n\n(To just stop them logging in, use Deactivate instead.)`)) return;
-    try { const r = await api('DELETE', '/api/users/' + b.dataset.del); toast(`${b.dataset.name} deleted` + (r.unassignedJobs ? ` · ${r.unassignedJobs} open job(s) now have no valet` : '')); renderUsers(); } catch (err) { fail(err); }
+    if (!confirm(`Delete ${b.dataset.name} for good?\n\nThey can't log in again and their login can't be brought back. Jobs, reports, messages and door knocks they made stay, under their name. Any open jobs assigned to them as inspector become unassigned.\n\n(To just stop them logging in, use Deactivate instead.)`)) return;
+    try { const r = await api('DELETE', '/api/users/' + b.dataset.del); toast(`${b.dataset.name} deleted` + (r.unassignedJobs ? ` · ${r.unassignedJobs} open job(s) now have no inspector` : '')); renderUsers(); } catch (err) { fail(err); }
   });
   $app.querySelectorAll('[data-toggle]').forEach(b => b.onclick = async () => {
     const on = b.dataset.active === '1';
