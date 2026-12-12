@@ -90,6 +90,11 @@ Done (second pass):
   `HOVER_CLIENT_SECRET` (one Roof Center integration for every company), or a company can paste its own. The
   integration's redirect URL is `https://<your domain>/api/hover/callback`, and `APP_URL` must be the public https
   address so Hover can send updates. `test/fake-hover.js` is a stand-in Hover for trying it without an account.
+  In the canvassing app, a door the rep signed up (and the "Job created" screen right after) has **📐 Measure the
+  roof**: *Scan it myself now* sends the scan to the rep's own Hover login and opens the Hover app, or *Send the link
+  to …* has Hover email / text the homeowner. The squares and pitch show on the door when Hover is done, and the rep
+  gets a phone notification. Only the rep who signed the door up (or the office) can scan it; reps need an email on
+  their login (Users page).
 - **Material calculator** (`src/materials.js`): **📦 Materials & price** on any measurement turns it into an order list
   (shingle bundles with waste, starter, hip & ridge, drip edge, ice & water, underlayment, ridge vent, pipe boots,
   step flashing, nails, sealant, dumpster size) and labor (install, tear-off per layer, steep and 2-/3-story charges),
@@ -100,7 +105,6 @@ Still to do:
 1. Remove the rental fleet and cars for sale from the server and screens (vehicles, rental log, rental agreement, SSNs, oil reminders, VIN scanning).
 2. Remove the car repair order / work order card from the job page (the CCC estimate lines), and the CCC readers once no one needs them.
 3. Wind reports in Storm finder.
-5. Send a Hover scan from the canvassing app, so a rep can start one at the door.
 4. Rewrite the public website and the sign-up / authorization forms for roofing.
 
 ---

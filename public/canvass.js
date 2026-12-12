@@ -455,6 +455,7 @@ function openDoor(d) {
     <div class="muted" style="font-size:14px;margin-bottom:10px" id="d-sub">${d.isNew ? 'New door' : `${esc(place(d))}${d.territory_name ? ' · ' + esc(d.territory_name) : ''} · knocked ${d.knocks}× · last ${esc(d.rep_name || '')} ${esc(ago(d.updated_at))}`}</div>
     <div id="d-hail" class="cv-doorhail hidden"></div>
     ${signed ? `<div class="hint" style="background:#e7f5ec;color:#14532d">✅ <b>Signed up</b>${d.other_rep_signup ? ` by ${esc(d.job_rep_name || 'another rep')}` : ` — job ${esc(d.job_no || '')}${d.task_status ? ' · ' + esc(String(d.task_status).split(/\s*;\s*/).join(' + ')) : ''}${d.task_status_2 ? ' + ' + esc(d.task_status_2) : ''}`}</div>` : ''}
+    ${signed && !d.other_rep_signup ? '<div id="d-hover"></div>' : ''}
     <details ${d.isNew ? 'open' : ''} style="margin-bottom:10px"><summary class="muted" style="font-weight:700;font-size:14px">Address</summary>
       <label style="margin-top:8px">Street address<input id="d-street" value="${esc(d.address || '')}" placeholder="1234 E Main St" autocomplete="off"></label>
       <div class="cv-row"><label>City<input id="d-city" value="${esc(d.city || '')}"></label><label style="max-width:70px">ST<input id="d-st" maxlength="2" value="${esc(d.st || '')}"></label><label style="max-width:100px">Zip<input id="d-zip" inputmode="numeric" value="${esc(d.zip || '')}"></label></div>
@@ -475,6 +476,7 @@ function openDoor(d) {
     <button class="linkbtn" id="d-close">Close</button>`);
   const $ = id => bg.querySelector('#' + id);
   $('d-close').onclick = closeSheet;
+  if ($('d-hover')) hoverBox($('d-hover'), d.id);
   CVMap.doorHail($('d-hail'), { api, lat: d.lat, lng: d.lng, date: radar?.data?.day || hail?.day || '' });
   // the guide opens over the door screen and closes back to it
   $('d-guide')?.addEventListener('click', () => {
@@ -759,13 +761,56 @@ function renderSigned(doorId, jobNo) {
   header('Signed up', '#/'); tabs(null);
   $app.innerHTML = `<div class="done-mark">✓</div><div style="text-align:center;font-size:22px;font-weight:800">Job ${esc(jobNo)} created</div>
     <p class="muted" style="text-align:center">It's on the office's Customers list with you as the sales person, with the signed form attached. ${esc(sessionStorage.getItem('cv_signed_msg') || '')} You'll see its progress under <b>Me</b>.</p>
+    <div id="sg-hover"></div>
     <button class="big" id="ph" style="margin-bottom:8px">📷 Add damage photos</button>
     <a class="btn primary big" href="#/">Back to the map</a>`;
+  hoverBox(document.getElementById('sg-hover'), doorId);
   document.getElementById('ph').onclick = async () => {
     const blob = await pickPhoto(); if (!blob) return;
     try { await api('POST', `/api/canvass/doors/${doorId}/photos`, null, blob); toast('Photo added to the job'); } catch (e) { fail(e); }
   };
   refreshMy();
+}
+
+// ---------- measure the roof with Hover (src/hover.js) ----------
+// On a door the rep signed up: send a Hover scan to their own phone (and open Hover right away) or text the homeowner the
+// link. Hover builds the 3D model; the squares and pitch show here and on the office's job, and the rep gets a notification.
+const HOVER_STATE = { sent: '⏳ Link sent — take the photos in the Hover app', scanning: '📷 Taking photos…', processing: '⚙️ Photos are in — Hover is measuring (usually a few hours)',
+  completed: '✅ Measured', failed: '❌ Hover couldn\'t measure it from those photos — send it again', error: '❌ Couldn\'t send', canceled: 'Canceled' };
+async function hoverBox(el, doorId) {
+  if (!el) return;
+  let h;
+  try { h = await api('GET', `/api/canvass/doors/${doorId}/hover`); } catch { el.innerHTML = ''; return; }
+  if (!h.connected && !h.scans.length && !h.measurement) { el.innerHTML = ''; return; }
+  const last = h.scans[0], open = last && !['completed', 'failed', 'error', 'canceled'].includes(last.state);
+  const m = h.measurement;
+  el.innerHTML = `<div class="cv-hover">
+    <div style="font-weight:800;margin-bottom:4px">📐 Measure the roof</div>
+    ${m ? `<div class="cv-hover-m"><b>${m.squares ?? '?'}</b> squares${m.pitch ? ` · <b>${esc(m.pitch)}</b> pitch` : ''}${m.stories ? ` · ${m.stories} story` : ''} <span class="muted">· ${esc(m.source || '')}</span></div>` : ''}
+    ${last ? `<div style="font-size:14px;margin:4px 0">${HOVER_STATE[last.state] || esc(last.state)}<span class="muted"> · ${esc(last.capturing_name || '')} · ${esc(ago(last.created_at))}</span></div>
+      ${last.error && last.state === 'error' ? `<div class="muted" style="font-size:13px;color:#b91c1c">${esc(last.error)}</div>` : ''}
+      ${open && last.link ? `<a class="btn primary big" href="${esc(last.link)}" style="margin:6px 0">📱 Open Hover and take the photos</a>` : ''}
+      ${open ? `<button class="linkbtn" id="hv-check" style="margin:0">Check if it's done</button>` : ''}` : ''}
+    ${!h.connected ? '<div class="muted" style="font-size:13px">Hover isn\'t connected — ask the office.</div>'
+      : open ? '' : `<p class="muted" style="font-size:13px;margin:4px 0 8px">${m ? 'Measure again with' : 'Walk around the house and take about 8 photos with'} the Hover app (free in the App Store / Google Play). The squares and pitch come back here and to the office's job.</p>
+      <button class="big" id="hv-me" style="margin-bottom:6px;border-color:#1f3f8a;color:#1f3f8a">📱 Scan it myself now</button>
+      ${h.homeowner.email ? `<button class="big" id="hv-ho" style="margin-bottom:6px">✉️ Send the link to ${esc((h.homeowner.name || 'the homeowner').split(' ')[0])}</button>` : ''}`}
+  </div>`;
+  const go = async (who, btn) => {
+    btn.disabled = true; const t = btn.textContent; btn.textContent = 'Sending…';
+    try {
+      const s = await api('POST', `/api/canvass/doors/${doorId}/hover`, { who });
+      if (who === 'me' && s.link) { toast('Opening Hover…'); location.href = s.link; }
+      else toast(who === 'me' ? `Hover sent the link to ${h.my_email}` : `Link sent to ${h.homeowner.email}`);
+      hoverBox(el, doorId);
+    } catch (e) { btn.disabled = false; btn.textContent = t; fail(e); }
+  };
+  el.querySelector('#hv-me')?.addEventListener('click', e => go('me', e.currentTarget));
+  el.querySelector('#hv-ho')?.addEventListener('click', e => { if (confirm(`Hover will email${h.homeowner.phone ? ' and text' : ''} ${h.homeowner.name || 'the homeowner'} a link to take the photos themselves. Send it?`)) go('homeowner', e.currentTarget); });
+  el.querySelector('#hv-check')?.addEventListener('click', async e => {
+    e.currentTarget.disabled = true;
+    try { const s = await api('POST', `/api/canvass/hover/${last.id}/check`); toast(s.state === 'completed' ? 'Measured!' : 'Not done yet — you\'ll get a notification when it is'); hoverBox(el, doorId); } catch (err) { fail(err); }
+  });
 }
 
 // ---------- follow-ups ----------
