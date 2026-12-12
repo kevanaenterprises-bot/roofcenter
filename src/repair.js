@@ -21,8 +21,8 @@ const isWork = l => !NON_WORK.has(l.kind);
 const GROUPS = { pdr: l => l.kind === 'pdr', labor: l => ['body', 'refinish', 'frame', 'mechanical', 'glass'].includes(l.kind), parts: l => ['part', 'sublet', 'other'].includes(l.kind) };
 const LINE_STATUS = { todo: 'To do', doing: 'In progress', done: 'Done', skip: 'Not doing' };
 const PART_STATUS = { needed: 'Needed', ordered: 'Ordered', received: 'Received', installed: 'Installed', returned: 'Returned' };
-// Roofing crews are set up as job split or hourly; the other three are Dent Center's and only show for someone already on one
-const PAY_TYPES = { job_split: 'Job split (% of job total minus job expenses)', hourly: 'Hourly ($ per clocked hour)', flat: 'Flat rate ($ per estimate hour finished)', commission_pdr: 'PDR commission (% of PDR $ finished)', commission: 'Commission (% of all labor $ finished)' };
+// Roofing crews are paid per square, as a job split or hourly; flat / commission are Dent Center's and only show for someone already on one
+const PAY_TYPES = { per_square: 'Per square ($ per square installed, plus steep, height and extra-layer charges)', job_split: 'Job split (% of job total minus job expenses)', hourly: 'Hourly ($ per clocked hour)', flat: 'Flat rate ($ per estimate hour finished)', commission_pdr: 'PDR commission (% of PDR $ finished)', commission: 'Commission (% of all labor $ finished)' };
 const EST_FIELDS = ['kind', 'description', 'operation', 'labor_type', 'labor_hours', 'labor_amt', 'paint_hours', 'paint_amt', 'part_type', 'part_num', 'part_price', 'quantity', 'other_amt', 'line_no', 'note'];
 const FIELD_LABELS = { note: 'note', description: 'description', labor_hours: 'labor hours', labor_amt: 'labor $', paint_hours: 'paint hours', paint_amt: 'paint $', part_num: 'part #', part_price: 'part price', quantity: 'qty', other_amt: 'amount', kind: 'type', labor_type: 'labor type', operation: 'operation' };
 const TZ = process.env.TZ || 'America/Phoenix';
@@ -36,8 +36,9 @@ const otherDollars = l => l.kind === 'sublet' ? 0 : Number(l.other_amt) || 0;
 const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const pdrDollars = l => l.kind === 'pdr' ? laborDollars(l) : 0;
 // What a pay plan pays on: clocked hours, estimate hours finished, PDR $ or all labor $
-function earned(pay, { clocked, flagged, dollars, pdr, net }) {
+function earned(pay, { clocked, flagged, dollars, pdr, net, squarePay }) {
   if (!pay) return null;
+  if (pay.pay_type === 'per_square') return squarePay || 0;
   if (pay.pay_type === 'job_split') return (net || 0) * pay.rate / 100;
   if (pay.pay_type === 'hourly') return clocked * pay.rate;
   if (pay.pay_type === 'flat') return flagged * pay.rate;
@@ -228,6 +229,28 @@ module.exports = function repair(d) {
     return { total: r2(total), costs: r2(costs), net: r2(Math.max(0, total - costs)) };
   }
   const doneDate = j => j.completed || j.gone || null;
+  // Per square: each completed job the crew member is named on pays its squares × their rate, plus the steep, 2-/3-story and
+  // extra-layer tear-off charges per square from the material calculator's labor rates (Material prices). Shared evenly
+  // when more than one crew member is named. Counts on the job's COMPLETED date (GONE if that's blank), like job split.
+  function squareJobsFor(u, from, to, rate) {
+    const MAT = require('./materials');
+    let saved = null; try { saved = JSON.parse(db.prepare("SELECT value FROM settings WHERE key = 'material_calc'").get()?.value || 'null'); } catch { /* defaults */ }
+    const L = MAT.withDefaults(saved).labor;
+    const num = v => Number(String(v ?? '').replace(/[^\d.]/g, '')) || 0;
+    return db.prepare("SELECT id, job_no, customer_name, address, tech, roof_squares, roof_pitch, roof_layers, stories, completed, gone FROM jobs WHERE tech IS NOT NULL AND tech != '' AND COALESCE(completed, gone) BETWEEN ? AND ?").all(from, to)
+      .filter(j => isTechOf(j, u)).map(j => {
+        const sq = num(j.roof_squares), rise = MAT.pitchRise(j.roof_pitch), layers = Math.max(1, Math.round(num(j.roof_layers)) || 1), stories = num(j.stories) || 1;
+        const extras = [];
+        if (rise !== null && rise >= 10) extras.push([`steep ${rise}/12`, num(L.steep_10_per_sq)]); else if (rise !== null && rise >= 8) extras.push([`steep ${rise}/12`, num(L.steep_8_per_sq)]);
+        if (stories >= 3) extras.push([`${stories}-story`, num(L.story_3_per_sq)]); else if (stories >= 2) extras.push(['2-story', num(L.story_2_per_sq)]);
+        if (layers > 1) extras.push([`${layers - 1} extra layer${layers > 2 ? 's' : ''}`, num(L.tearoff_per_sq_layer) * (layers - 1)]);
+        const perSq = r2((rate || 0) + extras.reduce((t, e) => t + e[1], 0));
+        const crew = Math.max(1, usersFor(j.tech).length);
+        const total = r2(sq * perSq);
+        return { job_id: j.id, job_no: j.job_no || jobNumber(j.id), customer: j.customer_name, address: j.address, date: doneDate(j), squares: sq, per_square: perSq,
+          extras: extras.filter(e => e[1]).map(([what, amt]) => ({ what, amt: r2(amt) })), crew, total, share: r2(total / crew), share_squares: r2(sq / crew), missing_squares: !sq };
+      });
+  }
   function splitJobsFor(u, from, to) {
     return db.prepare("SELECT id, job_no, customer_name, vehicle, tech, estimate_total, completed, gone FROM jobs WHERE tech IS NOT NULL AND tech != '' AND COALESCE(completed, gone) BETWEEN ? AND ?").all(from, to)
       .filter(j => isTechOf(j, u)).map(j => { const n = jobNet(j), techs = Math.max(1, usersFor(j.tech).length);
@@ -504,6 +527,7 @@ module.exports = function repair(d) {
     const rate = numOrNull(b.rate, 'Rate');
     if (rate === null) throw new HttpError(400, 'Enter the rate');
     if ((b.pay_type.startsWith('commission') || b.pay_type === 'job_split') && rate > 100) throw new HttpError(400, 'That is a percent (e.g. 40)');
+    if (b.pay_type === 'per_square' && rate > 1000) throw new HttpError(400, 'That is dollars per square (e.g. 75)');
     db.prepare('INSERT INTO tech_pay (user_id, pay_type, rate, updated_by, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET pay_type = excluded.pay_type, rate = excluded.rate, updated_by = excluded.updated_by, updated_at = excluded.updated_at')
       .run(u.id, b.pay_type, rate, me.name, nowIso());
     send(res, 200, { ok: true });
@@ -525,12 +549,15 @@ module.exports = function repair(d) {
       const pdr = lines.reduce((t, x) => t + pdrDollars(x.l) * x.share, 0);
       const split = pay?.pay_type === 'job_split' ? splitJobsFor(u, from, to) : [];
       const net = split.reduce((t, x) => t + x.share, 0);
-      const pay_amount = earned(pay, { clocked, flagged, dollars, pdr, net });
-      const jobs = [...new Set([...mine.map(s => s.job_no || s.job_id), ...lines.map(x => x.l.job_no || x.l.job_id), ...split.map(x => x.job_no)])];
+      const sqJobs = squareJobsFor(u, from, to, pay?.pay_type === 'per_square' ? pay.rate : 0);
+      const squarePay = sqJobs.reduce((t, x) => t + x.share, 0);
+      const pay_amount = earned(pay, { clocked, flagged, dollars, pdr, net, squarePay });
+      const jobs = [...new Set([...mine.map(s => s.job_no || s.job_id), ...lines.map(x => x.l.job_no || x.l.job_id), ...split.map(x => x.job_no), ...sqJobs.map(x => x.job_no)])];
       return { user_id: u.id, name: u.name, pay_type: pay?.pay_type || null, rate: pay?.rate ?? null, clocked: r2(clocked), flagged: r2(flagged), labor_dollars: r2(dollars), pdr_dollars: r2(pdr),
         efficiency: clocked && flagged ? Math.round(flagged / clocked * 100) : null, lines_done: lines.length, jobs: jobs.length, pay: pay_amount === null ? null : r2(pay_amount),
-        running: mine.some(s => s.running), sessions: mine, split_jobs: split.map(x => ({ ...x, pay: r2(x.share * pay.rate / 100) })), net_dollars: r2(net) };
-    }).filter(t => t.clocked || t.lines_done || t.pay_type);
+        running: mine.some(s => s.running), sessions: mine, split_jobs: split.map(x => ({ ...x, pay: r2(x.share * pay.rate / 100) })), net_dollars: r2(net),
+        squares: r2(sqJobs.reduce((t, x) => t + x.share_squares, 0)), square_jobs: pay?.pay_type === 'per_square' ? sqJobs : [], jobs_done: sqJobs.length };
+    }).filter(t => t.clocked || t.lines_done || t.pay_type || t.jobs_done);
     // Sales commission: a % of the job total (checks received; no expenses taken out) for the job's SALES PERSON, counted on the job's COMPLETED date (or GONE)
     const salesPct = Number(db.prepare("SELECT value FROM settings WHERE key = 'sales_commission_pct'").get()?.value ?? 20);
     const reps = {};

@@ -1,10 +1,8 @@
-// The Roof Center customer sign-up form (the paper "Auto Hail Repair" form), filled in and signed on the rep's phone.
-// Builds a one-to-two page PDF laid out like the paper form, which is saved to the job and emailed to the customer.
+// The homeowner's sign-up form — authorization and direction to pay — filled in and signed on the rep's phone
+// (canvassing app) or on the office's screen. Builds a one-page PDF with the customer, property & roof and insurance details, which is saved to the job and emailed to the customer.
 const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 const fs = require('node:fs');
 const path = require('node:path');
-const { drawDiagram } = require('./pdf');
-const CAR = require('./car-diagram');
 
 // Company name, logo, address, tax ID, check mailing address and the form wording come from the company's profile
 // (Settings → Company profile, src/brand.js), read each time a form is shown or a PDF is made.
@@ -24,7 +22,7 @@ const INK = rgb(0.1, 0.11, 0.13), GRAY = rgb(0.42, 0.45, 0.5), RULE = rgb(0.6, 0
 const clean = s => String(s ?? '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '?');
 const money = n => n == null || n === '' || isNaN(Number(n)) ? '' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// The repair facility on the direction to pay: the company's office (its legal name + address)
+// The contractor on the direction to pay: the company's office (its legal name + address)
 const facilities = () => { const b = brand.profile(); return { main: { label: b.address.join(', ') || b.name, lines: [b.legal.toUpperCase(), ...b.address.map(a => a.toUpperCase())] } }; };
 // Direction to pay: wording, tax ID and where the check goes, from the company's profile
 const dtp = () => { const b = brand.profile(); return { facility: facilities().main.lines, taxId: b.taxId, text: b.dtpText, payable: b.payable, mailTo: b.mailTo }; };
@@ -78,7 +76,7 @@ async function buildSignupPdf(f) {
   hy = line('Estimate Date:', f.estimateDate, rx, hy, COL);
   hy = line('Job #:', f.jobNo, rx, hy, COL);
 
-  // ---- left: customer + vehicle ----
+  // ---- left: customer + property ----
   let ly = top - 76;
   ly = bar('CUSTOMER INFORMATION', M, ly, COL);
   ly = line('Name:', f.name, M, ly, COL);
@@ -112,8 +110,8 @@ async function buildSignupPdf(f) {
   ry -= 26;
   ry = para('Storm damage is documented with photos saved to this job.', rx, ry, COL, 7.4, font) - 2;
 
-  // ---- repair authorization (full width) ----
-  let y = Math.min(ly, ry) - 10;
+  // ---- authorization (full width) ----
+  let y = Math.min(ly, ry - 24) - 10; // a blank line under the estimate is kept for the FINAL AMOUNT (src/final-authorization.js)
   const aw = W - 2 * M, asize = 6.9;
   const authLines = wrap(AUTH_TEXT, font, asize, aw - 12);
   const aH = authLines.length * (asize + 1.5) + 22;

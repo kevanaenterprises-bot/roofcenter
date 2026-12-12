@@ -167,7 +167,7 @@ function reverseGeocode(lat, lng) {
     const out = {};
     try {
       const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
-      const r = await fetch(url, { headers: { 'User-Agent': process.env.GEOCODER_USER_AGENT || 'DentCenter-Canvassing/1.0', 'Accept-Language': 'en' }, signal: ctrl.signal });
+      const r = await fetch(url, { headers: { 'User-Agent': process.env.GEOCODER_USER_AGENT || 'RoofCenter-Canvassing/1.0', 'Accept-Language': 'en' }, signal: ctrl.signal });
       clearTimeout(t);
       if (r.ok) {
         const a = (await r.json()).address || {};
@@ -621,7 +621,7 @@ function register(deps) {
         const r = await deps.sendEmail({ to: j.customer_email, subject: `Your ${require('./brand').profile().name} authorization — job ${j.job_no}`,
           text: `Hi ${j.customer_name},\n\nThank you for choosing ${require('./brand').profile().name}. Attached is a copy of the authorization you signed with ${me.name} today. Please keep it for your records.\n\n${require('./brand').profile().phone ? 'Questions? Call us at ' + require('./brand').profile().phone + '.' : ''}\n\n${require('./brand').profile().name}`,
           html: `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${String(j.customer_name).replace(/</g, '&lt;')},</p><p>Thank you for choosing ${require('./brand').profile().name}. Attached is a copy of the authorization you signed with ${String(me.name).replace(/</g, '&lt;')} today. Please keep it for your records.</p><p>${require('./brand').profile().phone ? 'Questions? Call us at ' + require('./brand').profile().phone + '.' : ''}</p><p>${require('./brand').profile().name}</p></div>`,
-          attachments: [{ filename: `DentCenter-authorization-${j.job_no}.pdf`, content: pdf, type: 'application/pdf' }] });
+          attachments: [{ filename: `${(require('./brand').profile().name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Roof-Center')}-authorization-${j.job_no}.pdf`, content: pdf, type: 'application/pdf' }] });
         formMsg = r?.simulated ? "Email isn't set up yet, so the customer copy was not emailed." : `A copy was emailed to ${j.customer_email}.`;
       } else formMsg = 'No email on file, so the customer copy was not emailed.';
     } catch (e) { console.error('[canvass] signed form', e); formMsg = 'The job was created, but the signed form could not be saved: ' + e.message; }

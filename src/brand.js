@@ -28,7 +28,7 @@ function profile() {
     hasLogo: !!s.company_logo_key,
   };
 }
-const defaultAuthText = name => `I authorize ${name} to inspect my property and, once my insurance company approves the claim, to complete the repairs and replacements it approves. I agree that ${name} may meet with my insurance adjuster and discuss the damage and the scope of work with my insurance company on my behalf.`;
+const defaultAuthText = name => `I authorize ${name} to inspect my roof and property for storm damage, to meet my insurance adjuster, and to discuss the damage and the scope of work with my insurance company on my behalf. If my insurance company approves the claim, I agree that ${name} will do the approved work for the amount my insurance company approves, plus any upgrades or extra work I agree to in writing. I am responsible for paying my deductible; ${name} will not pay, waive or rebate it. If my insurance company denies the claim, this agreement ends and I owe ${name} nothing. I may cancel this agreement within three business days of signing it by giving ${name} written notice.`;
 const defaultDtpText = legal => `I authorize and direct my insurance company to make payment for the approved repairs to my property payable to ${legal} (or jointly to me and ${legal}) and to mail it to the address below.`;
 
 // The logo as image bytes: { data, type } — the company's upload, or the standard Roof Center logo

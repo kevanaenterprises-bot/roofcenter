@@ -613,6 +613,10 @@ const DEFAULT_SETTINGS = {
   authorization_text: '',    // the homeowner's authorization on the sign-up form (blank = standard wording)
   dtp_text: '',              // direction to pay wording (blank = standard wording)
   company_logo_key: '',      // the uploaded logo, in file storage (set by the logo upload)
+  // Settings → Your website: the company's homeowner website (src/website.js)
+  website_enabled: '1', website_area: '', website_years: '', website_headline: '', website_intro: '', website_warranty: '',
+  website_domain: '',        // the company's own domain, once it points at Roof Center (e.g. acmeroofing.com)
+  website_hero_key: '',      // the home page photo, in file storage (set by its upload)
   // Cameras page → Connect your cameras (src/cameras.js)
   unifi_console_id: '', unifi_host: '', unifi_api_key: '', unifi_site_name: '', unifi_tz: '', unifi_self_signed: '',
   manager_emails: '',        // comma-separated list of who gets reminder emails

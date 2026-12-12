@@ -1146,7 +1146,14 @@ route('DELETE', '/api/records/:id', STAFF, (req, res, p) => {
 
 // ---------- settings / reminders / export ----------
 route('GET', '/api/settings', STAFF, (req, res) => { const s = getSettings(); delete s.vapid_keys; delete s.qb_lock; delete s.unifi_api_key; delete s.mon_agent_key; /* keys stay on the server */ delete s.status_split_backup; for (const k of Object.keys(s)) if (k.startsWith('gsheet_')) delete s[k]; send(res, 200, s); });
-route('PUT', '/api/settings', ADMIN, async (req, res) => { const b = await readBody(req); delete b.qb_lock; delete b.company_logo_key; delete b.unifi_api_key; delete b.mon_agent_key; /* keys have their own pages */ const s = saveSettings(b);
+route('PUT', '/api/settings', ADMIN, async (req, res) => { const b = await readBody(req); delete b.qb_lock; delete b.company_logo_key; delete b.unifi_api_key; delete b.mon_agent_key; delete b.website_hero_key; /* keys have their own pages */
+  if ('website_domain' in b) {
+    const d = String(b.website_domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    if (d && !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(d)) throw new HttpError(400, 'The website domain should look like acmeroofing.com');
+    if (d && /(^|\.)up\.railway\.app$/.test(d)) throw new HttpError(400, 'Use your own domain (like acmeroofing.com), not the Railway address');
+    b.website_domain = d;
+  }
+  const s = saveSettings(b); if ('website_domain' in b) WEBSITE.refreshDomains();
   // the company name on the platform's company list follows the profile
   if (String(b.company_name || '').trim()) TENANCY.platform.prepare('UPDATE companies SET name = ? WHERE id = ?').run(String(b.company_name).trim().slice(0, 120), TENANCY.companyId()); delete s.vapid_keys; delete s.qb_lock; delete s.status_split_backup; delete s.unifi_api_key; delete s.mon_agent_key; send(res, 200, s); });
 route('POST', '/api/reminders/run', STAFF, async (req, res) => send(res, 200, await runReminderCheck()));
@@ -2027,10 +2034,10 @@ function readCountSheetDoc(docId, source, by) {
   // (dent count sheets are not part of Roof Center)
 }
 // ---------- final authorization (src/final-authorization.js) ----------
-// When a car is delivered or picked up (GONE filled in, or the task status set to DELIVERED), the signed repair
+// When a roof is finished (the job's completed date filled in, or a done task status), the signed
 // authorization & direction to pay gets the FINAL AMOUNT (the AMOUNT APPROVED) stamped on it. The final copy is saved
 // to the job (so it goes to Drive's DIRECTION TO PAY folder) and emailed to the customer. Sent once per amount: if
-// AMOUNT APPROVED changes after delivery, an updated copy is made and sent.
+// AMOUNT APPROVED changes after the job is completed, an updated copy is made and sent.
 const FINAL_AUTH = require('./src/final-authorization');
 const finalAuthBusy = new TENANCY.CompanySet();
 const isDelivered = j => !!j.gone || GRID.splitStatuses(j.task_status).some(s => GRID.DELIVERED_STATUSES.includes(String(s).toUpperCase()));
@@ -2041,26 +2048,26 @@ async function sendFinalAuthorization(jobId, { by = 'Automatic', force = false }
   try {
     const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
     if (!job) return { ok: false, message: 'Job not found' };
-    if (!force && !isDelivered(job)) return { ok: false, message: 'Not delivered yet' };
-    // Automatic sends are for cars delivered from now on: a job that went out more than 30 days ago (before this
+    if (!force && !isDelivered(job)) return { ok: false, message: 'The job is not completed yet' };
+    // Automatic sends are for jobs completed from now on: a job completed more than 30 days ago (before this
     // existed, say) is only sent from the job's button, unless it already had a final copy that now needs updating
     const sentBefore = !!db.prepare("SELECT 1 FROM job_changes WHERE job_id = ? AND field = 'final_authorization' LIMIT 1").get(jobId);
-    if (!force && !sentBefore && job.gone && /^\d{4}-\d{2}-\d{2}/.test(job.gone) && job.gone.slice(0, 10) < addDays(today(), -30)) return { ok: false, message: 'Delivered more than 30 days ago' };
+    if (!force && !sentBefore && job.gone && /^\d{4}-\d{2}-\d{2}/.test(job.gone) && job.gone.slice(0, 10) < addDays(today(), -30)) return { ok: false, message: 'Completed more than 30 days ago' };
     const amount = FINAL_AUTH.amountOf(job.amount_approved);
     if (!amount) return { ok: false, message: 'AMOUNT APPROVED is blank, so there is no final amount to put on the authorization.' };
     const amountText = FINAL_AUTH.money(amount);
     const last = db.prepare("SELECT new_value FROM job_changes WHERE job_id = ? AND field = 'final_authorization' ORDER BY id DESC LIMIT 1").get(jobId);
     if (!force && last && last.new_value === amountText) return { ok: false, message: 'Already sent with this amount' };
     const orig = db.prepare("SELECT * FROM documents WHERE job_id = ? AND kind = 'authorization' AND COALESCE(source, '') != 'final' ORDER BY id DESC LIMIT 1").get(jobId);
-    if (!orig) return { ok: false, message: 'There is no signed repair authorization on this job (Documents → Authorization / direction to pay), so nothing was sent.' };
+    if (!orig) return { ok: false, message: 'There is no signed authorization on this job (Documents → Authorization / direction to pay), so nothing was sent.' };
     let src = await storage.get(orig.storage_key);
     if (/^image\/(jpeg|png)$/i.test(orig.mime || '')) src = await FINAL_AUTH.imageToPdf(src, orig.mime);
     else if (!/pdf/i.test(orig.mime || '') && !/\.pdf$/i.test(orig.filename)) return { ok: false, message: `The signed authorization on file (${orig.filename}) isn't a PDF or photo, so the final amount couldn't be added.` };
     const no = jobNumber(job.id), deliveredText = usDate(job.gone || today());
-    const pdf = await FINAL_AUTH.buildFinalAuthorization(src, { amount, deliveredText, jobNo: no, customer: job.customer_name, vehicle: job.vehicle, claim: job.claim_number, insurance: job.insurance });
+    const pdf = await FINAL_AUTH.buildFinalAuthorization(src, { amount, deliveredText, jobNo: no, customer: job.customer_name, property: [job.address, job.city, [job.st, job.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), claim: job.claim_number, insurance: job.insurance });
     const older = db.prepare("SELECT id FROM documents WHERE job_id = ? AND source = 'final'").all(job.id).map(r => r.id);
     await saveDocument(job.id, pdf, `${no} Final Authorization.pdf`, { kind: 'authorization', source: 'final', by,
-      note: `Final copy of the signed repair authorization & direction to pay, with the final amount ${amountText} (amount approved) — made at delivery` });
+      note: `Final copy of the signed repair authorization & direction to pay, with the final amount ${amountText} (amount approved) — made when the job was completed` });
     db.prepare('INSERT INTO job_changes (job_id, field, old_value, new_value, user_name) VALUES (?, ?, ?, ?, ?)').run(job.id, 'final_authorization', last ? last.new_value : null, amountText, by);
     // the copy it replaces goes to the trash (and out of Drive), so there's one final copy per job
     for (const id of older) { try { TRASH.put('doc', id, { by }); } catch (e) { console.error('[final authorization] trash old copy', e.message); } }
@@ -2071,7 +2078,7 @@ async function sendFinalAuthorization(jobId, { by = 'Automatic', force = false }
       const text = `Hi ${job.customer_name},\n\nThank you for choosing ${BRAND.profile().name}. Attached is the final copy of the authorization & direction to pay you signed, showing the final amount of ${amountText} approved for the work on your property${job.address ? ' at ' + job.address : ''}.${updatedNote} Please keep it for your records.\n\n${BRAND.profile().phone ? 'Questions? Call us at ' + BRAND.profile().phone + '.\n\n' : ''}${BRAND.profile().name}`;
       const h = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
       const html = `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111827"><p>Hi ${h(job.customer_name)},</p><p>Thank you for choosing ${BRAND.profile().name}. Attached is the final copy of the authorization &amp; direction to pay you signed, showing the <b>final amount of ${amountText}</b> approved for the work on your property${job.address ? ' at ' + h(job.address) : ''}.${updatedNote} Please keep it for your records.</p>${BRAND.profile().phone ? '<p>Questions? Call us at ' + h(BRAND.profile().phone) + '.</p>' : ''}<p>${BRAND.profile().name}</p></div>`;
-      const filename = `DentCenter-final-authorization-${no}.pdf`;
+      const filename = `${BRAND.profile().name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Roof-Center'}-final-authorization-${no}.pdf`;
       let status = 'sent', error = null;
       try { const r = await sendEmail({ to: job.customer_email, subject, text, html, attachments: [{ filename, content: pdf, type: 'application/pdf' }] }); if (r.simulated) status = 'simulated'; }
       catch (e) { status = 'failed'; error = e.message; console.error('[final authorization email]', e.message); }
@@ -3126,7 +3133,7 @@ const server = http.createServer((req, res) => {
 async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost');
   try {
-    if (WEBSITE.serve(req, res, url)) return; // public website (dentcenterphoenix.com, or /site/ on any address)
+    if (WEBSITE.serve(req, res, url)) return; // public websites: Roof Center's own (/site/) and each company's (/w/<id>/ or its domain)
     if (!url.pathname.startsWith('/api/')) return serveStatic(req, res, url);
     for (const r of routes) {
       if (r.method !== req.method) continue;
@@ -3148,10 +3155,22 @@ async function handle(req, res) {
 }
 
 // ---------- Public website + Fleet Sales (src/website.js, pages in public/site/) ----------
-const WEBSITE = require('./src/website')({ db, route, send, readBody, HttpError, storage, STAFF, salesVehicle, saleOut, getVehicle });
+// A homeowner asked for a free inspection on the company's website: a LEAD on the Customers list, and the office told
+function createWebsiteLead(d) {
+  const j = cleanJob({ customer_name: d.name, customer_phone: d.phone, customer_email: d.email || null, address: d.address, city: d.city || null, zip: d.zip || null,
+    notes: `From the website: free inspection request${d.message ? `\n"${d.message}"` : ''}` });
+  j.job_no = nextJobNo();
+  j.task_status = db.prepare("SELECT value FROM lists WHERE list_key = 'task_status' ORDER BY sort LIMIT 1").get()?.value || null;
+  const cols = Object.keys(j);
+  const id = Number(db.prepare(`INSERT INTO jobs (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...cols.map(c => j[c])).lastInsertRowid);
+  db.prepare('INSERT INTO job_changes (job_id, field, old_value, new_value, user_name) VALUES (?, ?, NULL, ?, ?)').run(id, 'created', 'Website request: free inspection', 'Website');
+  pushGrid(id);
+  const office = db.prepare("SELECT id FROM users WHERE active = 1 AND role IN ('admin','office')").all().map(u => u.id);
+  push.notify(office, { title: 'New inspection request', body: `${d.name} · ${d.address}${d.city ? ', ' + d.city : ''}`, url: `/#/jobs/${id}`, tag: 'lead-' + id }).catch(() => {});
+  return { id, number: j.job_no || jobNumber(id) };
+}
+const WEBSITE = require('./src/website')({ db, route, send, readBody, readRaw, HttpError, ADMIN, TENANCY, BRAND, getSettings, storage, sendEmail, createLead: createWebsiteLead, push });
 
-// ---------- Hiring: sales rep info sheet → questionnaire email → answers, resume and video emailed to the office (src/hiring.js, public/site/careers.html + apply.html) ----------
-require('./src/hiring')({ db, route, send, readBody, readRaw, HttpError, storage, sendEmail, STAFF, clientIp, consoleUrl: WEBSITE.consoleUrl });
 
 // ---------- Website visitor log: page views, time on page, IPs, bots kept out (src/visitors.js, public/site/site.js) ----------
 require('./src/visitors')({ db, route, send, readBody, readRaw, ADMIN, clientIp });
