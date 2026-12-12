@@ -55,7 +55,7 @@ async function renderCalendar() {
     <div class="cal-nav"><button id="ctoday">Today</button><button id="cprev" aria-label="Previous">‹</button><button id="cnext" aria-label="Next">›</button>
       <b class="cal-title">${esc(title)}</b></div>
     <div class="cal-tools">
-      <select id="cvalet" style="width:auto;margin:0"><option value="">Everyone</option>${CAL.opts.valets.map(v => `<option value="${v.id}" ${CAL.valet === String(v.id) ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}<option value="none" ${CAL.valet === 'none' ? 'selected' : ''}>No valet yet</option></select>
+      <select id="cvalet" style="width:auto;margin:0"><option value="">Everyone</option>${CAL.opts.valets.map(v => `<option value="${v.id}" ${CAL.valet === String(v.id) ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}<option value="none" ${CAL.valet === 'none' ? 'selected' : ''}>No one assigned yet</option></select>
       <div class="seg" id="cview">${[['day', 'Day'], ['week', 'Week'], ['month', 'Month']].map(([k, l]) => `<button data-v="${k}" class="${CAL.view === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     </div>
   </div>
@@ -95,7 +95,7 @@ const spanLabel = e => { const w = e.pickup_window && parseWin(e.pickup_window);
 const startLabel = e => { const w = e.pickup_window && parseWin(e.pickup_window); return w ? shortClock(hm(w.s)) : shortClock(e.scheduled_time); };
 function evBlock(e, style = '') {
   const c = valetColor(e.valet_id), done = !!e.picked_up_at;
-  return `<div class="cal-ev ${e.valet_id ? '' : 'unas'} ${done ? 'done' : ''}" data-ev="${e.id}" style="--c:${c};${style}" title="${esc(`${whenLabel(e)} · ${custName(e)} · ${e.valet_name || 'No valet'}`)}">
+  return `<div class="cal-ev ${e.valet_id ? '' : 'unas'} ${done ? 'done' : ''}" data-ev="${e.id}" style="--c:${c};${style}" title="${esc(`${whenLabel(e)} · ${custName(e)} · ${e.valet_name || 'No one assigned'}`)}">
     <div class="t">${done ? '✓ ' : ''}${esc(spanLabel(e))} · #${esc(e.job_no || '')}</div>
     <div class="n">${esc(custName(e))}</div>
     <div class="s">${esc(e.valet_name || 'Not assigned yet')}${e.city ? ' · ' + esc(e.city) : ''}</div></div>`;
@@ -129,7 +129,7 @@ function timeGridHtml(ev, from, days) {
     const blocks = timed.map(x => evBlock(x.e, `top:${(x.s - CAL_START * 60) / 60 * HOUR_PX}px;height:${Math.max(26, (x.en - x.s) / 60 * HOUR_PX - 3)}px;left:calc(${x.lane / x.n * 100}% + 2px);width:calc(${100 / x.n}% - 4px)`)).join('');
     const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
     const nowLine = d === META.today && nowMin > CAL_START * 60 && nowMin < CAL_END * 60 ? `<div class="tg-now" style="top:${(nowMin - CAL_START * 60) / 60 * HOUR_PX}px"></div>` : '';
-    return { untimed: untimed.map(x => evBlock(x.e)).join(''), col: `<div class="tg-col ${d === META.today ? 'today' : ''} ${d < META.today ? 'past' : ''}" data-day-col="${d}" title="Click to schedule a pickup">${hours.map(() => '<div class="tg-slot"></div>').join('')}${blocks}${nowLine}</div>` };
+    return { untimed: untimed.map(x => evBlock(x.e)).join(''), col: `<div class="tg-col ${d === META.today ? 'today' : ''} ${d < META.today ? 'past' : ''}" data-day-col="${d}" title="Click to schedule an appointment">${hours.map(() => '<div class="tg-slot"></div>').join('')}${blocks}${nowLine}</div>` };
   });
   const anyUntimed = cols.some(c => c.untimed);
   return `<div class="tg" style="--days:${days}">
@@ -145,7 +145,7 @@ function monthHtml(ev, from) {
   return `<div class="mo"><div class="mo-head">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div>${d}</div>`).join('')}</div>
     <div class="mo-grid">${cells.map(d => {
       const list = sorted.filter(e => e.scheduled_date === d), shown = list.slice(0, 4);
-      return `<div class="mo-cell ${d.slice(0, 7) !== month ? 'other' : ''} ${d === META.today ? 'today' : ''} ${d < META.today ? 'past' : ''}" data-day-cell="${d}" title="Click to schedule a pickup">
+      return `<div class="mo-cell ${d.slice(0, 7) !== month ? 'other' : ''} ${d === META.today ? 'today' : ''} ${d < META.today ? 'past' : ''}" data-day-cell="${d}" title="Click to schedule an appointment">
         <div class="mo-d" data-goday="${d}">${Number(d.slice(8))}</div>
         ${shown.map(e => `<div class="mo-ev ${e.valet_id ? '' : 'unas'} ${e.picked_up_at ? 'done' : ''}" data-ev="${e.id}" style="--c:${valetColor(e.valet_id)}">${esc(startLabel(e))} ${esc(e.last_name || custName(e))}</div>`).join('')}
         ${list.length > 4 ? `<div class="mo-more" data-more="${d}">+${list.length - 4} more</div>` : ''}</div>`;

@@ -21,25 +21,25 @@ const TYPES = {
 };
 const TYPE_ORDER = Object.keys(TYPES);
 
-// Starting chart of accounts for a dent repair shop with a rental fleet. Admins can rename, add and turn off accounts.
+// Starting chart of accounts for a roofing company (account numbers kept from Dent Center so existing books still line up). Admins can rename, add and turn off accounts.
 const DEFAULT_ACCOUNTS = [
   ['1000', 'Business checking', 'asset', 'Bank'], ['1010', 'Savings', 'asset', 'Bank'], ['1050', 'Undeposited funds', 'asset', 'Checks received, not yet deposited'],
   ['1100', 'Accounts receivable – insurance', 'asset', 'Owed by insurance companies'], ['1110', 'Accounts receivable – customers', 'asset', 'Deductibles and customer-pay owed'],
-  ['1500', 'Rental fleet vehicles', 'asset', 'What the rental and sales cars cost'], ['1510', 'Accumulated depreciation – fleet', 'asset', 'Entered by your CPA (shown as a negative)'],
-  ['1600', 'Shop equipment & tools', 'asset', ''],
+  ['1500', 'Trucks & trailers', 'asset', 'What the company trucks and trailers cost'], ['1510', 'Accumulated depreciation – trucks', 'asset', 'Entered by your CPA (shown as a negative)'],
+  ['1600', 'Equipment & tools', 'asset', 'Ladders, nail guns, roof jacks, safety gear'],
   ['2000', 'Accounts payable', 'liability', 'Bills owed to vendors'], ['2100', 'Credit card', 'liability', ''], ['2200', 'Sales tax payable', 'liability', ''],
-  ['2300', 'Payroll liabilities', 'liability', 'Withholding and payroll taxes owed'], ['2500', 'Vehicle loans', 'liability', ''],
+  ['2300', 'Payroll liabilities', 'liability', 'Withholding and payroll taxes owed'], ['2500', 'Truck & equipment loans', 'liability', ''],
   ['3000', 'Opening balance equity', 'equity', 'Balances brought in when the books started'], ['3100', 'Owner contributions', 'equity', ''],
   ['3200', 'Owner draws', 'equity', 'Money the owner takes out (shown as a negative)'],
-  ['4000', 'Repair income – insurance', 'income', ''], ['4010', 'Repair income – customer pay & deductibles', 'income', ''],
-  ['4100', 'Rental income – insurance', 'income', 'Rental days paid by insurance'], ['4200', 'Gain / loss on vehicle sales', 'income', 'Sale price minus what the car cost'],
+  ['4000', 'Roofing income – insurance', 'income', ''], ['4010', 'Roofing income – customer pay & deductibles', 'income', ''],
+  ['4100', 'Equipment rental income', 'income', ''], ['4200', 'Gain / loss on truck & equipment sales', 'income', 'Sale price minus what it cost'],
   ['4900', 'Other income', 'income', ''],
-  ['5000', 'Parts', 'cogs', ''], ['5010', 'Paint & supplies', 'cogs', ''], ['5020', 'Sublet / outside shop', 'cogs', ''], ['5030', 'Glass', 'cogs', ''],
-  ['5040', 'Towing', 'cogs', ''], ['5050', 'Detail / wash (jobs)', 'cogs', ''], ['5060', 'Fuel (jobs)', 'cogs', ''], ['5090', 'Other job costs', 'cogs', ''],
-  ['6000', 'Fleet – oil & maintenance', 'expense', ''], ['6010', 'Fleet – tires', 'expense', ''], ['6020', 'Fleet – brakes', 'expense', ''],
-  ['6030', 'Fleet – repairs', 'expense', ''], ['6040', 'Fleet – damage / body', 'expense', ''], ['6050', 'Fleet – registration', 'expense', ''],
-  ['6060', 'Fleet – insurance', 'expense', ''], ['6070', 'Fleet – fuel', 'expense', ''], ['6080', 'Fleet – cleaning / detail', 'expense', ''],
-  ['6090', 'Fleet – tolls / tickets', 'expense', ''], ['6099', 'Fleet – other', 'expense', ''],
+  ['5000', 'Roofing materials', 'cogs', ''], ['5010', 'Supplies', 'cogs', ''], ['5020', 'Subcontractors & crew labor', 'cogs', ''], ['5030', 'Gutters / siding / windows', 'cogs', ''],
+  ['5040', 'Permits', 'cogs', ''], ['5050', 'Dumpsters & haul-off', 'cogs', ''], ['5060', 'Fuel (jobs)', 'cogs', ''], ['5090', 'Other job costs', 'cogs', ''],
+  ['6000', 'Trucks – oil & maintenance', 'expense', ''], ['6010', 'Trucks – tires', 'expense', ''], ['6020', 'Trucks – brakes', 'expense', ''],
+  ['6030', 'Trucks – repairs', 'expense', ''], ['6040', 'Trucks – body damage', 'expense', ''], ['6050', 'Trucks – registration', 'expense', ''],
+  ['6060', 'Trucks – insurance', 'expense', ''], ['6070', 'Trucks – fuel', 'expense', ''], ['6080', 'Trucks – cleaning', 'expense', ''],
+  ['6090', 'Trucks – tolls / tickets', 'expense', ''], ['6099', 'Trucks – other', 'expense', ''],
   ['6100', 'Wages', 'expense', ''], ['6110', 'Payroll taxes', 'expense', ''], ['6200', 'Rent', 'expense', ''], ['6210', 'Utilities', 'expense', ''],
   ['6220', 'Phone & internet', 'expense', ''], ['6230', 'Software & subscriptions', 'expense', ''], ['6240', 'Advertising & marketing', 'expense', ''],
   ['6250', 'Office supplies', 'expense', ''], ['6260', 'Bank & card fees', 'expense', ''], ['6270', 'Business insurance', 'expense', ''],
@@ -55,9 +55,9 @@ const DEFAULT_MAP = {
   'fleet:registration': '6050', 'fleet:insurance': '6060', 'fleet:fuel': '6070', 'fleet:cleaning': '6080', 'fleet:tolls_fines': '6090', 'fleet:other': '6099',
 };
 const MAP_LABELS = {
-  paid_from: 'Expenses and car purchases are paid from', deposit_to: 'Job checks, rental payments and car sales are deposited to',
-  check_repair_income: 'Job checks — initial estimate and supplement payments', check_other_income: 'Job checks — "Other" (not part of the job total)', rental_income: 'Rental income from insurance',
-  fleet_asset: 'Rental fleet cars (what they cost)', vehicle_gain: 'Gain or loss when a car is sold', opening_equity: 'Opening balances offset to',
+  paid_from: 'Expenses and truck purchases are paid from', deposit_to: 'Job checks and other money in are deposited to',
+  check_repair_income: 'Job checks — initial estimate and supplement payments', check_other_income: 'Job checks — "Other" (not part of the job total)', rental_income: 'Equipment rental income',
+  fleet_asset: 'Trucks & trailers (what they cost)', vehicle_gain: 'Gain or loss when a truck is sold', opening_equity: 'Opening balances offset to',
 };
 const SOURCES = {
   manual: 'Journal entry', opening: 'Opening balances', fleet_expense: 'Fleet expense', job_cost: 'Job cost', rental_income: 'Rental payment', job_payment: 'Check received',

@@ -21,6 +21,7 @@ const isWork = l => !NON_WORK.has(l.kind);
 const GROUPS = { pdr: l => l.kind === 'pdr', labor: l => ['body', 'refinish', 'frame', 'mechanical', 'glass'].includes(l.kind), parts: l => ['part', 'sublet', 'other'].includes(l.kind) };
 const LINE_STATUS = { todo: 'To do', doing: 'In progress', done: 'Done', skip: 'Not doing' };
 const PART_STATUS = { needed: 'Needed', ordered: 'Ordered', received: 'Received', installed: 'Installed', returned: 'Returned' };
+// Roofing crews are set up as job split or hourly; the other three are Dent Center's and only show for someone already on one
 const PAY_TYPES = { job_split: 'Job split (% of job total minus job expenses)', hourly: 'Hourly ($ per clocked hour)', flat: 'Flat rate ($ per estimate hour finished)', commission_pdr: 'PDR commission (% of PDR $ finished)', commission: 'Commission (% of all labor $ finished)' };
 const EST_FIELDS = ['kind', 'description', 'operation', 'labor_type', 'labor_hours', 'labor_amt', 'paint_hours', 'paint_amt', 'part_type', 'part_num', 'part_price', 'quantity', 'other_amt', 'line_no', 'note'];
 const FIELD_LABELS = { note: 'note', description: 'description', labor_hours: 'labor hours', labor_amt: 'labor $', paint_hours: 'paint hours', paint_amt: 'paint $', part_num: 'part #', part_price: 'part price', quantity: 'qty', other_amt: 'amount', kind: 'type', labor_type: 'labor type', operation: 'operation' };
@@ -499,7 +500,7 @@ module.exports = function repair(d) {
     const u = db.prepare("SELECT id, name FROM users WHERE id = ? AND role = 'tech'").get(Number(p.id)); if (!u) throw new HttpError(404, 'Tech not found');
     const b = await readBody(req);
     if (!b.pay_type) { db.prepare('DELETE FROM tech_pay WHERE user_id = ?').run(u.id); return send(res, 200, { ok: true }); }
-    if (!PAY_TYPES[b.pay_type]) throw new HttpError(400, 'Pick how this tech is paid');
+    if (!PAY_TYPES[b.pay_type]) throw new HttpError(400, 'Pick how this crew member is paid');
     const rate = numOrNull(b.rate, 'Rate');
     if (rate === null) throw new HttpError(400, 'Enter the rate');
     if ((b.pay_type.startsWith('commission') || b.pay_type === 'job_split') && rate > 100) throw new HttpError(400, 'That is a percent (e.g. 40)');

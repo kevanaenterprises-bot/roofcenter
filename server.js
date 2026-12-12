@@ -1575,11 +1575,12 @@ function myTechJobIds(me, includeDone = false) {
   return db.prepare(`SELECT id, tech FROM jobs WHERE tech IS NOT NULL AND tech != ''${includeDone ? '' : ` AND ${OPEN_JOB} AND (gone IS NULL OR gone = '')`}`).all()
     .filter(j => techNames(j.tech).some(t => k.includes(t))).map(j => j.id);
 }
-// Only what a tech needs to fix the car: no customer phone, email, address or insurance details
+// Only what the crew needs for the job: the address and the roof, no customer phone, email or insurance details
 function techJobOut(j) {
   const photos = db.prepare(`SELECT p.id, p.label, p.note, p.is_damage, i.type FROM photos p JOIN inspections i ON i.id = p.inspection_id
     WHERE i.job_id = ? AND i.type IN ('customer_pickup', 'customer_return') ORDER BY i.id, p.id`).all(j.id);
   return { id: j.id, number: j.job_no || jobNumber(j.id), job_no: j.job_no, customer_name: j.customer_name, vehicle: j.vehicle,
+    address: j.address, city: j.city, st: j.st, zip: j.zip, roof_type: j.roof_type, roof_layers: j.roof_layers, roof_pitch: j.roof_pitch, roof_squares: j.roof_squares, stories: j.stories,
     cust_year: j.cust_year, cust_make: j.cust_make, cust_model: j.cust_model, cust_color: j.cust_color, cust_plate: j.cust_plate, cust_vin: j.cust_vin,
     notes: j.notes, task_status: j.task_status, started: j.started, tech: j.tech, scoped_by: j.scoped_by, estimate_by: j.estimate_by,
     date_in: j.date_in, completed: j.completed, trim_out: j.trim_out, bs: j.bs, wash_inspect: j.wash_inspect, rtd: j.rtd, dnp: j.dnp, status: j.status, photos };

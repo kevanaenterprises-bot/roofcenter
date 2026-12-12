@@ -14,6 +14,8 @@ async function techRoute(h) {
   return await renderTechJobs();
 }
 
+// what the crew needs to know about the roof before they go
+const roofLine = j => [j.roof_type, j.roof_squares && `${j.roof_squares} sq`, j.roof_pitch, j.roof_layers && `${j.roof_layers} layer${j.roof_layers === '1' ? '' : 's'}`, j.stories && `${j.stories} story`].filter(Boolean).join(' · ');
 const techSplit = v => [...new Set(String(v || '').split(/\s*;\s*/).map(x => x.trim()).filter(Boolean))];
 const techStatusBadge = (s, statuses) => {
   const list = techSplit(s);
@@ -22,20 +24,20 @@ const techStatusBadge = (s, statuses) => {
 };
 
 async function renderTechJobs() {
-  header(t('My repairs'));
+  header(t('My jobs'));
   const [jobs, running] = await Promise.all([api('GET', '/api/tech/jobs'), api('GET', '/api/tech/labor/current')]);
   const card = j => `<a class="card" href="#/job/${j.id}">
     <div class="top"><div class="name">${esc(custCar(j))}</div><span class="muted" style="font-size:13px">${esc(j.number)}</span></div>
-    <div class="sub">${esc(j.customer_name || '')}${j.cust_plate ? ' · ' + esc(j.cust_plate) : ''}${j.date_in ? ' · ' + esc(t('In {date}', { date: fmtDate(j.date_in) })) : ''}</div>
+    <div class="sub">${esc(j.customer_name || '')}${j.city ? ' · ' + esc(j.city) : ''}${roofLine(j) ? ' · ' + esc(roofLine(j)) : ''}</div>
     <div style="margin-top:8px">${j.started ? `<span class="badge b-ok" style="margin:0 4px 4px 0">${t('🔧 In progress')}</span>` : ''}${techStatusBadge(j.task_status)}${j.dnp === 'Yes' ? ' <span class="badge b-red">DNP</span>' : ''}</div>
-    ${j.photo_count ? `<div class="sub" style="margin-top:6px">${t(j.photo_count === 1 ? '📷 {n} check-in photo' : '📷 {n} check-in photos', { n: j.photo_count })}</div>` : ''}</a>`;
+</a>`;
   $app.innerHTML = `
     <div id="pushcard"></div>
     <div class="muted" style="margin:4px 4px 0">${t('Hi {name} 👋', { name: esc(ME.name.split(' ')[0]) })}</div>
     ${running ? timerCard(running, true) : ''}
     <div id="returns-btn"></div>
-    <h2>${jobs.length ? t('My repairs ({n})', { n: jobs.length }) : t('My repairs')}</h2>
-    ${jobs.map(card).join('') || `<div class="card muted">${t('No cars assigned to you right now. The office assigns cars by putting your name (<b>{name}</b>) in the TECH column.', { name: esc(ME.name) })}</div>`}
+    <h2>${jobs.length ? t('My jobs ({n})', { n: jobs.length }) : t('My jobs')}</h2>
+    ${jobs.map(card).join('') || `<div class="card muted">${t('No jobs assigned to you right now. The office assigns jobs by putting your name (<b>{name}</b>) in the CREW column.', { name: esc(ME.name) })}</div>`}
     <button class="big" style="margin-top:12px" onclick="location.reload()">${t('↻ Refresh')}</button>`;
   renderPushCard();
   returnsButton();
@@ -51,16 +53,17 @@ async function renderTechJob(id) {
   const locked = fin && fin.total && !fin.complete && !fin.waived ? new Set(fin.gated) : new Set();
   header(j.number, '#/');
   const picked = new Set(techSplit(j.task_status));
-  const dates = [['Date in', j.date_in], ['Started', j.started], ['Trim out', j.trim_out], ['B/S', j.bs], ['Wash / inspect', j.wash_inspect], ['Completed', j.completed], ['Ready to deliver', j.rtd]].filter(([, v]) => v).map(([k, v]) => [t(k), v]);
+  const dates = [['Started', j.started], ['Completed', j.completed]].filter(([, v]) => v).map(([k, v]) => [t(k), v]);
   const damage = j.photos.filter(p => p.is_damage), other = j.photos.filter(p => !p.is_damage);
   const thumbs = list => `<div class="tech-photos">${list.map(p => `<a href="#/photo/${j.id}/${p.id}"><img loading="lazy" src="/api/files/photo/${p.id}" alt="${esc(p.label || '')}"><span>${esc(tv(p.label || ''))}</span></a>`).join('')}</div>`;
   $app.innerHTML = `
     <div class="card">
       <div class="name" style="font-size:19px">${esc(custCar(j))}</div>
-      <div class="sub">${esc(j.number)} · ${esc(j.customer_name || '')}</div>
-      ${j.cust_plate ? `<div class="sub">${t('Plate {plate}', { plate: esc(j.cust_plate) })}</div>` : ''}${j.cust_vin ? `<div class="sub">${t('VIN {vin}', { vin: esc(j.cust_vin) })}</div>` : ''}
+      <div class="sub">${esc(j.number)} · ${esc(j.customer_name || '')}${j.city ? ' · ' + esc(j.city) : ''}</div>
+      ${roofLine(j) ? `<div class="sub">${esc(roofLine(j))}</div>` : ''}
+      ${j.address ? `<a class="btn" style="margin-top:8px" target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([j.address, j.city, j.st, j.zip].filter(Boolean).join(', '))}">${t('🧭 Directions')}</a>` : ''}
       ${dates.length ? `<div class="sub" style="margin-top:6px">${dates.map(([k, v]) => `${k}: <b>${esc(fmtDate(v))}</b>`).join(' · ')}</div>` : ''}
-      ${j.dnp === 'Yes' ? `<div class="hint" style="margin:10px 0 0;background:var(--red-bg);color:var(--red)">${t('<b>DNP — Do Not Proceed.</b> Check with the office before working on this car.')}</div>` : ''}
+      ${j.dnp === 'Yes' ? `<div class="hint" style="margin:10px 0 0;background:var(--red-bg);color:var(--red)">${t('<b>DNP — Do Not Proceed.</b> Check with the office before working on this job.')}</div>` : ''}
     </div>
     ${j.notes ? `<div class="hint">${t('<b>Office notes:</b>')} ${esc(j.notes)}</div>` : ''}
     ${ro ? techTimerSection(j, ro) : ''}
@@ -68,23 +71,19 @@ async function renderTechJob(id) {
     ${qc && qc.total ? qcCard(j, qc) : ''}
     ${fin && fin.total ? finishCard(j, fin) : ''}
     <div class="card">
-      <div style="font-weight:800;margin-bottom:6px">${t('Current task status')} <span class="muted" style="font-weight:600;font-size:13px">${t('— tick all that apply')}</span></div>
+      <div style="font-weight:800;margin-bottom:6px">${t('Job status')} <span class="muted" style="font-weight:600;font-size:13px">${t('— tick all that apply')}</span></div>
       ${locked.size ? `<div class="hint" style="margin:0 0 8px">${t('🔒 <b>{list}</b> unlock once all {total} finish photos are in ({done} so far).', { list: [...locked].map(v => esc(tv(v))).join(', '), total: fin.total, done: fin.done })}</div>` : ''}
       <div id="tsl">${j.statuses.map(s => { const lock = locked.has(s.value) && !picked.has(s.value); return `<label class="tech-chk" style="margin-bottom:6px;border-left:6px solid ${esc(s.color || '#eef1f4')}${lock ? ';opacity:.5' : ''}"><input type="checkbox" value="${esc(s.value)}" ${picked.has(s.value) ? 'checked' : ''} ${lock ? 'disabled' : ''}><span>${lock ? '🔒 ' : ''}${esc(tv(s.value))}</span></label>`; }).join('')}</div>
       <button class="big primary" id="tssave" style="margin-top:6px">${t('Save status')}</button>
       <div class="sub" style="margin-top:6px">${t('Changes show up on the office\'s Customers sheet right away.')}</div>
     </div>
-    <a class="btn big" href="#/chat/job:${j.id}" style="justify-content:space-between;margin-bottom:10px">${t('💬 Message the office about this car')} <span class="count hidden" data-unread-for="job:${j.id}"></span></a>
-    <div class="btn-row" style="margin-bottom:10px"><a class="btn big" href="#/job/${j.id}/parts">${t('📦 Order parts')}</a><a class="btn big" href="#/job/${j.id}/bodyshop">${t('🛠 Body shop')}</a></div>
+    <a class="btn big" href="#/chat/job:${j.id}" style="justify-content:space-between;margin-bottom:10px">${t('💬 Message the office about this job')} <span class="count hidden" data-unread-for="job:${j.id}"></span></a>
     ${prs.length ? `<h2>${esc(t('Parts & body shop'))}</h2>${prs.map(r => `<div class="card"><div class="top"><div style="font-weight:700">${esc(tv(r.kind_label))}</div><span class="badge ${r.status === 'received' || r.status === 'done' ? 'b-ok' : r.status === 'canceled' ? 'b-gray' : 'b-soon'}">${esc(tv(r.status_label || r.status))}</span></div>
       <div class="sub">${esc(r.kind === 'parts' ? [...(r.parts || []).map(tv), r.other_part, r.misc_parts].filter(Boolean).join(', ') : r.reason || '')}</div>
       ${r.supp_parts ? `<div class="sub">${t('Supp')}: ${esc(r.supp_parts)}</div>` : ''}${r.mouldings?.length ? `<div class="sub">${t('Mouldings')}: ${esc(r.mouldings.map(tv).join(', '))}</div>` : ''}${r.prior_damage ? `<div class="sub">${t('Prior damage')}: ${esc(r.prior_damage)}</div>` : ''}${r.notes ? `<div class="sub">${t('Notes')}: ${esc(r.notes)}</div>` : ''}
       ${DCPartPhotos.thumbs(r, 64)}
       <div class="sub">${esc(new Date(r.created_at).toLocaleDateString(DCLang.locale, { month: 'short', day: 'numeric' }))} · ${esc(r.created_by_name || '')}</div>
-      ${r.kind === 'parts' ? `<button class="small" data-prphoto="${r.id}" style="margin-top:8px">${t('📷 Add photos')}</button>` : ''}</div>`).join('')}` : ''}
-    <h2>${t('Check-in photos')}</h2>
-    ${j.photos.length ? `${damage.length ? `<div class="sub" style="margin:0 4px 6px">${t('Marked as damage ({n})', { n: damage.length })}</div>${thumbs(damage)}` : ''}${other.length ? `<div class="sub" style="margin:10px 4px 6px">${t('Walk-around ({n})', { n: other.length })}</div>${thumbs(other)}` : ''}`
-      : `<div class="card muted">${t('No check-in photos yet. They appear here once the valet signs the customer car pickup report.')}</div>`}`;
+      ${r.kind === 'parts' ? `<button class="small" data-prphoto="${r.id}" style="margin-top:8px">${t('📷 Add photos')}</button>` : ''}</div>`).join('')}` : ''}`;
   refreshUnread();
   document.getElementById('tssave').onclick = async e => {
     const btn = e.currentTarget, values = [...document.querySelectorAll('#tsl input:checked')].map(i => i.value);
@@ -162,10 +161,10 @@ const fmtClock = h => { const m = Math.max(0, Math.round(h * 60)); return `${Mat
 let timerTick = null;
 function timerCard(s, showJob) {
   return `<div class="card tech-timer on" data-started="${esc(s.started_at)}">
-    <div class="top"><div><div style="font-weight:800">${showJob ? t('⏱ Working on {job}', { job: esc(s.job_no || '') }) : t('⏱ Working on this car')}</div>
+    <div class="top"><div><div style="font-weight:800">${showJob ? t('⏱ Working on {job}', { job: esc(s.job_no || '') }) : t('⏱ Working on this job')}</div>
       <div class="sub">${showJob && s.vehicle ? esc(s.vehicle) + ' · ' : ''}${s.line ? esc(s.line) : t('Whole job')} · ${t('since {time}', { time: new Date(s.started_at).toLocaleTimeString(DCLang.locale, { hour: 'numeric', minute: '2-digit' }) })}</div></div>
       <div class="tech-clock" data-clock>${fmtClock(s.hours)}</div></div>
-    <div class="btn-row" style="margin-top:10px">${showJob ? `<a class="btn" href="#/job/${s.job_id}">${t('Open car')}</a>` : ''}<button class="danger" data-timer-stop="${s.id}">${t('■ Stop')}</button></div>
+    <div class="btn-row" style="margin-top:10px">${showJob ? `<a class="btn" href="#/job/${s.job_id}">${t('Open job')}</a>` : ''}<button class="danger" data-timer-stop="${s.id}">${t('■ Stop')}</button></div>
     ${s.long ? `<div class="sub" style="margin-top:8px;color:var(--red)">${t('This has been running over 12 hours. If you forgot to stop it, stop it now and tell the office the real time.')}</div>` : ''}</div>`;
 }
 function bindTimer(running, after) {
@@ -183,9 +182,9 @@ function bindTimer(running, after) {
 function techTimerSection(j, ro) {
   const r = ro.running;
   if (r && r.job_id === j.id) return timerCard(r, false);
-  return `${r ? `<div class="hint">${t('Your timer is running on <b>{job}</b>. Starting here stops that one.', { job: esc(r.job_no || t('another car')) })}</div>` : ''}
-    <button class="big primary" id="tstart" style="margin-bottom:10px">${t('▶ Start working on this car')}</button>
-    ${ro.my_hours ? `<div class="sub" style="margin:-4px 4px 10px">${t('You\'ve clocked {time} on this car so far.', { time: fmtClock(ro.my_hours) })}</div>` : ''}`;
+  return `${r ? `<div class="hint">${t('Your timer is running on <b>{job}</b>. Starting here stops that one.', { job: esc(r.job_no || t('another job')) })}</div>` : ''}
+    <button class="big primary" id="tstart" style="margin-bottom:10px">${t('▶ Start working on this job')}</button>
+    ${ro.my_hours ? `<div class="sub" style="margin:-4px 4px 10px">${t('You\'ve clocked {time} on this job so far.', { time: fmtClock(ro.my_hours) })}</div>` : ''}`;
 }
 function techLinesSection(ro) {
   const r = ro.running;
@@ -214,7 +213,7 @@ function techLinesSection(ro) {
 }
 function bindTechRepair(j, ro, after) {
   const start = async lineId => {
-    try { const r = await api('POST', `/api/tech/jobs/${j.id}/labor/start`, lineId ? { line_id: lineId } : {}); toast(t(r.stopped?.length ? 'Timer moved to this car' : 'Timer started')); after(); } catch (err) { fail(err); }
+    try { const r = await api('POST', `/api/tech/jobs/${j.id}/labor/start`, lineId ? { line_id: lineId } : {}); toast(t(r.stopped?.length ? 'Timer moved to this job' : 'Timer started')); after(); } catch (err) { fail(err); }
   };
   document.getElementById('tstart')?.addEventListener('click', e => { e.currentTarget.disabled = true; start(null); });
   document.querySelectorAll('[data-work]').forEach(b => b.onclick = () => { b.disabled = true; start(Number(b.dataset.work)); });
@@ -230,7 +229,7 @@ function bindTechRepair(j, ro, after) {
 function finishCard(j, fin) {
   return `<a class="card finish-card ${fin.complete ? 'done' : ''}" href="#/job/${j.id}/finish">
     <div class="top"><div style="font-weight:800">${t('📸 Finish photos')}</div><span class="badge ${fin.complete ? 'b-ok' : fin.done ? 'b-soon' : 'b-gray'}">${t('{done} of {total}', { done: fin.done, total: fin.total })}</span></div>
-    <div class="sub">${t(fin.complete ? 'All taken ✓ — tap to see or retake one.' : fin.waived ? 'Waived by the office for this car.' : 'Required before the car can be marked ready to deliver. Live photos with the app camera.')}</div></a>`;
+    <div class="sub">${t(fin.complete ? 'All taken ✓ — tap to see or retake one.' : fin.waived ? 'Waived by the office for this job.' : 'Required before the job can be marked complete. Live photos with the app camera.')}</div></a>`;
 }
 
 async function renderTechFinish(jobId) {
@@ -241,7 +240,7 @@ async function renderTechFinish(jobId) {
   $app.innerHTML = `
     <div class="card"><div class="name">${esc(custCar(j))}</div><div class="sub">${esc(j.number)} · ${esc(j.customer_name || '')}</div>
       <div style="margin-top:8px"><span class="badge ${fin.complete ? 'b-ok' : 'b-soon'}">${t('{done} of {total} taken', { done: fin.done, total: fin.total })}</span></div></div>
-    <div class="hint">${t('Take these <b>now, with the car in front of you</b>. The app opens the camera itself — photos can\'t be picked from your gallery. Each one is stamped with the job, the part, the time and your name.')}</div>
+    <div class="hint">${t('Take these <b>now, at the house</b>. The app opens the camera itself — photos can\'t be picked from your gallery. Each one is stamped with the job, the time and your name.')}</div>
     ${fin.complete ? '' : `<button class="big primary" id="fin-go" style="margin-bottom:12px">${t(fin.done ? '📷 Take the rest ({n} to go)' : '📷 Start taking photos ({n} to go)', { n: fin.total - fin.done })}</button>`}
     <div class="shots">${fin.shots.map(s => { const p = byShot[s]; return `<button class="shot ${p ? 'has' : ''}" data-shot="${esc(s)}">
       ${p ? `<img loading="lazy" src="${p.url}" alt=""><span class="state badge b-ok">✓</span>` : '<span class="cam">📷</span>'}
@@ -334,7 +333,7 @@ function stampFrame(video, line1, line2) {
 function qcCard(j, qc) {
   return `<a class="card finish-card ${qc.complete ? 'done' : ''}" href="#/job/${j.id}/qc">
     <div class="top"><div style="font-weight:800">${t('✅ QC checklist')}</div><span class="badge ${qc.complete ? 'b-ok' : qc.done ? 'b-soon' : 'b-gray'}">${t('{done} of {total}', { done: qc.done, total: qc.total })}</span></div>
-    <div class="sub">${t(qc.complete ? 'Every item checked ✓' : 'Go through the car and tick off each item.')}</div></a>`;
+    <div class="sub">${t(qc.complete ? 'Every item checked ✓' : 'Go over the roof and tick off each item.')}</div></a>`;
 }
 const QC_OPEN = new Set();
 async function renderTechQc(jobId) {

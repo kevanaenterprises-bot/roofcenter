@@ -41,11 +41,11 @@ function renderAcctStart(ov) {
   $app.innerHTML = `<div class="page-head"><div><h1>Accounting</h1><div class="sub">The company's books, kept right here in Roof Center.</div></div></div>
   <div class="card" style="max-width:720px">
     <h2>Start the books</h2>
-    <p>Roof Center already records a lot of the money: fleet expenses and receipts, job costs, rental payments from insurance, and cars bought and sold. Once the books are started, all of that is posted to a proper double-entry ledger automatically, and you can add anything else as a journal entry.</p>
+    <p>Roof Center already records a lot of the money: receipts, job costs, insurance checks and job payments. Once the books are started, all of that is posted to a proper double-entry ledger automatically, and you can add anything else as a journal entry.</p>
     <ul class="muted" style="margin-top:0">
-      <li>A starting chart of accounts for a dent shop with a rental fleet is set up for you. Rename, add or turn off accounts any time.</li>
+      <li>A starting chart of accounts is set up for you. Rename, add or turn off accounts any time.</li>
       <li>Everything from the start date on is posted. Bank balances, loans and other balances from before that go in <b>Opening balances</b>.</li>
-      <li><b>Office expenses</b> (rent, utilities, phone, supplies for the DC office) and their receipts are entered under Accounting → Office expenses once the books are started.</li>
+      <li><b>Office expenses</b> (rent, utilities, phone, office supplies) and their receipts are entered under Accounting → Office expenses once the books are started.</li>
       <li>Checks received on jobs (the <b>Checks received</b> card on each job) are posted as repair income on the date received.</li>
     </ul>
     <form id="ac-start"><div class="row"><div><label>Books start on<input type="date" name="start_date" value="${yr}-01-01" required></label>
@@ -96,7 +96,7 @@ function renderAcctOverview(ov, head) {
       <div class="help"><span class="acct-key in"></span> income <span class="acct-key out"></span> costs</div>` : '<p class="muted">Nothing posted this year yet.</p>'}
     </div>
     <div class="card"><h2>Posted automatically</h2>
-      <p class="help" style="margin-top:-6px">Kept in step with the rest of Roof Center. Fix an amount where it was entered (a car's expense, a job cost or check on the job, the Customers sheet) and the books follow.</p>
+      <p class="help" style="margin-top:-6px">Kept in step with the rest of Roof Center. Fix an amount where it was entered (a job cost or check on the job, the Customers sheet) and the books follow.</p>
       <table>${auto.map(k => `<tr><td>${esc(ov.sources[k])}</td><td class="r"><a href="#/accounting/journal" data-src="${k}">${ov.counts[k] || 0} entr${ov.counts[k] === 1 ? 'y' : 'ies'}</a></td></tr>`).join('')}
         <tr><td>Journal entries (entered by hand)</td><td class="r"><a href="#/accounting/journal" data-src="manual">${ov.counts.manual || 0} entr${ov.counts.manual === 1 ? 'y' : 'ies'}</a></td></tr></table>
       <div class="actions" style="margin-top:12px"><button class="primary" id="ac-new">＋ Journal entry</button><a class="btn" href="#/accounting/reports">Reports</a></div>
@@ -406,7 +406,7 @@ async function renderAcctExpenses(head) {
         <div class="row"><div>${receiptInput()}</div></div>
         <div class="actions"><button class="primary">Save expense</button></div>
       </form>
-      <div class="help">Car costs (fuel, repairs, registration) go on the car: <a href="#/file/fleet">Upload → Rental car</a>.</div>
+      <div class="help">Costs for one job (materials, dumpsters, subcontractors) go on that job's Job costs card.</div>
     </div>
     <div class="card">
       <h2>${AC.oxMonth === 'all' ? 'All dates' : new Date(AC.oxMonth + '-15').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} · ${money(total, true)}</h2>

@@ -5,13 +5,11 @@
 (function () {
   const PAGES = {
     jobs:        { href: '#/jobs',        label: 'Customers',         hint: 'Every job, like the spreadsheet' },
-    paperopen:   { href: '#/jobs',        label: 'Paperwork open',    hint: 'Delivered cars whose paperwork isn\'t complete', show: 'paperwork', split: true },
+    paperopen:   { href: '#/jobs',        label: 'Paperwork open',    hint: 'Finished jobs whose paperwork isn\'t complete', show: 'paperwork', split: true },
     money:       { href: '#/jobs',        label: 'Money to collect',  hint: 'Jobs with something under Accounting', show: 'money', split: true },
     rtw:         { href: '#/rtw',         label: 'Ready to build',    hint: 'Jobs with an amount approved' },
     calendar:    { href: '#/calendar',    label: 'Calendar',          hint: 'Inspections, adjuster meetings and builds' },
-    fleet:       { href: '#/',            label: 'Rental fleet',      hint: 'Rental cars and who has them' },
-    parts:       { href: '#/parts',       label: 'Materials',         hint: 'Material orders' },
-    returns:     { href: '#/returns',     label: 'Returns',           hint: 'Materials going back and the credits coming back' },
+    returns:     { href: '#/returns',     label: 'Returns',           hint: 'Materials going back to the supplier and the credit coming back' },
     vendors:     { href: '#/vendors',     label: 'Vendors',           hint: 'Suppliers, insurers and subcontractors' },
     paperwork:   { href: '#/paperwork',   label: 'Paperwork',         hint: 'What paperwork each job is missing' },
     upload:      { href: '#/file',        label: 'Upload',            hint: 'Upload paperwork to a job' },
@@ -22,7 +20,6 @@
     timeclock:   { href: '#/timeclock',   label: 'Time clock',        hint: 'Clock-ins and hours', admin: true },
     accounting:  { href: '#/accounting',  label: 'Accounting',        hint: 'Books, invoices and reports', admin: true },
     receipts:    { href: '#/receipts',    label: 'Receipts',          hint: 'Receipts to file' },
-    carsforsale: { href: '#/sales',       label: 'Cars for sale',     hint: 'Rental cars being sold' },
     supplements: { href: '#/r/supplements', label: 'Supplements',     hint: 'Supplements sent to the insurance company and what came back' },
     mortgage:    { href: '#/r/mortgage_checks', label: 'Mortgage checks', hint: 'Checks that need the mortgage company to endorse or release them' },
     measurements:{ href: '#/r/measurements', label: 'Measurements',   hint: 'EagleView, Hover and other roof reports' },
@@ -44,11 +41,11 @@
   };
   const SECTIONS = [
     { key: 'jobs',       icon: '🏠', label: 'Jobs',       blurb: 'Customers, inspections and paperwork',
-      pages: ['jobs', 'rtw', 'calendar', 'supplements', 'measurements', 'permits', 'warranties', 'subins', 'parts', 'returns', 'vendors', 'paperwork', 'upload', 'paperopen'] },
+      pages: ['jobs', 'rtw', 'calendar', 'supplements', 'measurements', 'permits', 'warranties', 'subins', 'returns', 'vendors', 'paperwork', 'upload', 'paperopen'] },
     { key: 'sales',      icon: '📣', label: 'Sales',      blurb: 'Canvassing, storms and sign-ups',
       pages: ['canvass', 'storms', 'salesstats', 'proposals', 'calcsetup', 'commissions', 'jobs', 'calendar'] },
     { key: 'techs',      icon: '🔨', label: 'Crews',      blurb: 'Jobs ready to build, materials and hours',
-      pages: ['rtw', 'logistics', 'parts', 'returns', 'service', 'permits', 'labor', 'timeclock'] },
+      pages: ['rtw', 'logistics', 'returns', 'service', 'permits', 'labor', 'timeclock'] },
     { key: 'accounting', icon: '💵', label: 'Accounting', blurb: 'Books, receipts and billing',
       pages: ['accounting', 'receipts', 'money', 'mortgage', 'waivers', 'commissions', 'supplements', 'paperopen', 'jobs', 'returns', 'paperwork', 'upload', 'labor', 'timeclock'] },
     { key: 'admin',      icon: '⚙️', label: 'Admin',      blurb: 'Users, settings and cameras',
@@ -62,9 +59,7 @@
   // Which page the address is on (the longest matching href wins; Rental fleet's "#/" only matches itself and car pages)
   function pageFor(hash) {
     const h = (hash || '#/').split('?')[0];
-    if (h === '#/' || h.startsWith('#/v/') || h === '#/new') return 'fleet';
     if (h.startsWith('#/jobs') || h.startsWith('#/inspection') || h === '#/lists') return 'jobs';
-    if (h.startsWith('#/sales/')) return 'carsforsale';
     let best = null;
     for (const [k, p] of Object.entries(PAGES)) if (p.href !== '#/' && (h === p.href || h.startsWith(p.href + '/')) && (!best || p.href.length > PAGES[best].href.length)) best = k;
     return best;
